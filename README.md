@@ -54,6 +54,15 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
   <img src="docs/telas/10-perfil.png" width="180" alt="Perfil com conquistas">
 </p>
 
+## Versões
+
+- **1.4** · Revisão da didática: decoreba e itens que não ensinavam viraram prática (prever resultados, achar o erro, ler planos de execução, casos de borda com NULL, empates e divisão inteira), mantendo exercícios fáceis como respiro. Unidade 1 mão na massa; modelagem e transações com SQL de verdade; níveis do Contra o Tempo alinhados à trilha. Erros de SQL explicados em português, dicas em degraus antes da solução, revisão espaçada que volta no dia seguinte e XP ligado à prática.
+- **1.3** · Quatro revisões completas: respostas válidas que eram recusadas, empates de arredondamento e um gabarito errado corrigidos; botões de confirmar (sair, recomeçar, apagar) voltaram a funcionar; Contra o Tempo não trava mais; lembrete no horário exato até o Android 12; progresso corrompido não trava mais a abertura; virada de dia, horário de verão e fuso corrigidos.
+- **1.2** · Os donos da Frida são Guilherme e Giovana em todo o app; revisão de português, precisão técnica e enunciados em todo o conteúdo; plurais e textos dos lembretes.
+- **1.1.1** · Arte da Frida recortada de novo, sem fundo nem halo.
+- **1.1** · App Android de verdade: abertura própria, barras do sistema, botão voltar e lembretes diários de prática.
+- **1.0** · Primeira versão.
+
 ## Instalar no Android
 
 1. Baixe o [`frida.apk`](https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk) (fica na pasta `apk/` do repositório).
