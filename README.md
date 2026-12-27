@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇️ Baixar o APK</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.1)</b></a>
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
 
 ## Instalar no Android
 
-1. Baixe o `frida.apk` na página de [releases](../../releases/latest).
+1. Baixe o [`frida.apk`](https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk) (fica na pasta `apk/` do repositório).
 2. Abra o arquivo pelo app **Arquivos** e toque em **Instalar**. Se o Android pedir, permita instalar apps desta origem.
 3. Se o Play Protect avisar que o app não veio da Play Store, toque em **Instalar mesmo assim**.
 
@@ -80,6 +80,7 @@ android/              código Android (Java) e recursos
 scripts/build-apk.sh  gera o APK sem Gradle
 scripts/validate.js   roda cada solução no SQLite e confere o conteúdo
 docs/                 telas e guia de escrita de conteúdo
+apk/frida.apk         APK pronto para instalar
 ```
 
 ## Rodar e gerar
