@@ -12,8 +12,8 @@ var Store = (function () {
       xp: 0, xpDay: {}, streak: { n: 0, last: null, best: 0, freezes: 1 },
       pet: { n: 5, t: Date.now() },
       lessons: {}, skipTo: 0, timed: {}, timedMax: 1, daily: {}, quickBest: 0,
-      dialects: {}, interviews: {}, bugs: {}, mystery: { step: 0, done: false, answers: {} }, tutorials: {},
-      review: {}, ach: {}, stats: { answered: 0, correct: 0, queries: 0, labRuns: 0, perfect: 0, reviewed: 0, minutes: 0, sessions: 0 },
+      dialects: {}, interviews: {}, bugs: {}, mystery: { step: 0, done: false, answers: {} }, tutorials: {}, tutQuiz: {},
+      review: {}, ach: {}, stats: { answered: 0, correct: 0, queries: 0, labRuns: 0, perfect: 0, reviewed: 0, minutes: 0, sessions: 0, persist: 0 },
       settings: { sound: true, vibrate: true, dark: false, zen: false },
       lab: { db: 'gatos', saved: [], history: [] }, placement: null
     };
@@ -117,11 +117,13 @@ var Store = (function () {
 
   // ---------- Revisão espaçada (caixas de Leitner) ----------
   var BOX_DAYS = [0, 1, 3, 7, 16, 35];
+  var FIRST_GAP = 20 * 3600 * 1000; // um erro volta "amanhã" (20 h depois), não na mesma hora: espaçar ajuda a fixar
   function markItem(key, ok) {
     if (!key) return;
     var r = S.review[key];
-    if (!ok) { S.review[key] = { box: 1, due: Date.now(), miss: (r ? r.miss : 0) + 1 }; }
-    else if (r) {
+    if (!ok) { S.review[key] = { box: 1, due: Date.now() + FIRST_GAP, miss: (r ? r.miss || 0 : 0) + 1 }; }
+    else if (r && r.due <= Date.now()) {
+      // só sobe de caixa quando estava na hora de revisar; acertar logo depois de ver a resposta não conta como lembrar
       r.box = Math.min(5, r.box + 1);
       r.due = Date.now() + BOX_DAYS[r.box] * 86400000;
       if (r.box >= 5) delete S.review[key];
@@ -144,18 +146,18 @@ var Store = (function () {
     ['xp1000', '1.000 XP', 'Juntou 1.000 XP.', 'cacadora'],
     ['xp5000', '5.000 XP', 'Juntou 5.000 XP.', 'derretida'],
     ['lab1', 'Mãos no teclado', 'Rodou a primeira consulta no Laboratório.', 'desconfiada'],
-    ['lab50', 'Cientista de dados', 'Rodou 50 consultas no Laboratório.', 'cacadora'],
+    ['lab50', 'Cientista de dados', 'Rodou 50 consultas diferentes, sem erro, no Laboratório.', 'cacadora'],
     ['q100', 'Cem consultas certas', 'Acertou 100 exercícios de escrever SQL.', 'cacadora'],
     ['t4', 'Relógio domado', 'Chegou ao nível Médio no Contra o Tempo.', 'desconfiada'],
-    ['t7', 'Cérebro derretido', 'Completou uma rodada no Derrete Cérebro.', 'derretida'],
+    ['t7', 'Cérebro derretido', 'Fez 5 acertos numa rodada do Derrete Cérebro.', 'derretida'],
     ['mystery', 'Detetive felina', 'Resolveu O Caso do Vaso Quebrado.', 'desconfiada'],
     ['int10', 'Contratável', 'Resolveu 10 desafios de entrevista.', 'cacadora'],
     ['bug10', 'Caçadora de bugs', 'Corrigiu 10 consultas com defeito.', 'cacadora'],
     ['dial', 'Poliglota', 'Completou o nível 1 dos cinco bancos.', 'inocente'],
-    ['tut10', 'Rata de biblioteca', 'Leu 10 tutoriais.', 'desconfiada'],
+    ['tut10', 'Rata de biblioteca', 'Passou no quiz de 10 tutoriais.', 'desconfiada'],
     ['rev20', 'Memória de gato', 'Revisou 20 erros.', 'ofendida'],
     ['daily7', 'Hábito diário', 'Fez 7 Lições do Dia.', 'faminta'],
-    ['night', 'Gato noturno', 'Estudou depois das 23h.', 'desconfiada']
+    ['persist', 'Não desisto fácil', 'Acertou 5 consultas depois de errar, sem ver a solução.', 'cacadora']
   ];
   function unlock(id) { if (S.ach[id]) return null; S.ach[id] = Date.now(); save(); var a = ACH.filter(function (x) { return x[0] === id; })[0]; return a; }
   function evalAch() {
@@ -167,15 +169,15 @@ var Store = (function () {
     c(S.streak.n >= 3, 's3'); c(S.streak.n >= 7, 's7'); c(S.streak.n >= 30, 's30');
     c(S.xp >= 100, 'xp100'); c(S.xp >= 1000, 'xp1000'); c(S.xp >= 5000, 'xp5000');
     c(S.stats.labRuns >= 1, 'lab1'); c(S.stats.labRuns >= 50, 'lab50'); c(S.stats.queries >= 100, 'q100');
-    c(S.timedMax >= 4, 't4'); c(S.timed[7] && S.timed[7].plays > 0, 't7');
+    c(S.timedMax >= 4, 't4'); c(S.timed[7] && (S.timed[7].bestCorrect || 0) >= 5, 't7');
     c(S.mystery.done, 'mystery');
     c(Object.keys(S.interviews).filter(function (k) { return S.interviews[k].ok; }).length >= 10, 'int10');
     c(Object.keys(S.bugs).filter(function (k) { return S.bugs[k].ok; }).length >= 10, 'bug10');
     c(['postgres', 'mysql', 'sqlserver', 'oracle', 'sqlite'].every(function (k) { return S.dialects[k] && S.dialects[k][0]; }), 'dial');
-    c(Object.keys(S.tutorials).length >= 10, 'tut10');
+    c(Object.keys(S.tutQuiz).filter(function (k) { return S.tutQuiz[k] >= 0.6; }).length >= 10, 'tut10');
     c(S.stats.reviewed >= 20, 'rev20');
     c(Object.keys(S.daily).length >= 7, 'daily7');
-    c(new Date().getHours() >= 23, 'night');
+    c(S.stats.persist >= 5, 'persist');
     (FR.units || []).forEach(function (u) { if (u.lessons.every(function (l) { return S.lessons[l.id]; })) c(true, 'unit'); });
     c((FR.units || []).length && (FR.units || []).every(function (u) { return u.lessons.every(function (l) { return S.lessons[l.id]; }); }), 'allunits');
     return got;

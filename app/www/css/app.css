@@ -385,6 +385,12 @@ body.dark .fb-exp { background: #00000033; }
 .fb-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fb-btns .btn { flex: 1 1 auto; }
 .fb-expected { max-height: 30vh; overflow-y: auto; margin-top: 8px; }
+.fb-code { margin-top: 10px; } .fb-code .codeblock { margin-top: 4px; max-height: 24vh; overflow: auto; }
+.fb-pairs { margin-top: 10px; font-size: 14.5px; background: #ffffff88; padding: 8px 12px; border-radius: 12px; max-height: 26vh; overflow-y: auto; }
+body.dark .fb-pairs { background: #00000033; }
+.fb-pair { padding: 3px 0; } .fb-pair + .fb-pair { border-top: 1px dashed #00000022; }
+.fb-note { flex: 1 1 100%; } .hint .codeblock { margin-top: 6px; font-weight: 400; }
+.lvl-need { font-size: 12px; font-weight: 600; opacity: .7; margin-top: 2px; }
 
 /* Resumo */
 .summary { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 24px; }

@@ -9,7 +9,7 @@ FR.dialects = {
     prompt: 'frida=#',
     color: '#336791',
     client: 'psql',
-    intro: `O **PostgreSQL** nasceu como projeto acadêmico na Universidade da Califórnia em Berkeley, nos anos 1980, e ganhou suporte a SQL em meados dos anos 1990. Hoje é mantido por uma comunidade global e lança uma versão principal por ano, cada uma com cerca de cinco anos de correções.
+    intro: `O **PostgreSQL** nasceu como projeto acadêmico em Berkeley e hoje é mantido por uma comunidade global. Sai uma versão principal por ano, com cerca de cinco anos de correções: recursos novos chegam todo ano, então confira a versão do servidor da empresa (\`SELECT version();\`) antes de usar uma novidade.
 
 ### Por que tanta gente escolhe o Postgres
 
@@ -258,7 +258,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
         items: [
           {
             t: 'mc',
-            q: 'Qual é a forma moderna (padrão SQL, Postgres 10+) de criar um id que se preenche sozinho?',
+            q: 'Qual é a forma recomendada (padrão SQL) de criar no PostgreSQL um id que se preenche sozinho?',
             opts: [
               'id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY',
               'id int AUTO_INCREMENT PRIMARY KEY',
@@ -266,7 +266,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
               'id INTEGER PRIMARY KEY AUTOINCREMENT'
             ],
             a: 0,
-            exp: 'Colunas *identity* chegaram ao PostgreSQL 10. O antigo `SERIAL` ainda funciona: é um atalho que cria uma sequência (SEQUENCE). `AUTO_INCREMENT` é do MySQL, `IDENTITY(1,1)` do SQL Server e `AUTOINCREMENT` do SQLite.'
+            exp: 'Colunas *identity* são o jeito atual e padrão. O antigo `SERIAL` ainda funciona: é um atalho que cria uma sequência (SEQUENCE). Com `ALWAYS`, um INSERT que informa o id dá erro; para importar ids existentes, use `BY DEFAULT`. `AUTO_INCREMENT` é do MySQL, `IDENTITY(1,1)` do SQL Server e `AUTOINCREMENT` do SQLite.'
           },
           {
             t: 'fill',
@@ -279,15 +279,19 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'O que esta consulta devolve no PostgreSQL?',
             code: 'SELECT CURRENT_DATE - DATE \'2025-01-01\';',
-            opts: ['Um número inteiro: quantos dias separam as datas', 'Um interval em meses', 'Erro: não se subtraem datas', 'Uma nova data'],
+            opts: [
+              'Um número inteiro: quantos dias separam as datas',
+              'Um interval em meses',
+              'Erro: não se subtraem datas',
+              'Uma nova data'
+            ],
             a: 0,
             exp: 'Data menos data (tipo `date`) dá um inteiro de dias. Já `timestamp` menos `timestamp` dá um `interval`.'
           },
           {
             t: 'fill',
             q: 'Agrupe os pedidos por mês: complete a função que "corta" a data no início do mês.',
-            code: `SELECT ___('month', data_pedido) AS mes, COUNT(*)
-FROM pedidos GROUP BY 1;`,
+            code: 'SELECT ___(\'month\', data_pedido) AS mes, COUNT(*)\nFROM pedidos GROUP BY 1;',
             a: ['date_trunc'],
             exp: '`date_trunc(\'month\', d)` devolve o primeiro instante do mês. Também aceita `year`, `week`, `day`, `hour`...'
           },
@@ -320,7 +324,12 @@ FROM pedidos GROUP BY 1;`,
           {
             t: 'mc',
             q: 'Como extrair o ano de `data_pedido` no PostgreSQL?',
-            opts: ['EXTRACT(YEAR FROM data_pedido)', 'YEAR(data_pedido)', 'strftime(\'%Y\', data_pedido)', 'DATEPART(year, data_pedido)'],
+            opts: [
+              'EXTRACT(YEAR FROM data_pedido)',
+              'YEAR(data_pedido)',
+              'strftime(\'%Y\', data_pedido)',
+              'DATEPART(year, data_pedido)'
+            ],
             a: 0,
             exp: '`EXTRACT` é do padrão SQL. `YEAR()` é do MySQL/SQL Server, `strftime` do SQLite e `DATEPART` do SQL Server.'
           },
@@ -334,7 +343,7 @@ FROM pedidos GROUP BY 1;`,
               ['position(\'a\' in nome)', 'posição de um trecho dentro do texto'],
               ['gen_random_uuid()', 'gera um UUID aleatório']
             ],
-            exp: '`gen_random_uuid()` é nativa desde o Postgres 13; o 18 trouxe também `uuidv7()`, ordenado pelo tempo.'
+            exp: '`age()` devolve um *interval* (ótimo para idade e tempo de casa); `to_char` serve para **exibir**: para filtrar ou comparar datas, use a data em si, não o texto. `gen_random_uuid()` gera ids que não revelam quantas linhas a tabela tem.'
           },
           {
             t: 'mc',
@@ -352,10 +361,7 @@ FROM pedidos GROUP BY 1;`,
           {
             t: 'fill',
             q: 'Escolha o tipo que guarda um instante absoluto, levando o fuso horário em conta.',
-            code: `CREATE TABLE eventos (
-  id bigint GENERATED ALWAYS AS IDENTITY,
-  quando ___ NOT NULL DEFAULT now()
-);`,
+            code: 'CREATE TABLE eventos (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  quando ___ NOT NULL DEFAULT now()\n);',
             a: ['timestamptz', 'timestamp with time zone'],
             exp: '`timestamptz` converte para UTC ao gravar e mostra no fuso da sessão. É a escolha recomendada para registrar "quando algo aconteceu".'
           }
@@ -367,16 +373,14 @@ FROM pedidos GROUP BY 1;`,
           {
             t: 'fill',
             q: 'Upsert: insira o estoque do produto 7 ou, se já existir, atualize.',
-            code: `INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)
-ON ___ (produto_id) DO UPDATE SET qtd = EXCLUDED.qtd;`,
+            code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)\nON ___ (produto_id) DO UPDATE SET qtd = EXCLUDED.qtd;',
             a: ['CONFLICT'],
-            exp: '`INSERT ... ON CONFLICT` existe desde o PostgreSQL 9.5. A coluna entre parênteses precisa ter uma restrição UNIQUE ou PRIMARY KEY.'
+            exp: '`INSERT ... ON CONFLICT` precisa que a coluna entre parênteses tenha uma restrição UNIQUE ou PRIMARY KEY; sem ela, o Postgres recusa o comando. `EXCLUDED.qtd` é o valor que tentou entrar.'
           },
           {
             t: 'fill',
             q: 'Agora some a quantidade nova à antiga. Qual o nome da "linha que tentou entrar"?',
-            code: `INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)
-ON CONFLICT (produto_id) DO UPDATE SET qtd = estoque.qtd + ___.qtd;`,
+            code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)\nON CONFLICT (produto_id) DO UPDATE SET qtd = estoque.qtd + ___.qtd;',
             a: ['EXCLUDED'],
             exp: '`EXCLUDED` representa os valores propostos pelo INSERT que bateu no conflito. `estoque.qtd` é o valor que já estava gravado.'
           },
@@ -395,25 +399,27 @@ ON CONFLICT (produto_id) DO UPDATE SET qtd = estoque.qtd + ___.qtd;`,
           {
             t: 'fill',
             q: 'Insira uma cliente e receba o id gerado na mesma instrução.',
-            code: `INSERT INTO clientes (nome, email) VALUES ('Rita', 'rita@exemplo.com')
-___ id;`,
+            code: 'INSERT INTO clientes (nome, email) VALUES (\'Rita\', \'rita@exemplo.com\')\n___ id;',
             a: ['RETURNING'],
-            exp: '`RETURNING` devolve colunas das linhas afetadas por INSERT, UPDATE, DELETE (e MERGE a partir do 17). Evita uma segunda consulta.'
+            exp: '`RETURNING` devolve colunas das linhas afetadas por INSERT, UPDATE e DELETE (e também MERGE, nas versões recentes). Evita uma segunda consulta, que poderia pegar o id de outra sessão.'
           },
           {
             t: 'mc',
-            q: 'A partir de qual versão o Postgres aceita `old` e `new` no RETURNING, como abaixo?',
-            code: `UPDATE contas SET saldo = saldo - 100 WHERE id = 1
-RETURNING old.saldo AS antes, new.saldo AS depois;`,
-            opts: ['PostgreSQL 18', 'PostgreSQL 9.5', 'Qualquer versão', 'Nenhuma: só o Oracle faz isso'],
+            q: 'No PostgreSQL 18, o saldo da conta 1 era 2500. O que esta instrução devolve?',
+            code: 'UPDATE contas SET saldo = saldo - 100 WHERE id = 1\nRETURNING old.saldo AS antes, new.saldo AS depois;',
+            opts: [
+              'antes = 2500, depois = 2400',
+              'antes = 2400, depois = 2400',
+              'antes = 2500, depois = 2500',
+              'Erro: RETURNING só mostra o valor novo'
+            ],
             a: 0,
-            exp: 'O PostgreSQL 18 (2025) passou a deixar você ver o valor anterior e o novo na mesma instrução. Antes, UPDATE só devolvia os valores novos.'
+            exp: 'No RETURNING, `old` é a linha antes da alteração e `new`, depois; sem prefixo, vem o valor novo. Ótimo para auditoria e para conferir na hora o que mudou. É recurso recente: em servidores mais antigos, a última opção é o que acontece.'
           },
           {
             t: 'fill',
             q: 'Liste, por departamento, os nomes dos funcionários separados por vírgula e em ordem alfabética.',
-            code: `SELECT departamento_id, ___(nome, ', ' ORDER BY nome)
-FROM funcionarios GROUP BY departamento_id;`,
+            code: 'SELECT departamento_id, ___(nome, \', \' ORDER BY nome)\nFROM funcionarios GROUP BY departamento_id;',
             a: ['string_agg'],
             exp: '`string_agg(expr, separador ORDER BY ...)` é o agregador de textos do Postgres. O ORDER BY fica dentro dos parênteses.'
           },
@@ -427,15 +433,28 @@ FROM funcionarios GROUP BY departamento_id;`,
           {
             t: 'order',
             q: 'Monte uma CTE recursiva que gera os números de 1 a 5.',
-            tokens: ['WITH RECURSIVE', 'n(x) AS (', 'SELECT 1', 'UNION ALL', 'SELECT x + 1 FROM n WHERE x < 5', ')', 'SELECT x FROM n;'],
+            tokens: [
+              'WITH RECURSIVE',
+              'n(x) AS (',
+              'SELECT 1',
+              'UNION ALL',
+              'SELECT x + 1 FROM n WHERE x < 5',
+              ')',
+              'SELECT x FROM n;'
+            ],
             exp: 'A parte âncora (`SELECT 1`) roda uma vez; a parte recursiva repete até o `WHERE` parar de devolver linhas.'
           },
           {
             t: 'mc',
-            q: 'Desde qual versão o PostgreSQL tem o comando `MERGE`?',
-            opts: ['15', '9.5', '8.4', 'Não tem: só ON CONFLICT'],
+            q: 'Uma tabela de importação traz produtos novos, produtos alterados e produtos marcados como removidos. Qual recurso do PostgreSQL trata os três casos num comando só?',
+            opts: [
+              'MERGE, com um ramo WHEN para cada caso (UPDATE, INSERT e DELETE)',
+              'INSERT ... ON CONFLICT DO UPDATE',
+              'INSERT ... RETURNING',
+              'UPSERT INTO'
+            ],
             a: 0,
-            exp: '`MERGE` (padrão SQL) chegou ao PostgreSQL 15 (2022), e o 17 acrescentou `RETURNING` a ele. Para upsert simples, `ON CONFLICT` continua mais prático.'
+            exp: '`MERGE` (padrão SQL) compara origem e alvo e permite `WHEN MATCHED AND removido THEN DELETE`, `WHEN MATCHED THEN UPDATE` e `WHEN NOT MATCHED THEN INSERT`. O `ON CONFLICT` só resolve o conflito de um INSERT e nunca apaga; para upsert simples, continua sendo o mais prático.'
           },
           {
             t: 'match',
@@ -481,10 +500,9 @@ FROM funcionarios GROUP BY departamento_id;`,
           {
             t: 'fill',
             q: 'Veja o plano real e o uso de cache (buffers) desta consulta.',
-            code: `___ (ANALYZE, BUFFERS)
-SELECT * FROM pedidos WHERE cliente_id = 7;`,
+            code: '___ (ANALYZE, BUFFERS)\nSELECT * FROM pedidos WHERE cliente_id = 7;',
             a: ['EXPLAIN'],
-            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram do cache e quantas foram lidas fora dele. No PostgreSQL 18, `EXPLAIN ANALYZE` já inclui os buffers por padrão.'
+            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram do cache e quantas foram lidas do disco: muita leitura de disco costuma indicar índice faltando ou tabela inchada. Nas versões mais novas, o ANALYZE já inclui os buffers por padrão.'
           },
           {
             t: 'mc',
@@ -551,15 +569,12 @@ SELECT * FROM pedidos WHERE cliente_id = 7;`,
             q: 'Execute a procedure `reajustar_salarios` com o parâmetro 5.',
             code: '___ reajustar_salarios(5);',
             a: ['CALL'],
-            exp: '`CREATE PROCEDURE` e `CALL` existem desde o PostgreSQL 11. Funções são chamadas dentro de um SELECT, como `SELECT minha_funcao();`.'
+            exp: 'Procedures são chamadas com `CALL` e, ao contrário das funções, podem dar COMMIT no meio do processamento (útil em cargas longas). Funções são chamadas dentro de um SELECT, como `SELECT minha_funcao();`.'
           },
           {
             t: 'mc',
             q: 'No PostgreSQL, o que acontece aqui?',
-            code: `BEGIN;
-CREATE TABLE teste (id int);
-ROLLBACK;
-\\dt teste`,
+            code: 'BEGIN;\nCREATE TABLE teste (id int);\nROLLBACK;\n\\dt teste',
             opts: [
               'A tabela não existe: no Postgres, DDL é transacional e o ROLLBACK desfaz o CREATE',
               'A tabela existe: CREATE TABLE confirma sozinho',
@@ -579,14 +594,14 @@ ROLLBACK;
     prompt: 'mysql>',
     color: '#00758F',
     client: 'mysql',
-    intro: `O **MySQL** surgiu em 1995, criado pela empresa sueca MySQL AB. Foi comprado pela Sun em 2008 e, com ela, passou para a Oracle em 2010. Da mesma base nasceu o **MariaDB**, um *fork* comunitário muito parecido, mas que vem se afastando aos poucos.
+    intro: `O **MySQL** é um dos bancos mais usados na web e hoje pertence à Oracle. Da mesma base nasceu o **MariaDB**, um *fork* comunitário muito parecido, mas que vem se afastando aos poucos: nem todo SQL que roda em um roda igual no outro.
 
 ### O que faz o MySQL ser tão popular
 
 - **Fácil de instalar e operar**, rápido em leituras simples, perfeito para aplicações web.
 - **Licença dupla**: a edição Community é GPL (gratuita); há também edições comerciais com suporte.
 - **InnoDB** é o motor de armazenamento padrão: transações, chaves estrangeiras e travas por linha.
-- A versão **8.0** foi um divisor de águas: trouxe CTEs (\`WITH\`), funções de janela, \`CHECK\` de verdade e o conjunto de caracteres \`utf8mb4\` como padrão. Desde 2024 há dois trilhos: versões *Innovation* e versões de suporte longo (LTS). A **8.4** foi a primeira LTS, e a **9.7** (2026) é a LTS mais nova.
+- Sistemas antigos ainda rodam o **5.7**, que não tem CTEs (\`WITH\`), funções de janela nem \`CHECK\` de verdade, e usa \`latin1\` como conjunto de caracteres padrão. Antes de usar esses recursos, confira com \`SELECT VERSION();\`.
 
 ### Onde você vai encontrar
 
@@ -627,7 +642,7 @@ O cliente de linha de comando se chama **mysql**.
 | Nulo vira padrão | \`IFNULL(x, 0)\` ou \`COALESCE\` |
 | Upsert | \`ON DUPLICATE KEY UPDATE\` |
 | Juntar textos | \`GROUP_CONCAT(nome ORDER BY nome SEPARATOR ', ')\` |
-| Plano de execução | \`EXPLAIN\` / \`EXPLAIN ANALYZE\` (8.0.18+) |
+| Plano de execução | \`EXPLAIN\` / \`EXPLAIN ANALYZE\` (só MySQL 8) |
 | Procedures | \`DELIMITER //\` ... \`CALL proc();\` |
 
 - Identificadores especiais entre crases.
@@ -668,7 +683,12 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'No comando `mysql -u ana -p loja`, o que faz o `-p`?',
-            opts: ['Pede a senha de forma interativa', 'Define a porta', 'Indica o banco padrão', 'Ativa o modo protegido'],
+            opts: [
+              'Pede a senha de forma interativa',
+              'Define a porta',
+              'Indica o banco padrão',
+              'Ativa o modo protegido'
+            ],
             a: 0,
             exp: '`-p` sem valor faz o cliente perguntar a senha sem mostrá-la. A porta é `-P` (maiúsculo), e o último argumento (`loja`) é o banco.'
           },
@@ -841,17 +861,19 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'fill',
             q: 'Crie um id que se preenche sozinho no MySQL.',
-            code: `CREATE TABLE tags (
-  id INT ___ PRIMARY KEY,
-  nome VARCHAR(50) NOT NULL
-);`,
+            code: 'CREATE TABLE tags (\n  id INT ___ PRIMARY KEY,\n  nome VARCHAR(50) NOT NULL\n);',
             a: ['AUTO_INCREMENT'],
             exp: '`AUTO_INCREMENT` gera o próximo número automaticamente. A coluna precisa fazer parte de uma chave (normalmente a primária).'
           },
           {
             t: 'mc',
             q: 'Logo depois de um INSERT, como saber o id que o AUTO_INCREMENT gerou na **sua** conexão?',
-            opts: ['SELECT LAST_INSERT_ID();', 'SELECT MAX(id) FROM tags;', 'SELECT SCOPE_IDENTITY();', 'SELECT currval();'],
+            opts: [
+              'SELECT LAST_INSERT_ID();',
+              'SELECT MAX(id) FROM tags;',
+              'SELECT SCOPE_IDENTITY();',
+              'SELECT currval();'
+            ],
             a: 0,
             exp: '`LAST_INSERT_ID()` é por conexão, então não se confunde com INSERTs de outros usuários. `MAX(id)` pode pegar o id de outra sessão.'
           },
@@ -933,7 +955,12 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'Numa coluna JSON, o que faz o operador `->>` nesta consulta?',
             code: 'SELECT dados->>\'$.cidade\' FROM eventos;',
-            opts: ['Extrai o valor de cidade e tira as aspas do JSON', 'Compara dois JSONs', 'Converte a coluna em texto inteiro', 'Cria um índice no campo'],
+            opts: [
+              'Extrai o valor de cidade e tira as aspas do JSON',
+              'Compara dois JSONs',
+              'Converte a coluna em texto inteiro',
+              'Cria um índice no campo'
+            ],
             a: 0,
             exp: 'No MySQL, `->` extrai (ainda como JSON) e `->>` extrai e "desaspa". O caminho começa com `$`.'
           }
@@ -945,24 +972,22 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'fill',
             q: 'Upsert no MySQL: insira o estoque ou, se a chave já existir, some 10.',
-            code: `INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)
-ON ___ KEY UPDATE qtd = qtd + 10;`,
+            code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)\nON ___ KEY UPDATE qtd = qtd + 10;',
             a: ['DUPLICATE'],
             exp: '`ON DUPLICATE KEY UPDATE` dispara quando o INSERT bate em uma PRIMARY KEY ou UNIQUE.'
           },
           {
             t: 'mc',
             q: 'No exemplo, o que é `novo`?',
-            code: `INSERT INTO estoque (produto_id, qtd) VALUES (7, 10) AS novo
-ON DUPLICATE KEY UPDATE qtd = estoque.qtd + novo.qtd;`,
+            code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10) AS novo\nON DUPLICATE KEY UPDATE qtd = estoque.qtd + novo.qtd;',
             opts: [
-              'Um apelido para a linha que tentou entrar (forma recomendada desde o 8.0.19)',
+              'Um apelido para a linha que tentou entrar (a forma recomendada hoje)',
               'Uma tabela temporária',
               'Uma variável de sessão',
               'O nome do índice único'
             ],
             a: 0,
-            exp: 'O apelido de linha substitui, nesse contexto, a função `VALUES(qtd)`, que ficou obsoleta no MySQL 8.0.20. É o equivalente ao `EXCLUDED` do PostgreSQL.'
+            exp: 'O apelido de linha substitui a função `VALUES(qtd)`, que está obsoleta e some nas versões novas. É o equivalente ao `EXCLUDED` do PostgreSQL: `estoque.qtd` é o valor gravado e `novo.qtd`, o que veio no INSERT.'
           },
           {
             t: 'mc',
@@ -998,14 +1023,12 @@ ON DUPLICATE KEY UPDATE qtd = estoque.qtd + novo.qtd;`,
               'INSERT ... RETURNING id INTO @id'
             ],
             a: 0,
-            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim, desde a 10.5). Os drivers também expõem o último id gerado.'
+            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim, em INSERT e DELETE). `LAST_INSERT_ID()` é por conexão, então não pega o id de outro usuário; os drivers também expõem o último id gerado.'
           },
           {
             t: 'fill',
             q: 'Junte os nomes dos funcionários de cada departamento, em ordem alfabética.',
-            code: `SELECT departamento_id,
-  ___(nome ORDER BY nome SEPARATOR ', ')
-FROM funcionarios GROUP BY departamento_id;`,
+            code: 'SELECT departamento_id,\n  ___(nome ORDER BY nome SEPARATOR \', \')\nFROM funcionarios GROUP BY departamento_id;',
             a: ['GROUP_CONCAT'],
             exp: 'No MySQL o separador vem com a palavra `SEPARATOR` (o padrão é vírgula sem espaço).'
           },
@@ -1023,29 +1046,27 @@ FROM funcionarios GROUP BY departamento_id;`,
           },
           {
             t: 'mc',
-            q: 'A partir de qual versão o MySQL tem funções de janela (`ROW_NUMBER() OVER (...)`) e CTEs (`WITH`)?',
-            opts: ['8.0', '5.7', '5.5', 'Nunca teve'],
+            q: 'No servidor de produção, sua consulta com `ROW_NUMBER() OVER (...)` dá erro de sintaxe, mas na sua máquina funciona. Qual a causa mais provável?',
+            opts: [
+              'O servidor roda MySQL 5.7, que não tem funções de janela nem CTEs',
+              'No MySQL, ROW_NUMBER exige GROUP BY',
+              'Falta ligar o ONLY_FULL_GROUP_BY',
+              'O MySQL exige PARTITION BY em toda janela'
+            ],
             a: 0,
-            exp: 'Ambas chegaram ao MySQL 8.0 (2018). Em sistemas legados com 5.7 você vai encontrar variáveis de sessão (`@linha := @linha + 1`) para simular numeração.'
+            exp: 'Funções de janela e `WITH` só existem a partir do MySQL 8. Confira com `SELECT VERSION();` antes de culpar a consulta. Em sistemas 5.7 você vai encontrar subconsultas correlacionadas ou variáveis de sessão (`@linha := @linha + 1`) para simular numeração.'
           },
           {
             t: 'fill',
             q: 'Complete a palavra que o MySQL exige para esta CTE que chama a si mesma.',
-            code: `WITH ___ chefes AS (
-  SELECT id, nome, gerente_id FROM funcionarios WHERE id = 25
-  UNION ALL
-  SELECT f.id, f.nome, f.gerente_id
-  FROM funcionarios f JOIN chefes c ON f.id = c.gerente_id
-)
-SELECT nome FROM chefes;`,
+            code: 'WITH ___ chefes AS (\n  SELECT id, nome, gerente_id FROM funcionarios WHERE id = 25\n  UNION ALL\n  SELECT f.id, f.nome, f.gerente_id\n  FROM funcionarios f JOIN chefes c ON f.id = c.gerente_id\n)\nSELECT nome FROM chefes;',
             a: ['RECURSIVE'],
             exp: 'No MySQL (e no PostgreSQL), se alguma CTE for recursiva, `WITH RECURSIVE` é obrigatório.'
           },
           {
             t: 'mc',
             q: '**Traduza para MySQL** este INSERT do PostgreSQL:',
-            code: `INSERT INTO clientes (email) VALUES ('ana@exemplo.com')
-ON CONFLICT (email) DO NOTHING;`,
+            code: 'INSERT INTO clientes (email) VALUES (\'ana@exemplo.com\')\nON CONFLICT (email) DO NOTHING;',
             opts: [
               'INSERT IGNORE INTO clientes (email) VALUES (\'ana@exemplo.com\');',
               'INSERT INTO clientes (email) VALUES (\'ana@exemplo.com\') ON CONFLICT DO NOTHING;',
@@ -1084,7 +1105,7 @@ ON CONFLICT (email) DO NOTHING;`,
             q: 'Rode a consulta de verdade e veja o tempo de cada etapa do plano.',
             code: '___ ANALYZE SELECT * FROM pedidos WHERE cliente_id = 7;',
             a: ['EXPLAIN'],
-            exp: '`EXPLAIN ANALYZE` existe desde o MySQL 8.0.18 e mostra o plano em árvore com tempos reais. `EXPLAIN` sozinho só estima.'
+            exp: '`EXPLAIN ANALYZE` executa a consulta e mostra o plano em árvore com tempos e linhas reais (não existe no 5.7). `EXPLAIN` sozinho só estima. Como ele executa de verdade, cuidado com UPDATE e DELETE.'
           },
           {
             t: 'mc',
@@ -1101,10 +1122,7 @@ ON CONFLICT (email) DO NOTHING;`,
           {
             t: 'mc',
             q: 'O que sobra gravado depois disto no MySQL?',
-            code: `START TRANSACTION;
-INSERT INTO logs (msg) VALUES ('teste');
-CREATE TABLE x (id INT);
-ROLLBACK;`,
+            code: 'START TRANSACTION;\nINSERT INTO logs (msg) VALUES (\'teste\');\nCREATE TABLE x (id INT);\nROLLBACK;',
             opts: [
               'O INSERT e a tabela x: o CREATE TABLE fez commit implícito antes de rodar',
               'Nada: o ROLLBACK desfaz tudo',
@@ -1140,12 +1158,7 @@ ROLLBACK;`,
           {
             t: 'fill',
             q: 'Troque o delimitador para conseguir escrever a procedure no cliente mysql.',
-            code: `___ //
-CREATE PROCEDURE total_cliente(IN cid INT)
-BEGIN
-  SELECT COUNT(*) FROM pedidos WHERE cliente_id = cid;
-END //
-DELIMITER ;`,
+            code: '___ //\nCREATE PROCEDURE total_cliente(IN cid INT)\nBEGIN\n  SELECT COUNT(*) FROM pedidos WHERE cliente_id = cid;\nEND //\nDELIMITER ;',
             a: ['DELIMITER'],
             exp: 'O corpo da procedure tem `;` dentro. Sem trocar o delimitador, o cliente mandaria o comando pela metade.'
           },
@@ -1210,7 +1223,7 @@ DELIMITER ;`,
 - **Standard** e **Enterprise**: pagas, para produção.
 - Na nuvem: **Azure SQL Database** e **Azure SQL Managed Instance**.
 
-Desde a versão 2017 ele roda também em **Linux** e em contêineres. As versões recentes são 2019, 2022 e 2025; cada uma traz funções novas (por exemplo, \`STRING_AGG\` no 2017 e \`GREATEST\`/\`LEAST\` no 2022).
+Roda também em **Linux** e em contêineres. Muitas empresas mantêm versões antigas por anos, e cada versão nova traz funções novas (como \`STRING_AGG\` e \`GREATEST\`): antes de usar uma, confira a versão do servidor com \`SELECT @@VERSION;\`.
 
 ### Onde você vai encontrar
 
@@ -1276,8 +1289,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'fill',
             q: 'Envie o lote para o servidor.',
-            code: `1> SELECT name FROM sys.tables;
-2> ___`,
+            code: '1> SELECT name FROM sys.tables;\n2> ___',
             a: ['GO'],
             exp: 'Depois do `GO`, o sqlcmd mostra o resultado e o prompt volta para `1>`.'
           },
@@ -1296,16 +1308,14 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'fill',
             q: 'Veja as colunas, os tipos e os índices da tabela `clientes`.',
-            code: `1> EXEC ___ 'dbo.clientes';
-2> GO`,
+            code: '1> EXEC ___ \'dbo.clientes\';\n2> GO',
             a: ['sp_help'],
             exp: '`sp_help` é uma procedure de sistema que descreve objetos. O SQL Server não tem `DESCRIBE`.'
           },
           {
             t: 'fill',
             q: 'Liste os bancos do servidor pelo catálogo do sistema.',
-            code: `1> SELECT name FROM sys.___;
-2> GO`,
+            code: '1> SELECT name FROM sys.___;\n2> GO',
             a: ['databases'],
             exp: 'As views `sys.*` são o catálogo nativo: `sys.databases`, `sys.tables`, `sys.columns`, `sys.indexes`...'
           },
@@ -1324,15 +1334,19 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'fill',
             q: 'Passe a trabalhar no banco `loja`.',
-            code: `1> ___ loja;
-2> GO`,
+            code: '1> ___ loja;\n2> GO',
             a: ['USE'],
             exp: 'Como no MySQL, `USE` troca o banco da sessão. No PostgreSQL isso não existe (lá é preciso reconectar).'
           },
           {
             t: 'mc',
             q: 'No nome `loja.dbo.clientes`, o que é `dbo`?',
-            opts: ['O schema padrão (database owner)', 'O nome do servidor', 'O usuário conectado', 'O tipo da tabela'],
+            opts: [
+              'O schema padrão (database owner)',
+              'O nome do servidor',
+              'O usuário conectado',
+              'O tipo da tabela'
+            ],
             a: 0,
             exp: 'O nome completo é servidor.banco.schema.objeto. Se você não informa o schema, o SQL Server procura no schema padrão do seu usuário, geralmente `dbo`.'
           },
@@ -1377,15 +1391,19 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'fill',
             q: 'Paginação: pule 20 clientes e mostre os 10 seguintes.',
-            code: `SELECT nome FROM clientes ORDER BY nome
-OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
+            code: 'SELECT nome FROM clientes ORDER BY nome\nOFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;',
             a: ['FETCH'],
-            exp: '`OFFSET ... FETCH` existe desde o SQL Server 2012 e segue o padrão SQL (o Oracle 12c+ aceita igual).'
+            exp: '`OFFSET ... FETCH` segue o padrão SQL (o Oracle aceita igual) e exige ORDER BY. Para página p com n itens: `OFFSET (p − 1) × n ROWS FETCH NEXT n ROWS ONLY`.'
           },
           {
             t: 'mc',
             q: 'No SQL Server, `OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY` sem `ORDER BY`...',
-            opts: ['dá erro: OFFSET exige ORDER BY', 'funciona, em ordem de id', 'funciona, em ordem aleatória', 'ignora o OFFSET'],
+            opts: [
+              'dá erro: OFFSET exige ORDER BY',
+              'funciona, em ordem de id',
+              'funciona, em ordem aleatória',
+              'ignora o OFFSET'
+            ],
             a: 0,
             exp: 'O SQL Server obriga o `ORDER BY` para usar OFFSET. Faz sentido: sem ordem definida, "página 3" não significa nada.'
           },
@@ -1395,24 +1413,25 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
             code: 'SELECT \'Frida\' + NULL, CONCAT(\'Frida\', NULL);',
             opts: ['NULL e \'Frida\'', '\'Frida\' e \'Frida\'', 'NULL e NULL', '\'FridaNULL\' e \'Frida\''],
             a: 0,
-            exp: 'Com `+`, qualquer NULL contamina o resultado. `CONCAT()` (desde 2012) trata NULL como texto vazio.'
+            exp: 'Com `+`, qualquer NULL contamina o resultado: um cliente sem sobrenome some do relatório de nomes completos. `CONCAT()` trata NULL como texto vazio.'
           },
           {
             t: 'mc',
             q: 'O que acontece aqui?',
             code: 'SELECT \'Pedido \' + 42;',
-            opts: ['Erro de conversão: o SQL Server tenta transformar o texto em número', '\'Pedido 42\'', '42', 'NULL'],
+            opts: [
+              'Erro de conversão: o SQL Server tenta transformar o texto em número',
+              '\'Pedido 42\'',
+              '42',
+              'NULL'
+            ],
             a: 0,
             exp: 'Pela precedência de tipos, `int` "ganha" de `varchar`, e "Pedido " não vira número. Use `CONCAT(\'Pedido \', 42)` ou converta: `CAST(42 AS varchar(10))`.'
           },
           {
             t: 'mc',
             q: 'Qual destas formas **não** funciona no SQL Server para uma coluna chamada Nome Completo?',
-            opts: [
-              '`Nome Completo`',
-              '[Nome Completo]',
-              '"Nome Completo"'
-            ],
+            opts: ['`Nome Completo`', '[Nome Completo]', '"Nome Completo"'],
             a: 0,
             exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON` (o padrão), aspas duplas. Crases são do MySQL.'
           },
@@ -1458,10 +1477,11 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
           },
           {
             t: 'mc',
-            q: 'Desde quando o SQL Server aceita o operador de duas barras para concatenar, como em `SELECT \'a\' || \'b\';`?',
-            opts: ['Desde o SQL Server 2025 (e no Azure SQL)', 'Desde o SQL Server 2012', 'Desde sempre', 'Nunca aceitou'],
+            q: 'Com a collation padrão mais comum (`..._CI_AS`), o que acontece nestas comparações?',
+            code: 'SELECT CASE WHEN \'Ana\' = \'ana\' THEN \'igual\' ELSE \'diferente\' END,\n       CASE WHEN \'José\' = \'Jose\' THEN \'igual\' ELSE \'diferente\' END;',
+            opts: ['igual e diferente', 'igual e igual', 'diferente e diferente', 'diferente e igual'],
             a: 0,
-            exp: 'O operador do padrão SQL chegou ao SQL Server 2025 e no Azure SQL. Ele devolve NULL se algum lado for NULL e, ao contrário do `+`, ignora a opção `SET CONCAT_NULL_YIELDS_NULL`. Em versões anteriores, use `+` ou `CONCAT`.'
+            exp: '`CI` = *case insensitive* (ignora maiúsculas) e `AS` = *accent sensitive* (respeita acentos). Por isso "Ana" = "ana", mas "José" ≠ "Jose". É diferente do MySQL 8, que ignora os dois. Para uma comparação que diferencia maiúsculas, use `COLLATE Latin1_General_CS_AS`.'
           }
         ]
       },
@@ -1471,10 +1491,7 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
           {
             t: 'fill',
             q: 'Crie um id que se preenche sozinho, começando em 1 e de 1 em 1.',
-            code: `CREATE TABLE tags (
-  id INT ___(1,1) PRIMARY KEY,
-  nome NVARCHAR(50) NOT NULL
-);`,
+            code: 'CREATE TABLE tags (\n  id INT ___(1,1) PRIMARY KEY,\n  nome NVARCHAR(50) NOT NULL\n);',
             a: ['IDENTITY'],
             exp: '`IDENTITY(semente, incremento)`. Para inserir um valor manual nessa coluna é preciso `SET IDENTITY_INSERT tags ON`.'
           },
@@ -1548,7 +1565,7 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
             q: 'Formate a data no padrão brasileiro.',
             code: 'SELECT ___(data_pedido, \'dd/MM/yyyy\') FROM pedidos;',
             a: ['FORMAT'],
-            exp: '`FORMAT` (desde 2012) usa os formatos do .NET: `MM` é mês e `mm` é minuto. Em grandes volumes ela é lenta; `CONVERT(varchar(10), data_pedido, 103)` é a alternativa clássica.'
+            exp: '`FORMAT` usa os formatos do .NET: `MM` é mês e `mm` é minuto (trocar os dois é um bug clássico). Em grandes volumes ela é lenta; `CONVERT(varchar(10), data_pedido, 103)` é a alternativa clássica.'
           },
           {
             t: 'mc',
@@ -1565,7 +1582,7 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
           },
           {
             t: 'fill',
-            q: 'Pegue o próximo número de uma sequência (SQL Server 2012+).',
+            q: 'Pegue o próximo número de uma sequência.',
             code: 'SELECT ___ VALUE FOR dbo.seq_pedidos;',
             a: ['NEXT'],
             exp: 'Além de IDENTITY, o SQL Server tem `CREATE SEQUENCE`, útil quando várias tabelas compartilham a mesma numeração.'
@@ -1602,27 +1619,21 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
           {
             t: 'fill',
             q: 'Insira uma cliente e receba o id gerado na mesma instrução.',
-            code: `INSERT INTO clientes (nome, email)
-___ inserted.id
-VALUES (N'Rita', 'rita@exemplo.com');`,
+            code: 'INSERT INTO clientes (nome, email)\n___ inserted.id\nVALUES (N\'Rita\', \'rita@exemplo.com\');',
             a: ['OUTPUT'],
             exp: 'No SQL Server a cláusula `OUTPUT` vem **antes** do VALUES. `inserted` contém os valores novos.'
           },
           {
             t: 'fill',
             q: 'Apague os pedidos cancelados e veja quais ids saíram.',
-            code: `DELETE FROM pedidos
-OUTPUT ___.id
-WHERE status = 'cancelado';`,
+            code: 'DELETE FROM pedidos\nOUTPUT ___.id\nWHERE status = \'cancelado\';',
             a: ['deleted'],
             exp: 'No DELETE os valores antigos estão em `deleted`. No UPDATE você tem os dois: `deleted.preco` (antes) e `inserted.preco` (depois).'
           },
           {
             t: 'fill',
             q: 'Junte os nomes de cada departamento em ordem alfabética.',
-            code: `SELECT departamento_id,
-  STRING_AGG(nome, ', ') ___ GROUP (ORDER BY nome)
-FROM funcionarios GROUP BY departamento_id;`,
+            code: 'SELECT departamento_id,\n  STRING_AGG(nome, \', \') ___ GROUP (ORDER BY nome)\nFROM funcionarios GROUP BY departamento_id;',
             a: ['WITHIN'],
             exp: 'No SQL Server a ordenação vai em `WITHIN GROUP (ORDER BY ...)`, depois dos parênteses, igual ao `LISTAGG` do Oracle.'
           },
@@ -1664,17 +1675,27 @@ FROM funcionarios GROUP BY departamento_id;`,
           },
           {
             t: 'mc',
-            q: 'Você precisa de `LAG()` e `LEAD()` para comparar cada venda com a anterior. Qual a versão mínima do SQL Server?',
-            opts: ['2012', '2005', '2000', '2019'],
+            q: 'Você quer os 3 produtos mais caros, **incluindo** empates no 3º lugar. Como escrever no SQL Server?',
+            opts: [
+              'SELECT TOP 3 WITH TIES nome, preco FROM produtos ORDER BY preco DESC;',
+              'SELECT TOP 3 nome, preco FROM produtos ORDER BY preco DESC;',
+              'SELECT TOP 3 DISTINCT nome, preco FROM produtos ORDER BY preco DESC;',
+              'SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 3 WITH TIES;'
+            ],
             a: 0,
-            exp: 'Funções de ranking (`ROW_NUMBER`, `RANK`) surgiram no 2005; `LAG`, `LEAD` e frames como `ROWS BETWEEN`, no 2012.'
+            exp: '`WITH TIES` traz também as linhas que empatam com a última e exige ORDER BY; o resultado pode ter mais de 3 linhas. Sem ele, o `TOP 3` corta um dos empatados sem critério. (No padrão e no Oracle: `FETCH FIRST 3 ROWS WITH TIES`.)'
           },
           {
             t: 'mc',
-            q: 'Qual comando cria a procedure se ela não existir ou a altera se já existir (SQL Server 2016 SP1+)?',
-            opts: ['CREATE OR ALTER PROCEDURE', 'CREATE OR REPLACE PROCEDURE', 'REPLACE PROCEDURE', 'UPSERT PROCEDURE'],
+            q: 'Qual comando cria a procedure se ela não existir ou a altera se já existir?',
+            opts: [
+              'CREATE OR ALTER PROCEDURE',
+              'CREATE OR REPLACE PROCEDURE',
+              'REPLACE PROCEDURE',
+              'UPSERT PROCEDURE'
+            ],
             a: 0,
-            exp: '`CREATE OR REPLACE` é a forma do PostgreSQL e do Oracle. Desde o 2016 também existe `DROP TABLE IF EXISTS`.'
+            exp: '`CREATE OR ALTER` evita o vai-e-vem de DROP + CREATE em scripts de implantação (e mantém as permissões da procedure). `CREATE OR REPLACE` é a forma do PostgreSQL e do Oracle. Também existe `DROP TABLE IF EXISTS`.'
           },
           {
             t: 'mc',
@@ -1704,10 +1725,7 @@ FROM funcionarios GROUP BY departamento_id;`,
           {
             t: 'fill',
             q: 'Veja o plano **estimado** em XML, sem executar a consulta.',
-            code: `SET ___ ON;
-GO
-SELECT * FROM pedidos WHERE cliente_id = 7;
-GO`,
+            code: 'SET ___ ON;\nGO\nSELECT * FROM pedidos WHERE cliente_id = 7;\nGO',
             a: ['SHOWPLAN_XML'],
             exp: 'Enquanto `SHOWPLAN_XML` estiver ligado, as consultas não rodam: só devolvem o plano. No SSMS, Ctrl+L mostra o estimado e Ctrl+M liga o plano real.'
           },
@@ -1738,9 +1756,7 @@ GO`,
           {
             t: 'fill',
             q: 'Crie um índice que "cobre" a consulta, guardando colunas extras no nível folha.',
-            code: `CREATE NONCLUSTERED INDEX ix_pedidos_cliente
-ON dbo.pedidos (cliente_id)
-___ (data_pedido, status);`,
+            code: 'CREATE NONCLUSTERED INDEX ix_pedidos_cliente\nON dbo.pedidos (cliente_id)\n___ (data_pedido, status);',
             a: ['INCLUDE'],
             exp: 'Colunas em `INCLUDE` não fazem parte da chave de busca, mas evitam a ida até a tabela (*key lookup*) quando a consulta só precisa delas.'
           },
@@ -1770,8 +1786,7 @@ ___ (data_pedido, status);`,
           {
             t: 'fill',
             q: 'Declare a variável T-SQL usada na consulta.',
-            code: `DECLARE ___ INT = 7;
-SELECT COUNT(*) FROM pedidos WHERE cliente_id = @cid;`,
+            code: 'DECLARE ___ INT = 7;\nSELECT COUNT(*) FROM pedidos WHERE cliente_id = @cid;',
             a: ['@cid'],
             exp: 'Variáveis locais em T-SQL começam com `@` e vivem até o fim do lote (até o próximo GO).'
           },
@@ -1785,15 +1800,7 @@ SELECT COUNT(*) FROM pedidos WHERE cliente_id = @cid;`,
           {
             t: 'mc',
             q: 'Para que serve o bloco abaixo?',
-            code: `BEGIN TRY
-  BEGIN TRAN;
-  UPDATE contas SET saldo = saldo - 100 WHERE id = 2;
-  UPDATE contas SET saldo = saldo + 100 WHERE id = 1;
-  COMMIT;
-END TRY
-BEGIN CATCH
-  IF @@TRANCOUNT > 0 ROLLBACK;
-END CATCH;`,
+            code: 'BEGIN TRY\n  BEGIN TRAN;\n  UPDATE contas SET saldo = saldo - 100 WHERE id = 2;\n  UPDATE contas SET saldo = saldo + 100 WHERE id = 1;\n  COMMIT;\nEND TRY\nBEGIN CATCH\n  IF @@TRANCOUNT > 0 ROLLBACK;\nEND CATCH;',
             opts: [
               'Tratar erros: se algo falhar no TRY, o CATCH desfaz a transação',
               'Testar a velocidade da consulta',
@@ -1835,7 +1842,7 @@ END CATCH;`,
 
 ### Licença e versões
 
-É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Versões que você vai encontrar: **11g** (legado), **12c** (trouxe \`FETCH FIRST\` e colunas *identity*), **19c** (a mais comum nas empresas, com suporte longo) e **23ai**, substituída em 2025 pela **26ai** (que chega como uma atualização da própria 23ai, sem migração). A 23ai trouxe novidades muito pedidas: tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`.
+É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Nas empresas, o mais comum é o **19c**, e sistemas legados ainda rodam versões bem antigas (sem \`FETCH FIRST\` nem colunas *identity*). As versões mais novas trouxeram o tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`: em código para produção, confira a versão (\`SELECT banner FROM v$version;\`) antes de contar com eles.
 
 ### Peculiaridades
 
@@ -1866,9 +1873,9 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
 | Tarefa | Sintaxe |
 |---|---|
 | Expressão sem tabela | \`SELECT SYSDATE FROM DUAL;\` |
-| Limitar (12c+) | \`FETCH FIRST 10 ROWS ONLY\` |
+| Limitar (moderno) | \`FETCH FIRST 10 ROWS ONLY\` |
 | Limitar (antigo) | \`WHERE ROWNUM <= 10\` (cuidado com ORDER BY) |
-| Autoincremento | \`GENERATED ALWAYS AS IDENTITY\` (12c+) ou \`seq.NEXTVAL\` |
+| Autoincremento | \`GENERATED ALWAYS AS IDENTITY\` ou \`seq.NEXTVAL\` |
 | Agora | \`SYSDATE\` / \`SYSTIMESTAMP\` |
 | Somar tempo | \`SYSDATE + 7\`, \`ADD_MONTHS(SYSDATE, 1)\` |
 | Nulo vira padrão | \`NVL(x, 0)\` ou \`COALESCE\` |
@@ -1964,9 +1971,14 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Em `sqlplus ana@//localhost:1521/FREEPDB1`, o que é `FREEPDB1`?',
-            opts: ['O nome de serviço do banco plugável (PDB) ao qual você vai se conectar', 'A senha', 'O nome da tabela inicial', 'O fuso horário'],
+            opts: [
+              'O nome de serviço do banco plugável (PDB) ao qual você vai se conectar',
+              'A senha',
+              'O nome da tabela inicial',
+              'O fuso horário'
+            ],
             a: 0,
-            exp: 'O 12c trouxe a arquitetura *multitenant* (obrigatória a partir do 21c): um contêiner (CDB) com bancos plugáveis (PDBs). Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
+            exp: 'O Oracle moderno é um contêiner (CDB) com bancos plugáveis (PDBs), e você se conecta ao PDB pelo nome de serviço. Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
           },
           {
             t: 'fill',
@@ -1978,7 +1990,13 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'order',
             q: 'Monte a sessão: conectar, ajustar a largura, descrever `clientes`, contar linhas e sair.',
-            tokens: ['sqlplus ana@//localhost:1521/FREEPDB1', 'SET LINESIZE 200', 'DESC clientes', 'SELECT COUNT(*) FROM clientes;', 'EXIT'],
+            tokens: [
+              'sqlplus ana@//localhost:1521/FREEPDB1',
+              'SET LINESIZE 200',
+              'DESC clientes',
+              'SELECT COUNT(*) FROM clientes;',
+              'EXIT'
+            ],
             extra: ['GO', '\\q'],
             exp: 'Comandos do SQL*Plus (SET, DESC, EXIT) dispensam `;`; o SELECT termina com `;`.'
           }
@@ -1990,10 +2008,9 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'fill',
             q: 'Mostre só os 5 primeiros clientes em ordem alfabética (Oracle 12c+).',
-            code: `SELECT nome FROM clientes ORDER BY nome
-FETCH ___ 5 ROWS ONLY;`,
+            code: 'SELECT nome FROM clientes ORDER BY nome\nFETCH ___ 5 ROWS ONLY;',
             a: ['FIRST', 'NEXT'],
-            exp: '`FETCH FIRST n ROWS ONLY` é do padrão SQL e chegou com o 12c. `FIRST` e `NEXT` são sinônimos aqui.'
+            exp: '`FETCH FIRST n ROWS ONLY` é do padrão SQL; `FIRST` e `NEXT` são sinônimos aqui. Ele roda **depois** do ORDER BY, ao contrário do ROWNUM.'
           },
           {
             t: 'mc',
@@ -2005,9 +2022,7 @@ FETCH ___ 5 ROWS ONLY;`,
           {
             t: 'mc',
             q: 'O que esta consulta devolve?',
-            code: `SELECT nome, preco FROM produtos
-WHERE ROWNUM <= 3
-ORDER BY preco DESC;`,
+            code: 'SELECT nome, preco FROM produtos\nWHERE ROWNUM <= 3\nORDER BY preco DESC;',
             opts: [
               'Três linhas quaisquer, depois ordenadas por preço (não necessariamente as mais caras)',
               'Os três produtos mais caros',
@@ -2059,7 +2074,12 @@ ORDER BY preco DESC;`,
           {
             t: 'mc',
             q: 'Como guardar verdadeiro/falso numa tabela Oracle?',
-            opts: ['Antes do 23ai, com NUMBER(1) ou CHAR(1); desde o 23ai existe o tipo BOOLEAN', 'Sempre com BOOLEAN', 'Com BIT', 'Com TINYINT(1)'],
+            opts: [
+              'Antes do 23ai, com NUMBER(1) ou CHAR(1); desde o 23ai existe o tipo BOOLEAN',
+              'Sempre com BOOLEAN',
+              'Com BIT',
+              'Com TINYINT(1)'
+            ],
             a: 0,
             exp: 'O PL/SQL sempre teve BOOLEAN, mas as tabelas só ganharam o tipo no 23ai. Em sistemas legados você verá muito `CHAR(1)` com \'S\'/\'N\'.'
           },
@@ -2087,8 +2107,7 @@ ORDER BY preco DESC;`,
           {
             t: 'fill',
             q: 'Mostre os 3 produtos mais caros, incluindo empates no 3º lugar.',
-            code: `SELECT nome, preco FROM produtos ORDER BY preco DESC
-FETCH FIRST 3 ROWS WITH ___;`,
+            code: 'SELECT nome, preco FROM produtos ORDER BY preco DESC\nFETCH FIRST 3 ROWS WITH ___;',
             a: ['TIES'],
             exp: '`WITH TIES` traz linhas extras que empatam com a última. O SQL Server tem `TOP 3 WITH TIES`.'
           }
@@ -2100,15 +2119,19 @@ FETCH FIRST 3 ROWS WITH ___;`,
           {
             t: 'fill',
             q: 'Use a sequência para gerar o próximo id.',
-            code: `INSERT INTO pedidos (id, cliente_id, data_pedido, status)
-VALUES (seq_pedidos.___, 7, SYSDATE, 'pendente');`,
+            code: 'INSERT INTO pedidos (id, cliente_id, data_pedido, status)\nVALUES (seq_pedidos.___, 7, SYSDATE, \'pendente\');',
             a: ['NEXTVAL'],
             exp: '`seq.NEXTVAL` avança a sequência; `seq.CURRVAL` repete o último valor gerado na sua sessão.'
           },
           {
             t: 'mc',
-            q: 'Desde o 12c, qual a forma de criar um id automático sem criar a sequência à mão?',
-            opts: ['id NUMBER GENERATED ALWAYS AS IDENTITY', 'id NUMBER AUTO_INCREMENT', 'id NUMBER IDENTITY(1,1)', 'id SERIAL'],
+            q: 'Qual a forma moderna de criar um id automático sem criar a sequência à mão?',
+            opts: [
+              'id NUMBER GENERATED ALWAYS AS IDENTITY',
+              'id NUMBER AUTO_INCREMENT',
+              'id NUMBER IDENTITY(1,1)',
+              'id SERIAL'
+            ],
             a: 0,
             exp: 'A coluna *identity* usa uma sequência interna. Antes do 12c, o padrão era sequência + gatilho BEFORE INSERT.'
           },
@@ -2160,8 +2183,7 @@ VALUES (seq_pedidos.___, 7, SYSDATE, 'pendente');`,
           {
             t: 'fill',
             q: 'Converta o texto em data informando o formato.',
-            code: `SELECT * FROM pedidos
-WHERE data_pedido >= ___('01/03/2025', 'DD/MM/YYYY');`,
+            code: 'SELECT * FROM pedidos\nWHERE data_pedido >= ___(\'01/03/2025\', \'DD/MM/YYYY\');',
             a: ['TO_DATE'],
             exp: '`TO_DATE(texto, formato)` e `TO_CHAR(data, formato)`. Também dá para usar o literal do padrão: `DATE \'2025-03-01\'`.'
           },
@@ -2222,15 +2244,19 @@ WHERE data_pedido >= ___('01/03/2025', 'DD/MM/YYYY');`,
           {
             t: 'mc',
             q: 'No MERGE do Oracle, a condição depois de `ON`...',
-            opts: ['precisa estar entre parênteses', 'é opcional', 'só aceita igualdade de chave primária', 'vem depois do WHEN MATCHED'],
+            opts: [
+              'precisa estar entre parênteses',
+              'é opcional',
+              'só aceita igualdade de chave primária',
+              'vem depois do WHEN MATCHED'
+            ],
             a: 0,
             exp: 'O SQL Server aceita o ON sem parênteses, mas o Oracle exige `ON (condição)`.'
           },
           {
             t: 'fill',
             q: 'Insira e guarde o id gerado numa variável de ligação.',
-            code: `INSERT INTO clientes (nome) VALUES ('Rita')
-RETURNING id ___ :novo_id;`,
+            code: 'INSERT INTO clientes (nome) VALUES (\'Rita\')\nRETURNING id ___ :novo_id;',
             a: ['INTO'],
             exp: 'No Oracle, `RETURNING ... INTO` joga os valores em variáveis (PL/SQL ou variáveis de ligação). Ele não devolve uma tabela de resultado como no PostgreSQL.'
           },
@@ -2249,17 +2275,15 @@ RETURNING id ___ :novo_id;`,
           {
             t: 'fill',
             q: 'Junte os nomes de cada departamento em ordem alfabética.',
-            code: `SELECT departamento_id,
-  ___(nome, ', ') WITHIN GROUP (ORDER BY nome)
-FROM funcionarios GROUP BY departamento_id;`,
+            code: 'SELECT departamento_id,\n  ___(nome, \', \') WITHIN GROUP (ORDER BY nome)\nFROM funcionarios GROUP BY departamento_id;',
             a: ['LISTAGG'],
-            exp: '`LISTAGG` existe desde o 11g R2. O 19c acrescentou `LISTAGG(DISTINCT ...)`.'
+            exp: 'O separador é o 2º argumento e a ordem vai em `WITHIN GROUP (ORDER BY ...)`. Nomes repetidos aparecem repetidos; nas versões atuais, `LISTAGG(DISTINCT ...)` resolve.'
           },
           {
             t: 'mc',
             q: 'Um `LISTAGG` deu `ORA-01489: result of string concatenation is too long`. O que fazer?',
             opts: [
-              'O resultado passou do limite de VARCHAR2; desde o 12.2 dá para usar ON OVERFLOW TRUNCATE',
+              'O resultado passou do limite de VARCHAR2; nas versões atuais, dá para usar ON OVERFLOW TRUNCATE',
               'Trocar LISTAGG por GROUP_CONCAT',
               'Aumentar o SET LINESIZE',
               'Usar DISTINCT no SELECT'
@@ -2269,7 +2293,7 @@ FROM funcionarios GROUP BY departamento_id;`,
           },
           {
             t: 'mc',
-            q: 'Como o Oracle (11g R2+) escreve uma CTE recursiva?',
+            q: 'Como o Oracle escreve uma CTE recursiva?',
             opts: [
               'Só com WITH, e a lista de colunas é obrigatória: WITH chefes (id, nome, gerente_id) AS (...)',
               'Com WITH RECURSIVE',
@@ -2282,9 +2306,7 @@ FROM funcionarios GROUP BY departamento_id;`,
           {
             t: 'mc',
             q: 'O que faz esta consulta, típica de código Oracle antigo?',
-            code: `SELECT LEVEL, nome FROM funcionarios
-START WITH gerente_id IS NULL
-CONNECT BY PRIOR id = gerente_id;`,
+            code: 'SELECT LEVEL, nome FROM funcionarios\nSTART WITH gerente_id IS NULL\nCONNECT BY PRIOR id = gerente_id;',
             opts: [
               'Percorre a hierarquia a partir de quem não tem gerente, mostrando o nível de cada funcionário',
               'Lista só o CEO',
@@ -2296,10 +2318,15 @@ CONNECT BY PRIOR id = gerente_id;`,
           },
           {
             t: 'mc',
-            q: 'Como o Oracle costuma chamar funções como `ROW_NUMBER() OVER (PARTITION BY ...)`?',
-            opts: ['Funções analíticas', 'Funções de agregação simples', 'Pseudocolunas', 'Funções de pacote'],
+            q: 'Você quer o produto mais caro **de cada categoria** no Oracle. Qual abordagem funciona?',
+            opts: [
+              'ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY preco DESC) numa subconsulta, filtrando rn = 1 por fora',
+              'WHERE ROWNUM = 1 com GROUP BY categoria_id',
+              'ORDER BY preco DESC FETCH FIRST 1 ROW ONLY',
+              'SELECT categoria_id, nome, MAX(preco) ... GROUP BY categoria_id'
+            ],
             a: 0,
-            exp: 'O Oracle tem funções analíticas (as funções de janela do padrão) desde a versão 8i. Por isso elas são muito comuns em código Oracle antigo.'
+            exp: 'O ROWNUM e o FETCH FIRST limitam o resultado **inteiro**, não cada grupo; e `nome` fora do GROUP BY dá erro no Oracle. No Oracle, as funções de janela se chamam **funções analíticas**: é esse o termo para procurar na documentação.'
           },
           {
             t: 'mc',
@@ -2316,10 +2343,15 @@ CONNECT BY PRIOR id = gerente_id;`,
           },
           {
             t: 'mc',
-            q: '`DROP TABLE IF EXISTS temp_carga;` funciona no Oracle a partir de qual versão?',
-            opts: ['23ai; antes, era preciso um bloco PL/SQL que capturasse o erro', '11g', '12c', 'Nunca funcionou'],
+            q: 'Num Oracle 19c, seu script começa com `DROP TABLE IF EXISTS temp_carga;` e falha. Como o código Oracle tradicional resolve?',
+            opts: [
+              'Um bloco PL/SQL que tenta o DROP e ignora só o erro de "tabela não existe" (ORA-00942)',
+              'DROP TABLE temp_carga CASCADE;',
+              'TRUNCATE TABLE IF EXISTS temp_carga;',
+              'DELETE FROM temp_carga;'
+            ],
             a: 0,
-            exp: 'O `IF [NOT] EXISTS` em CREATE/DROP/ALTER chegou com o 23ai. Em versões antigas, o comum era `BEGIN EXECUTE IMMEDIATE \'DROP TABLE ...\'; EXCEPTION WHEN OTHERS THEN NULL; END;`.'
+            exp: '`IF [NOT] EXISTS` só chegou nas versões mais novas. No 19c: `BEGIN EXECUTE IMMEDIATE \'DROP TABLE temp_carga\'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;`. Engolir **qualquer** erro (`WHEN OTHERS THEN NULL`) esconderia problemas reais, como falta de permissão.'
           }
         ]
       },
@@ -2329,15 +2361,19 @@ CONNECT BY PRIOR id = gerente_id;`,
           {
             t: 'order',
             q: 'Monte a sequência para gravar o plano estimado de uma consulta e depois exibi-lo formatado.',
-            tokens: ['EXPLAIN PLAN FOR', 'SELECT * FROM pedidos', 'WHERE cliente_id = 7;', 'SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);'],
+            tokens: [
+              'EXPLAIN PLAN FOR',
+              'SELECT * FROM pedidos',
+              'WHERE cliente_id = 7;',
+              'SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);'
+            ],
             extra: ['EXPLAIN ANALYZE'],
             exp: '`EXPLAIN PLAN FOR` grava o plano estimado na tabela PLAN_TABLE, e `DBMS_XPLAN.DISPLAY` o formata para leitura.'
           },
           {
             t: 'fill',
             q: 'Peça ao Oracle o plano estimado desta consulta.',
-            code: `EXPLAIN PLAN ___
-SELECT * FROM pedidos WHERE cliente_id = 7;`,
+            code: 'EXPLAIN PLAN ___\nSELECT * FROM pedidos WHERE cliente_id = 7;',
             a: ['FOR'],
             exp: 'Para o plano real da última execução, use `DBMS_XPLAN.DISPLAY_CURSOR`. No SQL*Plus, `SET AUTOTRACE ON` mostra plano e estatísticas.'
           },
@@ -2351,7 +2387,12 @@ SELECT * FROM pedidos WHERE cliente_id = 7;`,
           {
             t: 'mc',
             q: 'Você fez `INSERT` e depois `CREATE TABLE`. Em seguida, `ROLLBACK`. O que acontece com o INSERT?',
-            opts: ['Fica gravado: DDL faz commit implícito no Oracle', 'É desfeito', 'Dá erro', 'Fica pendente até o EXIT'],
+            opts: [
+              'Fica gravado: DDL faz commit implícito no Oracle',
+              'É desfeito',
+              'Dá erro',
+              'Fica pendente até o EXIT'
+            ],
             a: 0,
             exp: 'Como no MySQL, qualquer DDL confirma a transação aberta. No PostgreSQL e no SQL Server, DDL pode ser desfeito.'
           },
@@ -2388,18 +2429,19 @@ SELECT * FROM pedidos WHERE cliente_id = 7;`,
           {
             t: 'mc',
             q: 'Você criou um usuário, mas ao conectar recebe "user lacks CREATE SESSION privilege". O que falta?',
-            opts: ['GRANT CREATE SESSION TO usuario;', 'GRANT SELECT ANY TABLE TO usuario;', 'ALTER USER usuario UNLOCK;', 'COMMIT;'],
+            opts: [
+              'GRANT CREATE SESSION TO usuario;',
+              'GRANT SELECT ANY TABLE TO usuario;',
+              'ALTER USER usuario UNLOCK;',
+              'COMMIT;'
+            ],
             a: 0,
             exp: '`CREATE SESSION` é o privilégio de sistema que permite fazer login. Contas bloqueadas dão outra mensagem (account is locked).'
           },
           {
             t: 'fill',
             q: 'Complete o bloco PL/SQL que escreve uma mensagem na tela.',
-            code: `SET SERVEROUTPUT ON
-BEGIN
-  DBMS_OUTPUT.___('Olá, Frida!');
-END;
-/`,
+            code: 'SET SERVEROUTPUT ON\nBEGIN\n  DBMS_OUTPUT.___(\'Olá, Frida!\');\nEND;\n/',
             a: ['PUT_LINE'],
             exp: 'Sem `SET SERVEROUTPUT ON` o SQL*Plus não exibe o que o `DBMS_OUTPUT` escreveu.'
           },
@@ -2444,8 +2486,8 @@ O código é de **domínio público**: qualquer pessoa pode usar para qualquer f
 ### O que o torna especial
 
 - **Leve e confiável**, com uma bateria de testes enorme. O formato do arquivo é estável e compatível entre versões.
-- **Tipagem dinâmica**: o tipo é do *valor*, não da coluna (cada coluna tem só uma "afinidade"). Desde a 3.37 existem tabelas \`STRICT\` para quem quer rigidez.
-- Recursos modernos chegaram aos poucos: UPSERT (3.24), funções de janela (3.25), \`RETURNING\` (3.35), \`RIGHT\`/\`FULL JOIN\` (3.39), \`string_agg\` e \`concat\` (3.44).
+- **Tipagem dinâmica**: o tipo é do *valor*, não da coluna (cada coluna tem só uma "afinidade"). Tabelas \`STRICT\` existem para quem quer rigidez.
+- Recursos modernos chegaram aos poucos. O SQLite embutido num sistema (como em versões antigas do Android) pode ser bem mais velho que o deste app e não ter UPSERT, funções de janela, \`RETURNING\` ou \`RIGHT\`/\`FULL JOIN\`. Confira com \`SELECT sqlite_version();\`.
 
 ### Limites
 
@@ -2485,7 +2527,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
 | Plano | \`EXPLAIN QUERY PLAN\` |
 | Manutenção | \`ANALYZE\`, \`VACUUM\`, \`PRAGMA optimize\` |
 
-- Concatenação: operador de duas barras verticais (propaga NULL) ou \`concat()\` (3.44+).
+- Concatenação: operador de duas barras verticais (propaga NULL) ou \`concat()\` (versões recentes).
 - Chaves estrangeiras só valem com \`PRAGMA foreign_keys = ON\`.
 - Isolamento: **SERIALIZABLE**.`,
     levels: [
@@ -2560,7 +2602,12 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'O que acontece com `sqlite3 frida.db` se o arquivo `frida.db` não existir?',
-            opts: ['O SQLite cria um banco novo nesse arquivo', 'Dá erro de arquivo não encontrado', 'Abre um banco de exemplo', 'Pede usuário e senha'],
+            opts: [
+              'O SQLite cria um banco novo nesse arquivo',
+              'Dá erro de arquivo não encontrado',
+              'Abre um banco de exemplo',
+              'Pede usuário e senha'
+            ],
             a: 0,
             exp: 'O banco *é* o arquivo. Por isso, cuidado com erros de digitação no nome: você pode acabar criando um banco vazio sem perceber.'
           },
@@ -2604,7 +2651,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             alt: ['SELECT concat(nome, \' (\', raca, \')\') FROM gatos ORDER BY id;'],
             ordered: true,
             hint: 'Use o operador de duas barras verticais para juntar textos.',
-            exp: 'O SQLite concatena com o operador do padrão SQL (duas barras). Desde a 3.44 também existe `concat()`, que ignora NULL.'
+            exp: 'O SQLite concatena com o operador do padrão SQL (duas barras), que propaga NULL: um gato sem raça daria NULL na linha inteira. Nas versões recentes também existe `concat()`, que ignora NULL.'
           },
           {
             t: 'predict',
@@ -2641,16 +2688,21 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             q: 'Não existe coluna chamada `preta`. O que esta consulta devolve aqui no app (SQLite com a configuração padrão da biblioteca)?',
             db: 'gatos',
             code: 'SELECT nome FROM gatos WHERE cor = "preta";',
-            opts: ['Os 4 gatos pretos: o SQLite tratou "preta" como texto', 'Erro: coluna preta não existe', 'Nenhuma linha', 'Todos os gatos'],
+            opts: [
+              'Os 4 gatos pretos: o SQLite tratou "preta" como texto',
+              'Erro: coluna preta não existe',
+              'Nenhuma linha',
+              'Todos os gatos'
+            ],
             a: 0,
-            exp: 'Por compatibilidade antiga, se um identificador entre aspas duplas não existe, a biblioteca SQLite o trata como texto. É uma armadilha: o cliente `sqlite3` desliga isso por padrão desde a 3.41 (lá daria erro), e algumas compilações também. Use sempre aspas simples para textos.'
+            exp: 'Por compatibilidade antiga, se um identificador entre aspas duplas não existe, a biblioteca SQLite o trata como texto. É uma armadilha: o cliente `sqlite3` das versões recentes desliga isso por padrão (lá daria erro), e algumas compilações também. Use sempre aspas simples para textos.'
           },
           {
             t: 'fill',
             q: '`castrado` guarda 0 ou 1. Complete para listar os gatos castrados.',
             code: 'SELECT nome FROM gatos WHERE castrado = ___;',
             a: ['1', 'TRUE'],
-            exp: 'O SQLite não tem tipo booleano: guarda 0 e 1. Desde a 3.23, `TRUE` e `FALSE` são apelidos para 1 e 0.'
+            exp: 'O SQLite não tem tipo booleano: guarda 0 e 1, e `TRUE` e `FALSE` são apelidos para 1 e 0. Por isso `WHERE castrado` sozinho também funciona.'
           },
           {
             t: 'query',
@@ -2680,7 +2732,10 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             q: 'Mostre `id` e `nome` do gato cujo nome é igual a \'frida\' (o texto da busca está em minúsculas): faça o `=` ignorar maiúsculas.',
             db: 'gatos',
             sol: 'SELECT id, nome FROM gatos WHERE nome = \'frida\' COLLATE NOCASE;',
-            alt: ['SELECT id, nome FROM gatos WHERE lower(nome) = \'frida\';', 'SELECT id, nome FROM gatos WHERE nome LIKE \'frida\';'],
+            alt: [
+              'SELECT id, nome FROM gatos WHERE lower(nome) = \'frida\';',
+              'SELECT id, nome FROM gatos WHERE nome LIKE \'frida\';'
+            ],
             hint: 'Acrescente COLLATE NOCASE depois do texto.',
             exp: '`COLLATE NOCASE` faz a comparação ignorar maiúsculas (só para letras ASCII). Outra saída é comparar `lower(nome)`.'
           }
@@ -2715,7 +2770,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             q: 'Para os gatos nascidos em 2024, mostre `nome` e a data do primeiro aniversário (use `date(nascimento, \'+1 year\')`), em ordem de nascimento.',
             db: 'gatos',
             sol: 'SELECT nome, date(nascimento, \'+1 year\') FROM gatos WHERE nascimento BETWEEN \'2024-01-01\' AND \'2024-12-31\' ORDER BY nascimento;',
-            alt: ['SELECT nome, date(nascimento, \'+1 year\') FROM gatos WHERE strftime(\'%Y\', nascimento) = \'2024\' ORDER BY nascimento;'],
+            alt: [
+              'SELECT nome, date(nascimento, \'+1 year\') FROM gatos WHERE strftime(\'%Y\', nascimento) = \'2024\' ORDER BY nascimento;'
+            ],
             ordered: true,
             exp: 'No SQLite, datas são textos no formato ISO (AAAA-MM-DD) e as funções `date`, `datetime` e `strftime` recebem modificadores como `\'+1 year\'` e `\'-7 days\'`.'
           },
@@ -2740,16 +2797,26 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             q: 'O que esta consulta devolve?',
             db: 'gatos',
             code: 'SELECT typeof(1), typeof(1.5), typeof(\'1\'), typeof(NULL);',
-            opts: ['integer, real, text, null', 'integer, integer, integer, null', 'number, number, string, null', 'int, float, varchar, null'],
+            opts: [
+              'integer, real, text, null',
+              'integer, integer, integer, null',
+              'number, number, string, null',
+              'int, float, varchar, null'
+            ],
             a: 0,
             exp: 'O SQLite tem só cinco classes de armazenamento: NULL, INTEGER, REAL, TEXT e BLOB. `typeof` mostra a do valor.'
           },
           {
             t: 'mc',
             q: 'Numa tabela comum `CREATE TABLE t (n INTEGER)`, o que acontece com `INSERT INTO t VALUES (\'abc\');`?',
-            opts: ['Funciona: o SQLite guarda \'abc\' como texto, porque o tipo da coluna é só uma afinidade', 'Erro de tipo', 'Grava 0', 'Grava NULL'],
+            opts: [
+              'Funciona: o SQLite guarda \'abc\' como texto, porque o tipo da coluna é só uma afinidade',
+              'Erro de tipo',
+              'Grava 0',
+              'Grava NULL'
+            ],
             a: 0,
-            exp: 'Se o texto parecer número (como \'42\'), ele é convertido; senão, fica como texto. Para recusar, crie a tabela com `STRICT` (3.37+).'
+            exp: 'Se o texto parecer número (como \'42\'), ele é convertido; senão, fica como texto. Para recusar, crie a tabela com `STRICT`.'
           },
           {
             t: 'predict',
@@ -2770,7 +2837,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
               ['julianday(data)', 'dia juliano, bom para diferenças de datas'],
               ['unixepoch()', 'segundos desde 1970']
             ],
-            exp: '`unixepoch()` surgiu na versão 3.38. Antes se usava `strftime(\'%s\', \'now\')`.'
+            exp: 'Lembre que `\'now\'` está em UTC: para o horário do aparelho, acrescente `\'localtime\'`. Em SQLites antigos, que não têm `unixepoch()`, usa-se `strftime(\'%s\', \'now\')`.'
           },
           {
             t: 'mc',
@@ -2803,20 +2870,18 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'query',
             q: 'Faça um UPSERT: insira o petisco de id 5 (\'Patê Carne\', sabor \'carne\', preco 6.2, estoque 40). Se o id já existir, atualize **só o estoque** para o novo valor.',
             db: 'gatos',
-            sol: `INSERT INTO petiscos (id, nome, sabor, preco, estoque) VALUES (5, 'Patê Carne', 'carne', 6.2, 40)
-ON CONFLICT(id) DO UPDATE SET estoque = excluded.estoque;`,
+            sol: 'INSERT INTO petiscos (id, nome, sabor, preco, estoque) VALUES (5, \'Patê Carne\', \'carne\', 6.2, 40)\nON CONFLICT(id) DO UPDATE SET estoque = excluded.estoque;',
             alt: [
               'INSERT INTO petiscos (id, nome, sabor, preco, estoque) VALUES (5, \'Patê Carne\', \'carne\', 6.2, 40) ON CONFLICT(id) DO UPDATE SET estoque = 40;'
             ],
             check: 'SELECT id, nome, sabor, preco, estoque FROM petiscos ORDER BY id;',
             hint: 'ON CONFLICT(id) DO UPDATE SET ...',
-            exp: 'O UPSERT do SQLite (3.24+) segue a sintaxe do PostgreSQL. `excluded` é a linha que tentou entrar.'
+            exp: 'O UPSERT do SQLite segue a sintaxe do PostgreSQL. `excluded` é a linha que tentou entrar, e só as colunas do SET mudam: o nome e o preço gravados ficam como estavam.'
           },
           {
             t: 'fill',
             q: 'Complete o nome da linha "rejeitada" pelo conflito.',
-            code: `INSERT INTO petiscos (id, nome, estoque) VALUES (3, 'Bifinho de Salmão', 10)
-ON CONFLICT(id) DO UPDATE SET estoque = petiscos.estoque + ___.estoque;`,
+            code: 'INSERT INTO petiscos (id, nome, estoque) VALUES (3, \'Bifinho de Salmão\', 10)\nON CONFLICT(id) DO UPDATE SET estoque = petiscos.estoque + ___.estoque;',
             a: ['excluded'],
             exp: '`petiscos.estoque` é o valor gravado; `excluded.estoque` é o valor que veio no INSERT.'
           },
@@ -2827,7 +2892,7 @@ ON CONFLICT(id) DO UPDATE SET estoque = petiscos.estoque + ___.estoque;`,
             sol: 'UPDATE petiscos SET preco = preco * 1.1 WHERE sabor = \'frango\' RETURNING nome, preco;',
             check: 'SELECT nome, preco FROM petiscos ORDER BY id;',
             hint: 'RETURNING vem no fim do UPDATE.',
-            exp: '`RETURNING` existe no SQLite desde a 3.35 e funciona em INSERT, UPDATE e DELETE.'
+            exp: '`RETURNING` funciona em INSERT, UPDATE e DELETE e mostra na hora o que mudou, sem um SELECT extra. Em SQLites antigos (como os de Android antigo) ele não existe.'
           },
           {
             t: 'query',
@@ -2837,25 +2902,21 @@ ON CONFLICT(id) DO UPDATE SET estoque = petiscos.estoque + ___.estoque;`,
             alt: ['SELECT cor, string_agg(nome, \', \' ORDER BY nome) FROM gatos GROUP BY cor ORDER BY cor;'],
             ordered: true,
             hint: 'group_concat(nome, \', \' ORDER BY nome)',
-            exp: '`group_concat` é o agregador clássico do SQLite; `string_agg` virou sinônimo na 3.44, que também passou a aceitar ORDER BY dentro de agregações.'
+            exp: '`group_concat` é o agregador clássico do SQLite (`string_agg` é sinônimo, com o nome usado no PostgreSQL). O `ORDER BY` dentro da agregação só existe em versões recentes; nas antigas, a ordem dos nomes não é garantida.'
           },
           {
             t: 'predict',
             q: 'Qual valor de `pos` aparece na linha do Garfield?',
             db: 'gatos',
-            code: `SELECT nome, peso_kg, RANK() OVER (ORDER BY peso_kg DESC) AS pos
-FROM gatos ORDER BY pos LIMIT 3;`,
+            code: 'SELECT nome, peso_kg, RANK() OVER (ORDER BY peso_kg DESC) AS pos\nFROM gatos ORDER BY pos LIMIT 3;',
             opts: ['3', '1', '2', '12'],
             a: 0,
-            exp: 'Thor (9 kg) é o 1º, Simba (8,1 kg) o 2º e Garfield (7,9 kg) o 3º. Funções de janela existem no SQLite desde a 3.25.'
+            exp: 'Thor (9 kg) é o 1º, Simba (8,1 kg) o 2º e Garfield (7,9 kg) o 3º. Sem empates, RANK e ROW_NUMBER dão o mesmo número; com empates, o RANK repete a posição e pula a seguinte.'
           },
           {
             t: 'mc',
             q: 'Esta CTE recursiva foi escrita sem `RECURSIVE`. O que o SQLite faz?',
-            code: `WITH n(x) AS (
-  SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 3
-)
-SELECT x FROM n;`,
+            code: 'WITH n(x) AS (\n  SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 3\n)\nSELECT x FROM n;',
             opts: [
               'Executa normalmente: o SQLite não exige a palavra RECURSIVE, mas usá-la deixa o código portável',
               'Dá erro: RECURSIVE é obrigatório',
@@ -2869,8 +2930,7 @@ SELECT x FROM n;`,
             t: 'query',
             q: 'Gere, com uma CTE recursiva, os números de 1 a 10 numa única coluna.',
             db: 'gatos',
-            sol: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 10)
-SELECT x FROM n;`,
+            sol: 'WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 10)\nSELECT x FROM n;',
             hint: 'Âncora: SELECT 1. Parte recursiva: SELECT x + 1 ... WHERE x < 10.',
             exp: 'A parte recursiva roda até o WHERE parar de devolver linhas. Esse truque serve para gerar calendários e preencher buracos em relatórios.'
           },
@@ -2888,16 +2948,21 @@ SELECT x FROM n;`,
           },
           {
             t: 'mc',
-            q: 'Desde qual versão o SQLite aceita `RIGHT JOIN` e `FULL OUTER JOIN`?',
-            opts: ['3.39', '3.0', '3.25', 'Nunca aceitou'],
+            q: 'Sua consulta com `RIGHT JOIN` roda aqui, mas dá erro no SQLite antigo embutido num app. Qual reescrita funciona em qualquer versão e dá o mesmo resultado?',
+            code: 'SELECT t.nome, g.nome FROM gatos g RIGHT JOIN tutores t ON t.id = g.tutor_id;',
+            opts: [
+              'SELECT t.nome, g.nome FROM tutores t LEFT JOIN gatos g ON t.id = g.tutor_id;',
+              'SELECT t.nome, g.nome FROM gatos g LEFT JOIN tutores t ON t.id = g.tutor_id;',
+              'SELECT t.nome, g.nome FROM gatos g JOIN tutores t ON t.id = g.tutor_id;',
+              'SELECT t.nome, g.nome FROM gatos g FULL JOIN tutores t ON t.id = g.tutor_id;'
+            ],
             a: 0,
-            exp: 'Antes da 3.39 (2022), o único OUTER JOIN era o LEFT JOIN, e os outros tinham de ser simulados. Este app roda uma versão bem mais nova.'
+            exp: '`A RIGHT JOIN B` = `B LEFT JOIN A`: troque as tabelas de lugar. Só trocar a palavra RIGHT por LEFT, mantendo a ordem, muda o lado preservado: viriam todos os gatos, inclusive os 2 de rua (com tutor NULL), e um tutor sem gato sumiria. O FULL JOIN também não existe nas versões antigas.'
           },
           {
             t: 'mc',
             q: '**Traduza para SQLite** este upsert do MySQL:',
-            code: `INSERT INTO estoque (produto_id, qtd) VALUES (7, 1)
-ON DUPLICATE KEY UPDATE qtd = qtd + 1;`,
+            code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 1)\nON DUPLICATE KEY UPDATE qtd = qtd + 1;',
             opts: [
               'INSERT INTO estoque (produto_id, qtd) VALUES (7, 1) ON CONFLICT(produto_id) DO UPDATE SET qtd = qtd + 1;',
               'INSERT INTO estoque (produto_id, qtd) VALUES (7, 1) ON DUPLICATE KEY UPDATE qtd = qtd + 1;',
@@ -2912,7 +2977,7 @@ ON DUPLICATE KEY UPDATE qtd = qtd + 1;`,
             q: 'Extraia a cidade de um texto JSON.',
             code: 'SELECT json_extract(\'{"cidade": "Recife"}\', ___);',
             a: ['\'$.cidade\''],
-            exp: 'Os caminhos JSON começam com `$`. Desde a 3.38 também existe o operador `->>`: `\'{"cidade": "Recife"}\' ->> \'$.cidade\'`.'
+            exp: 'Os caminhos JSON começam com `$`, e o resultado já vem como valor SQL (texto, número...). Nas versões recentes também existe o operador `->>`: `\'{"cidade": "Recife"}\' ->> \'$.cidade\'`.'
           }
         ]
       },
@@ -2924,7 +2989,12 @@ ON DUPLICATE KEY UPDATE qtd = qtd + 1;`,
             q: 'O que o plano mostra para esta busca (ainda sem índice em `nome`)?',
             db: 'gatos',
             code: 'EXPLAIN QUERY PLAN SELECT * FROM gatos WHERE nome = \'Frida\';',
-            opts: ['SCAN gatos (lê a tabela toda)', 'SEARCH gatos USING INDEX', 'USE TEMP B-TREE FOR ORDER BY', 'Nenhuma linha'],
+            opts: [
+              'SCAN gatos (lê a tabela toda)',
+              'SEARCH gatos USING INDEX',
+              'USE TEMP B-TREE FOR ORDER BY',
+              'Nenhuma linha'
+            ],
             a: 0,
             exp: '`SCAN` significa varredura completa. Com 25 linhas tudo bem; com 25 milhões, não.'
           },
@@ -2932,9 +3002,13 @@ ON DUPLICATE KEY UPDATE qtd = qtd + 1;`,
             t: 'predict',
             q: 'E depois de criar o índice, o que muda no plano?',
             db: 'gatos',
-            code: `CREATE INDEX idx_gatos_nome ON gatos(nome);
-EXPLAIN QUERY PLAN SELECT * FROM gatos WHERE nome = 'Frida';`,
-            opts: ['SEARCH gatos USING INDEX idx_gatos_nome (nome=?)', 'SCAN gatos', 'SCAN idx_gatos_nome', 'Erro: o índice só vale depois de reiniciar'],
+            code: 'CREATE INDEX idx_gatos_nome ON gatos(nome);\nEXPLAIN QUERY PLAN SELECT * FROM gatos WHERE nome = \'Frida\';',
+            opts: [
+              'SEARCH gatos USING INDEX idx_gatos_nome (nome=?)',
+              'SCAN gatos',
+              'SCAN idx_gatos_nome',
+              'Erro: o índice só vale depois de reiniciar'
+            ],
             a: 0,
             exp: '`SEARCH ... USING INDEX` indica busca direta pelo índice. O `?` representa o valor procurado.'
           },
@@ -2950,10 +3024,7 @@ EXPLAIN QUERY PLAN SELECT * FROM gatos WHERE nome = 'Frida';`,
             t: 'query',
             q: 'Dentro de uma transação, transfira 100 da conta 2 para a conta 1 (dois UPDATEs em `contas`) e confirme.',
             db: 'banco',
-            sol: `BEGIN;
-UPDATE contas SET saldo = saldo - 100 WHERE id = 2;
-UPDATE contas SET saldo = saldo + 100 WHERE id = 1;
-COMMIT;`,
+            sol: 'BEGIN;\nUPDATE contas SET saldo = saldo - 100 WHERE id = 2;\nUPDATE contas SET saldo = saldo + 100 WHERE id = 1;\nCOMMIT;',
             check: 'SELECT id, saldo FROM contas ORDER BY id;',
             hint: 'BEGIN; ... ; COMMIT;',
             exp: 'Com a transação, ou as duas alterações acontecem, ou nenhuma. Sem `BEGIN`, o SQLite confirma cada comando sozinho.'
@@ -3016,7 +3087,12 @@ COMMIT;`,
           {
             t: 'mc',
             q: 'Onde fica a lógica que, em outros bancos, estaria numa procedure (procedimento armazenado)?',
-            opts: ['Na aplicação (ou em gatilhos), porque o SQLite não tem procedures', 'Em CREATE PROCEDURE', 'Em blocos PL/SQL', 'Em DO $$ ... $$'],
+            opts: [
+              'Na aplicação (ou em gatilhos), porque o SQLite não tem procedures',
+              'Em CREATE PROCEDURE',
+              'Em blocos PL/SQL',
+              'Em DO $$ ... $$'
+            ],
             a: 0,
             exp: 'Como o SQLite roda dentro do programa, a própria aplicação faz o papel da procedure. Gatilhos (`CREATE TRIGGER`) cobrem regras automáticas.'
           },

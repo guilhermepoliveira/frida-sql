@@ -26,26 +26,37 @@ ORDER BY c.id;`,
     exp: "O padrão anti-join (`LEFT JOIN ... WHERE p.id IS NULL` ou `NOT EXISTS`) encontra quem não tem correspondência. A armadilha é `WHERE p.id = NULL`, que nunca é verdadeiro, ou usar `INNER JOIN`, que descarta justamente os clientes que você procura."
   },
   {
-    id: 'int-03', title: 'Raio-X dos pedidos por status', level: 1, tags: ['group by', 'count'], db: 'loja',
-    q: "Mostre quantos pedidos existem em cada `status`. Colunas: `status`, `total`. Ordene do maior `total` para o menor e, em caso de empate, por `status` em ordem alfabética.",
-    sol: `SELECT status, COUNT(*) AS total
-FROM pedidos
-GROUP BY status
-ORDER BY total DESC, status;`,
+    id: 'int-03', title: 'Produtos por faixa de preço', level: 1, tags: ['case', 'group by', 'faixas'], db: 'loja',
+    q: "O time comercial quer ver como o catálogo **ativo** (`ativo = 1`) se distribui por faixa de preço: 'até R$ 50' (preço até 50, inclusive), 'R$ 50 a 200' (acima de 50 até 200, inclusive) e 'acima de R$ 200'. Colunas: `faixa`, `produtos` (quantidade) e `preco_medio` (2 casas). Ordene da faixa mais barata para a mais cara.",
+    sol: `SELECT CASE WHEN preco <= 50  THEN 'até R$ 50'
+            WHEN preco <= 200 THEN 'R$ 50 a 200'
+            ELSE 'acima de R$ 200'
+       END AS faixa,
+       COUNT(*) AS produtos,
+       ROUND(AVG(preco), 2) AS preco_medio
+FROM produtos
+WHERE ativo = 1
+GROUP BY faixa
+ORDER BY MIN(preco);`,
+    alt: [`SELECT CASE WHEN preco <= 50 THEN 'até R$ 50' WHEN preco <= 200 THEN 'R$ 50 a 200' ELSE 'acima de R$ 200' END AS faixa, COUNT(*), ROUND(AVG(preco), 2) FROM produtos WHERE ativo = 1 GROUP BY faixa ORDER BY CASE faixa WHEN 'até R$ 50' THEN 1 WHEN 'R$ 50 a 200' THEN 2 ELSE 3 END;`],
     ordered: true,
-    hints: ["Agrupe por `status`.", "Conte as linhas de cada grupo com `COUNT(*)`.", "Ordene por duas chaves: `total DESC, status`."],
-    exp: "`GROUP BY status` com `COUNT(*)` conta as linhas de cada grupo. Sempre coloque um desempate no `ORDER BY` quando a ordem importar: sem ele, linhas com o mesmo total podem vir em qualquer ordem."
+    hints: ["A faixa não existe como coluna: você precisa criá-la a partir do preço e depois agrupar por ela.", "Um `CASE WHEN preco <= 50 THEN ... WHEN preco <= 200 THEN ... ELSE ... END` dá o rótulo; o primeiro `WHEN` verdadeiro vence, então a segunda condição não precisa repetir `preco > 50`.", "Agrupe pelo rótulo e cuidado com o `ORDER BY faixa`: em ordem alfabética 'R$ 50 a 200' vem antes de 'até R$ 50'. Ordene por `MIN(preco)` do grupo (ou por um `CASE` com 1, 2, 3)."],
+    exp: "Criar faixas com `CASE` e agrupar por elas é o jeito padrão de montar histogramas e segmentações. Duas armadilhas: os limites (decida se 50 e 200 ficam na faixa de baixo ou de cima e escreva `<=` ou `<` de acordo) e a ordem de exibição, porque rótulos de texto ordenam alfabeticamente. `ORDER BY MIN(preco)` ordena pelas próprias faixas; outra saída comum é prefixar o rótulo ('1. até R$ 50'). Esquecer o `WHERE ativo = 1` mistura produtos que nem estão à venda."
   },
   {
-    id: 'int-04', title: 'O departamento fantasma', level: 1, tags: ['left join', 'anti-join'], db: 'rh',
-    q: "Encontre os departamentos que **não têm nenhum funcionário**. Colunas: `id`, `nome`.",
-    sol: `SELECT d.id, d.nome
-FROM departamentos d
-WHERE NOT EXISTS (SELECT 1 FROM funcionarios f WHERE f.departamento_id = d.id);`,
-    alt: [`SELECT d.id, d.nome FROM departamentos d LEFT JOIN funcionarios f ON f.departamento_id = d.id WHERE f.id IS NULL;`],
-    ordered: false,
-    hints: ["Parta de `departamentos`, não de `funcionarios`.", "Use `NOT EXISTS` com uma subconsulta correlacionada, ou `LEFT JOIN` + `IS NULL`."],
-    exp: "`NOT EXISTS` para cada departamento procura ao menos um funcionário; se não acha, o departamento entra. Evite `NOT IN (SELECT departamento_id FROM funcionarios)`: se essa coluna tiver algum NULL, o `NOT IN` passa a não devolver nada."
+    id: 'int-04', title: 'Completude do cadastro', level: 1, tags: ['null', 'count', 'qualidade de dados'], db: 'loja',
+    q: "O time de CRM vai disparar uma campanha por e-mail e quer saber, por `estado`, quantos clientes ficariam de fora por não ter e-mail. Colunas: `estado`, `clientes` (total), `sem_email` e `pct_sem_email` (percentual com 1 casa). Inclua todos os estados. Ordene por `pct_sem_email` decrescente e depois por `estado`.",
+    sol: `SELECT estado,
+       COUNT(*) AS clientes,
+       COUNT(*) - COUNT(email) AS sem_email,
+       ROUND(100.0 * (COUNT(*) - COUNT(email)) / COUNT(*), 1) AS pct_sem_email
+FROM clientes
+GROUP BY estado
+ORDER BY pct_sem_email DESC, estado;`,
+    alt: [`SELECT estado, COUNT(*), SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END), ROUND(100.0 * SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct FROM clientes GROUP BY estado ORDER BY pct DESC, estado;`],
+    ordered: true,
+    hints: ["Você precisa de duas contagens no mesmo grupo: todas as linhas e só as que têm e-mail.", "`COUNT(*)` conta linhas; `COUNT(email)` conta só os valores não nulos. A diferença entre os dois é quem está sem e-mail.", "Para o percentual, comece com `100.0 *` antes de dividir por `COUNT(*)`, senão a divisão entre inteiros dá 0."],
+    exp: "Medir completude é tarefa diária de quem cuida de dados, e a resposta sai da diferença entre `COUNT(*)` e `COUNT(coluna)`. Filtrar `WHERE email IS NULL` antes de agrupar faria os estados sem nenhum problema sumirem do relatório, e o denominador do percentual ficaria errado. Duas armadilhas extras: `100 * a / b` com inteiros trunca para 0 (66,7% viraria 66 ou 0, dependendo de onde está o 100), e, se o sistema gravar e-mail vazio ('') em vez de NULL, conte também `trim(email) = ''`."
   },
   {
     id: 'int-05', title: 'Cidades com mais clientes', level: 1, tags: ['group by', 'having'], db: 'loja',
@@ -56,8 +67,8 @@ GROUP BY cidade
 HAVING COUNT(*) >= 3
 ORDER BY clientes DESC, cidade;`,
     ordered: true,
-    hints: ["Agrupe por `cidade` e conte.", "O filtro é sobre o resultado da contagem: isso é trabalho do `HAVING`, não do `WHERE`."],
-    exp: "`WHERE` filtra linhas antes do agrupamento; `HAVING` filtra grupos depois. Escrever `WHERE COUNT(*) >= 3` dá erro, porque o `WHERE` roda antes de existir qualquer contagem."
+    hints: ["Uma linha por cidade: qual cláusula cria esses grupos?", "O filtro '3 ou mais' é sobre a contagem de cada grupo, e contagens só existem depois do agrupamento: isso é trabalho do `HAVING`, não do `WHERE`.", "`GROUP BY cidade HAVING COUNT(*) >= 3`, ordenando por `clientes DESC, cidade`."],
+    exp: "`WHERE` filtra linhas antes do agrupamento; `HAVING` filtra grupos depois. Escrever `WHERE COUNT(*) >= 3` dá erro, porque o `WHERE` roda antes de existir qualquer contagem. Pense também no grão: num cadastro nacional, duas cidades com o mesmo nome em estados diferentes se juntariam num grupo só; agrupar por `cidade, estado` evita isso. Alternativa: contar numa subconsulta e filtrar por fora (`WHERE clientes >= 3`)."
   },
   {
     id: 'int-06', title: 'Ticket médio por forma de pagamento', level: 1, tags: ['group by', 'avg', 'round'], db: 'loja',
@@ -67,19 +78,8 @@ FROM pagamentos
 GROUP BY metodo
 ORDER BY ticket_medio DESC;`,
     ordered: true,
-    hints: ["Uma linha por método: `GROUP BY metodo`.", "Use `COUNT(*)` e `ROUND(AVG(valor), 2)` na mesma consulta."],
+    hints: ["Comece pela granularidade: uma linha por método de pagamento.", "Agregações diferentes convivem no mesmo `SELECT` agrupado: uma para contar e outra para a média.", "`COUNT(*)` e `ROUND(AVG(valor), 2)` com `GROUP BY metodo`, ordenando pelo apelido `ticket_medio DESC`."],
     exp: "Agregações diferentes podem conviver na mesma consulta agrupada. Calcular a média \"na mão\" com `SUM(valor) / COUNT(*)` é armadilha de entrevista: se `valor` tiver NULL, o denominador conta linhas que o `AVG` ignoraria, e, com colunas inteiras, o SQLite, o PostgreSQL e o SQL Server truncam a divisão. Prefira `AVG` (mas lembre-se de que, no SQL Server, `AVG` de coluna inteira também devolve inteiro)."
-  },
-  {
-    id: 'int-07', title: 'Faturamento por veterinário', level: 1, tags: ['group by', 'sum'], db: 'gatos',
-    q: "Quanto cada veterinário faturou com consultas? Colunas: `veterinario`, `consultas` (quantidade), `faturamento` (soma de `valor`). Ordene do maior `faturamento` para o menor.",
-    sol: `SELECT veterinario, COUNT(*) AS consultas, SUM(valor) AS faturamento
-FROM consultas
-GROUP BY veterinario
-ORDER BY faturamento DESC;`,
-    ordered: true,
-    hints: ["Agrupe a tabela `consultas` por `veterinario`.", "`SUM(valor)` dá o faturamento; ordene por ele com `DESC`."],
-    exp: "Um `GROUP BY` simples com duas agregações. Ordenar pelo apelido (`ORDER BY faturamento`) funciona nos principais bancos, porque o `ORDER BY` é avaliado depois do `SELECT`. Já no `WHERE` o apelido ainda não existe: ele roda antes do `SELECT`."
   },
   {
     id: 'int-08', title: 'Contratações por ano', level: 1, tags: ['datas', 'strftime', 'group by'], db: 'rh',
@@ -90,8 +90,8 @@ GROUP BY ano
 ORDER BY ano;`,
     alt: [`SELECT substr(data_admissao, 1, 4) AS ano, COUNT(*) FROM funcionarios GROUP BY 1 ORDER BY 1;`],
     ordered: true,
-    hints: ["No SQLite, `strftime('%Y', data)` extrai o ano como texto.", "Agrupe por essa expressão e conte."],
-    exp: "Agrupar por uma expressão de data é o básico de relatórios por período. Cada banco tem sua função: `EXTRACT(YEAR FROM ...)` no PostgreSQL e no Oracle, `YEAR()` no MySQL e no SQL Server, `strftime` no SQLite."
+    hints: ["O ano não é uma coluna pronta: você precisa extraí-lo da data e agrupar por essa expressão.", "No SQLite, `strftime('%Y', data_admissao)` devolve o ano como texto ('2020').", "`SELECT strftime('%Y', data_admissao) AS ano, COUNT(*) ... GROUP BY ano ORDER BY ano`."],
+    exp: "Agrupar por uma expressão de data é o básico de relatórios por período. Cada banco tem sua função: `EXTRACT(YEAR FROM ...)` no PostgreSQL e no Oracle, `YEAR()` no MySQL e no SQL Server, `strftime` no SQLite. Um detalhe que aparece em relatório: anos sem nenhuma contratação simplesmente não surgem no resultado; para mostrá-los com 0, gere a lista de anos (CTE recursiva) e faça `LEFT JOIN` a partir dela."
   },
 
   // ───────────── NÍVEL 2 ─────────────
@@ -104,8 +104,8 @@ JOIN funcionarios g ON g.id = f.gerente_id
 WHERE g.salario - f.salario < 6000
 ORDER BY diferenca;`,
     ordered: true,
-    hints: ["A tabela precisa aparecer duas vezes: uma como funcionário, outra como gerente.", "Ligue `g.id = f.gerente_id`.", "Para a versão clássica, bastaria trocar o filtro por `f.salario > g.salario`."],
-    exp: "O self join dá a cada linha acesso aos dados do gerente. O erro comum é inverter a condição (`f.id = g.gerente_id`), o que compara o gerente com os subordinados e troca os papéis no resultado."
+    hints: ["Para comparar cada pessoa com o próprio gerente, você precisa das duas linhas lado a lado: a mesma tabela entra duas vezes no FROM.", "Self join: `funcionarios f JOIN funcionarios g ON g.id = f.gerente_id` (g é o gerente de f). A CEO, que não tem gerente, sai sozinha.", "Calcule `g.salario - f.salario`, filtre `< 6000` no `WHERE` (repetindo a expressão, porque o apelido ainda não existe ali) e ordene por `diferenca`."],
+    exp: "O self join dá a cada linha acesso aos dados do gerente. O erro comum é inverter a condição (`f.id = g.gerente_id`), o que compara o gerente com os subordinados e troca os papéis no resultado. A versão clássica (`f.salario > g.salario`) voltaria vazia nesta empresa: resultado vazio não é prova de consulta errada, confira com um filtro mais largo, como foi feito aqui. Alternativa: subconsulta correlacionada `(SELECT g.salario FROM funcionarios g WHERE g.id = f.gerente_id)`."
   },
   {
     id: 'int-10', title: 'A primeira compra de cada cliente', level: 2, tags: ['group by', 'min', 'join'], db: 'loja',
@@ -116,7 +116,7 @@ JOIN pedidos p ON p.cliente_id = c.id
 GROUP BY c.id, c.nome
 ORDER BY primeira_compra, c.id;`,
     ordered: true,
-    hints: ["Junte `clientes` com `pedidos`.", "A data mais antiga de cada grupo é `MIN(data_pedido)`.", "Agrupe por `c.id, c.nome`."],
+    hints: ["Uma linha por cliente com a data mais antiga dos pedidos dele: é uma agregação por cliente.", "Junte `clientes` com `pedidos` (o INNER JOIN já deixa de fora quem nunca comprou) e use `MIN(p.data_pedido)`.", "`GROUP BY c.id, c.nome` e `ORDER BY primeira_compra, c.id`."],
     exp: "`MIN` por cliente resolve quando você só precisa da data. Se precisasse de outras colunas do primeiro pedido (frete, status), o caminho seria `ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY data_pedido)`; juntar `MIN(data)` de volta à tabela pode duplicar linhas quando há dois pedidos no mesmo dia."
   },
   {
@@ -128,7 +128,7 @@ GROUP BY sobrenome
 HAVING COUNT(*) >= 3
 ORDER BY qtd DESC, sobrenome;`,
     ordered: true,
-    hints: ["`instr(nome, ' ')` dá a posição do espaço.", "`substr(nome, posicao + 1)` pega tudo depois do espaço.", "Agrupe pelo sobrenome e use `HAVING COUNT(*) >= 3`."],
+    hints: ["O sobrenome não é uma coluna: você precisa cortá-lo do nome, a partir do espaço, e depois agrupar por ele.", "`instr(nome, ' ')` dá a posição do espaço; `substr(nome, posicao + 1)` pega tudo o que vem depois.", "`GROUP BY` pelo sobrenome extraído e `HAVING COUNT(*) >= 3`, ordenando por `qtd DESC, sobrenome`."],
     exp: "Detectar duplicatas é sempre `GROUP BY chave HAVING COUNT(*) > 1` (aqui, `>= 3`). Outros bancos usam `SUBSTRING`/`POSITION` (PostgreSQL) ou `SUBSTRING_INDEX` (MySQL). Agrupar pelo nome completo não acharia nada, porque os nomes completos são diferentes."
   },
   {
@@ -158,7 +158,7 @@ JOIN clientes c ON c.id = p.cliente_id
 WHERE p.status = 'cancelado'
 ORDER BY p.id;`,
     ordered: true,
-    hints: ["Você precisa de três tabelas: `pedidos`, `pagamentos` e `clientes`.", "Um `INNER JOIN` com `pagamentos` já descarta os pedidos sem pagamento.", "Filtre `status = 'cancelado'`."],
+    hints: ["Você quer os pedidos cancelados **que têm** pagamento: o pagamento precisa existir para a linha aparecer.", "Um `INNER JOIN` com `pagamentos` já funciona como filtro, porque pedidos sem pagamento não têm par. Junte também `clientes` para o nome.", "`... JOIN pagamentos pg ON pg.pedido_id = p.id JOIN clientes c ON c.id = p.cliente_id WHERE p.status = 'cancelado' ORDER BY p.id`."],
     exp: "Aqui o `INNER JOIN` é o filtro: só fica quem tem pagamento. Reconciliação entre duas tabelas que deveriam 'bater' é pergunta frequente para analistas; quem usa `LEFT JOIN` aqui traz também os cancelados sem pagamento, com `metodo` NULL."
   },
   {
@@ -184,8 +184,8 @@ JOIN funcionarios g ON g.id = f.gerente_id
 GROUP BY g.id, g.nome
 ORDER BY liderados DESC, gerente;`,
     ordered: true,
-    hints: ["Cada funcionário aponta para o gerente em `gerente_id`.", "Junte a tabela com ela mesma e agrupe pelo gerente."],
-    exp: "Agrupando pelo lado do gerente no self join, cada subordinado vira uma linha do grupo. Agrupar só por `g.nome` funcionaria aqui, mas incluir `g.id` evita juntar duas pessoas homônimas."
+    hints: ["Cada funcionário aponta para o gerente em `gerente_id`: o gerente é outra linha da mesma tabela.", "Junte a tabela com ela mesma (um apelido para o liderado, outro para o gerente) e agrupe pelo lado do gerente.", "`FROM funcionarios f JOIN funcionarios g ON g.id = f.gerente_id GROUP BY g.id, g.nome`, contando as linhas de cada grupo."],
+    exp: "Agrupando pelo lado do gerente no self join, cada subordinado vira uma linha do grupo. Agrupar só por `g.nome` funcionaria aqui, mas incluir `g.id` evita juntar duas pessoas homônimas. Repare que quem não lidera ninguém não aparece; para listar todo mundo com 0, parta de `funcionarios g` com `LEFT JOIN funcionarios f ON f.gerente_id = g.id` e conte `COUNT(f.id)`. Alternativa: `GROUP BY gerente_id` direto em `funcionarios` (com `gerente_id IS NOT NULL`) e juntar o nome depois."
   },
   {
     id: 'int-16', title: 'Gêneros mais bem avaliados', level: 2, tags: ['join', 'having', 'avg'], db: 'streaming',
@@ -197,8 +197,30 @@ GROUP BY t.genero
 HAVING COUNT(*) >= 10
 ORDER BY media DESC;`,
     ordered: true,
-    hints: ["O gênero está em `titulos`; a nota, em `avaliacoes`.", "Filtre os grupos pequenos com `HAVING COUNT(*) >= 10`."],
+    hints: ["O gênero está em `titulos`; a nota, em `avaliacoes`: comece pelo JOIN.", "Agrupe por gênero e calcule `COUNT(*)` e `AVG(nota)`; o mínimo de avaliações é uma condição sobre o grupo.", "`GROUP BY t.genero HAVING COUNT(*) >= 10 ORDER BY media DESC`."],
     exp: "Exigir um número mínimo de avaliações evita que um gênero com uma única nota 5 apareça no topo. Calcular a média das médias por título daria outro número: cada título pesaria igual, independentemente de quantas avaliações recebeu."
+  },
+  {
+    id: 'int-07', title: 'Compraram livros, mas nunca eletrônicos', level: 2, tags: ['except', 'not exists', 'semi-join'], db: 'loja',
+    q: "O marketing quer oferecer eletrônicos a quem já compra livros. Liste `id` e `nome` dos clientes que têm pelo menos um pedido **não cancelado** com produto da categoria 'Livros' e **nenhum** pedido não cancelado com produto da categoria 'Eletrônicos'. Ordene por `nome`.",
+    sol: `WITH compras AS (
+  SELECT DISTINCT p.cliente_id, c.nome AS categoria
+  FROM pedidos p
+  JOIN itens_pedido i ON i.pedido_id = p.id
+  JOIN produtos pr ON pr.id = i.produto_id
+  JOIN categorias c ON c.id = pr.categoria_id
+  WHERE p.status <> 'cancelado'
+)
+SELECT cl.id, cl.nome
+FROM clientes cl
+WHERE cl.id IN (SELECT cliente_id FROM compras WHERE categoria = 'Livros'
+                EXCEPT
+                SELECT cliente_id FROM compras WHERE categoria = 'Eletrônicos')
+ORDER BY cl.nome;`,
+    alt: [`SELECT cl.id, cl.nome FROM clientes cl WHERE EXISTS (SELECT 1 FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id JOIN categorias c ON c.id = pr.categoria_id WHERE p.cliente_id = cl.id AND p.status <> 'cancelado' AND c.nome = 'Livros') AND NOT EXISTS (SELECT 1 FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id JOIN categorias c ON c.id = pr.categoria_id WHERE p.cliente_id = cl.id AND p.status <> 'cancelado' AND c.nome = 'Eletrônicos') ORDER BY cl.nome;`],
+    ordered: true,
+    hints: ["Pense em dois conjuntos de clientes: quem comprou livros e quem comprou eletrônicos. A resposta é a diferença entre eles.", "Monte uma lista (cliente, categoria) dos pedidos válidos e use `EXCEPT`, ou combine `EXISTS` (comprou livros) com `NOT EXISTS` (comprou eletrônicos).", "O filtro `status <> 'cancelado'` vale para os **dois** lados: quem só teve um eletrônico num pedido cancelado nunca recebeu um eletrônico e deve aparecer."],
+    exp: "'Fez A, mas nunca B' é diferença de conjuntos: `EXCEPT` (MINUS no Oracle) ou `EXISTS` + `NOT EXISTS`. A tentação é `WHERE categoria = 'Livros' AND categoria <> 'Eletrônicos'` depois do JOIN, mas isso testa item por item e devolve quase todo mundo que comprou livro. A armadilha de negócio é o cancelamento: aplicar o filtro só ao lado dos livros esconde dois clientes que tiveram eletrônico apenas em pedidos cancelados. Prefira `NOT EXISTS` a `NOT IN` quando a subconsulta puder ter NULL."
   },
 
   // ───────────── NÍVEL 3 ─────────────
@@ -216,7 +238,7 @@ FROM r
 WHERE rn <= 2
 ORDER BY categoria, preco DESC;`,
     ordered: true,
-    hints: ["Numere os produtos dentro de cada categoria, do mais caro ao mais barato.", "`ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY preco DESC)`.", "Funções de janela não podem ir no `WHERE` da mesma consulta: calcule numa CTE e filtre fora."],
+    hints: ["Top-N **por grupo**: numere os produtos dentro de cada categoria, do mais caro para o mais barato, e fique com os números 1 e 2.", "`ROW_NUMBER() OVER (PARTITION BY p.categoria_id ORDER BY p.preco DESC)`: o `PARTITION BY` reinicia a numeração em cada categoria.", "A janela não pode ir no `WHERE` da mesma consulta: calcule `rn` numa CTE e filtre `rn <= 2` por fora, ordenando por `categoria, preco DESC`."],
     exp: "Top-N por grupo é a pergunta de janela mais comum em entrevistas. `ROW_NUMBER` garante exatamente N por grupo; se a regra fosse 'incluir empates', use `RANK` ou `DENSE_RANK`. Tentar `GROUP BY categoria` com `LIMIT 2` não funciona: o `LIMIT` vale para o resultado inteiro, não por grupo."
   },
   {
@@ -297,7 +319,7 @@ GROUP BY p.cliente_id, c.nome
 HAVING COUNT(*) >= 4
 ORDER BY media_dias, p.cliente_id;`,
     ordered: true,
-    hints: ["`LAG(data_pedido)` traz a data do pedido anterior do mesmo cliente.", "No SQLite, a diferença em dias é `julianday(a) - julianday(b)`.", "`AVG` ignora o NULL do primeiro pedido de cada cliente, que não tem anterior."],
+    hints: ["Primeiro calcule, para cada pedido, quantos dias se passaram desde o pedido anterior **do mesmo cliente**; só depois tire a média por cliente.", "`LAG(data_pedido) OVER (PARTITION BY cliente_id ORDER BY data_pedido, id)` traz a data anterior; no SQLite, a diferença em dias é `julianday(a) - julianday(b)`.", "Com esse intervalo numa CTE, agrupe por cliente: `COUNT(*)` conta os pedidos, `AVG(gap)` ignora o NULL do primeiro pedido, e `HAVING COUNT(*) >= 4` filtra."],
     exp: "`LAG` com `PARTITION BY cliente_id` compara cada pedido com o anterior do mesmo cliente. Sem o `PARTITION BY`, o primeiro pedido de um cliente seria comparado com o último de outro. Repare que `COUNT(*)` conta os pedidos, enquanto `AVG(gap)` usa só os intervalos (um a menos)."
   },
   {
@@ -331,21 +353,28 @@ GROUP BY c.id, c.nome
 HAVING COUNT(DISTINCT pr.categoria_id) >= 5
 ORDER BY categorias DESC, c.nome;`,
     ordered: true,
-    hints: ["Você precisa percorrer cliente → pedido → item → produto.", "Conte categorias distintas, não itens: `COUNT(DISTINCT categoria_id)`."],
-    exp: "Depois de juntar as quatro tabelas, cada linha é um item comprado; `COUNT(*)` contaria itens. `COUNT(DISTINCT ...)` conta categorias únicas. Esquecer o filtro de cancelados infla a variedade com compras que nunca aconteceram."
+    hints: ["Você precisa percorrer cliente → pedido → item → produto.", "Conte categorias distintas, não itens: `COUNT(DISTINCT pr.categoria_id)`.", "Filtre `status <> 'cancelado'` no `WHERE`, agrupe por `c.id, c.nome` e use `HAVING COUNT(DISTINCT pr.categoria_id) >= 5`."],
+    exp: "Depois de juntar as quatro tabelas, cada linha é um item comprado; `COUNT(*)` contaria itens. `COUNT(DISTINCT ...)` conta categorias únicas. Esquecer o filtro de cancelados infla a variedade com compras que nunca aconteceram. Alternativa que deixa o grão explícito: uma CTE com os pares distintos (cliente, categoria) e, por cima dela, um `COUNT(*)` por cliente."
   },
   {
-    id: 'int-25', title: 'Distância para o topo da categoria', level: 3, tags: ['janela', 'max over'], db: 'loja',
-    q: "Para cada produto **ativo** da categoria 'Eletrônicos', mostre `produto`, `preco` e `abaixo_do_topo` (quanto custa a menos que o produto ativo mais caro da categoria, arredondado a 2 casas). Ordene por `preco` decrescente.",
-    sol: `SELECT p.nome AS produto, p.preco,
-       ROUND(MAX(p.preco) OVER () - p.preco, 2) AS abaixo_do_topo
-FROM produtos p
-JOIN categorias c ON c.id = p.categoria_id
-WHERE c.nome = 'Eletrônicos' AND p.ativo = 1
-ORDER BY p.preco DESC;`,
+    id: 'int-25', title: 'Os dias sem venda também contam', level: 3, tags: ['cte recursiva', 'calendário', 'left join'], db: 'loja',
+    q: "O painel de operações precisa de uma linha para **cada dia** de 10 a 20 de março de 2025, inclusive os dias sem pedido. Colunas: `dia` ('AAAA-MM-DD'), `pedidos` (quantidade de pedidos com `data_pedido` naquele dia, de qualquer status) e `frete_total` (soma do frete, 0 quando não houver; 2 casas). Ordene por `dia`.",
+    sol: `WITH RECURSIVE dias(dia) AS (
+  SELECT '2025-03-10'
+  UNION ALL
+  SELECT date(dia, '+1 day') FROM dias WHERE dia < '2025-03-20'
+)
+SELECT d.dia,
+       COUNT(p.id) AS pedidos,
+       ROUND(COALESCE(SUM(p.frete), 0), 2) AS frete_total
+FROM dias d
+LEFT JOIN pedidos p ON p.data_pedido = d.dia
+GROUP BY d.dia
+ORDER BY d.dia;`,
+    alt: [`WITH RECURSIVE dias(dia) AS (SELECT date('2025-03-10') UNION ALL SELECT date(dia, '+1 day') FROM dias WHERE dia < '2025-03-20') SELECT d.dia, (SELECT COUNT(*) FROM pedidos p WHERE p.data_pedido = d.dia), (SELECT ROUND(TOTAL(frete), 2) FROM pedidos p WHERE p.data_pedido = d.dia) FROM dias d ORDER BY d.dia;`],
     ordered: true,
-    hints: ["Você precisa do máximo do grupo em todas as linhas, sem colapsá-las.", "`MAX(preco) OVER ()` faz isso quando o `WHERE` já deixou só uma categoria."],
-    exp: "Funções de agregação com `OVER` mantêm as linhas e repetem o valor agregado em cada uma. Como a janela roda depois do `WHERE`, o máximo considera só os produtos ativos de Eletrônicos; para várias categorias, use `OVER (PARTITION BY categoria_id)`."
+    hints: ["`GROUP BY data_pedido` só devolve dias que têm pedido. Você precisa primeiro de uma tabela com todos os dias do período.", "Gere os dias com `WITH RECURSIVE`: âncora '2025-03-10' e passo `date(dia, '+1 day')` com o freio `WHERE dia < '2025-03-20'`.", "Parta do calendário e faça `LEFT JOIN pedidos`; conte `COUNT(p.id)` (não `COUNT(*)`) e envolva a soma em `COALESCE(..., 0)`."],
+    exp: "Séries temporais sem buracos pedem um calendário: gere as datas (CTE recursiva no SQLite; `generate_series` no PostgreSQL; uma tabela de datas num data warehouse) e faça o `LEFT JOIN` a partir dele. Duas armadilhas: `COUNT(*)` contaria 1 nos dias vazios, porque a linha do calendário existe; e `SUM` de nada é NULL, não 0. Repare também que um dia com pedido de frete grátis (frete 0) é diferente de um dia sem pedido: por isso as duas colunas."
   },
   {
     id: 'int-26', title: 'Os três títulos mais assistidos', level: 3, tags: ['janela', 'dense_rank', 'top-n'], db: 'streaming',
@@ -434,21 +463,27 @@ ORDER BY u.id;`,
     exp: "'Todos' em SQL vira 'a contagem bate com o total' ou 'não existe exceção'. Escrever `WHERE titulo_id IN (7, 9, 18)` devolve quem avaliou **alguma** comédia, e fixar os ids no código quebra assim que entrar uma comédia nova."
   },
   {
-    id: 'int-31', title: 'Extrato com saldo corrido', level: 4, tags: ['janela', 'running total', 'case'], db: 'banco',
-    q: "Monte o extrato da conta 6 com saldo corrido a partir de zero. Créditos: 'depósito', 'pix recebido', 'transferência recebida'; os outros tipos são débitos. Colunas: `data`, `tipo`, `movimento` (positivo para crédito, negativo para débito) e `saldo` (soma acumulada dos movimentos), ambos arredondados a 2 casas. Ordene por `data`.",
-    sol: `WITH m AS (
-  SELECT id, data, tipo,
-         CASE WHEN tipo IN ('depósito', 'pix recebido', 'transferência recebida') THEN valor ELSE -valor END AS movimento
-  FROM transacoes
-  WHERE conta_id = 6
+    id: 'int-31', title: 'Projetos rodando ao mesmo tempo', level: 4, tags: ['intervalos', 'self join', 'coalesce'], db: 'rh',
+    q: "O PMO quer saber quais pares de projetos disputaram equipe por muito tempo. Considere cada projeto ativo de `inicio` até `fim`, inclusive; se `fim` for NULL, ele está em andamento e vale até '2026-12-31'. Liste os pares que ficaram **mais de 300 dias** ao mesmo tempo em andamento: `projeto_a` e `projeto_b` (nomes, com o id de A menor que o de B) e `dias` (dias em comum, contando o primeiro e o último; ex.: de 01/03 a 03/03 são 3 dias). Ordene por `dias` decrescente, depois `projeto_a` e `projeto_b`.",
+    sol: `WITH p AS (
+  SELECT id, nome, inicio, COALESCE(fim, '2026-12-31') AS fim
+  FROM projetos
+), pares AS (
+  SELECT a.nome AS projeto_a, b.nome AS projeto_b,
+         CAST(julianday(MIN(a.fim, b.fim)) - julianday(MAX(a.inicio, b.inicio)) AS INTEGER) + 1 AS dias
+  FROM p a
+  JOIN p b ON a.id < b.id
+          AND a.inicio <= b.fim
+          AND b.inicio <= a.fim
 )
-SELECT data, tipo, ROUND(movimento, 2) AS movimento,
-       ROUND(SUM(movimento) OVER (ORDER BY data, id), 2) AS saldo
-FROM m
-ORDER BY data;`,
+SELECT projeto_a, projeto_b, dias
+FROM pares
+WHERE dias > 300
+ORDER BY dias DESC, projeto_a, projeto_b;`,
+    alt: [`SELECT a.nome, b.nome, CAST(julianday(MIN(COALESCE(a.fim, '2026-12-31'), COALESCE(b.fim, '2026-12-31'))) - julianday(MAX(a.inicio, b.inicio)) + 1 AS INTEGER) AS dias FROM projetos a JOIN projetos b ON a.id < b.id WHERE dias > 300 ORDER BY dias DESC, a.nome, b.nome;`],
     ordered: true,
-    hints: ["Transforme `valor` em movimento com sinal usando `CASE`.", "O saldo é `SUM(movimento) OVER (ORDER BY data)`.", "Inclua `id` no `ORDER BY` da janela como desempate, caso haja duas transações no mesmo instante."],
-    exp: "Guardar valores sempre positivos e derivar o sinal pelo tipo é comum em sistemas financeiros. Atenção ao quadro padrão da janela: com `ORDER BY` e `RANGE`, linhas empatadas na ordenação somam juntas; incluir um desempate único (ou usar `ROWS UNBOUNDED PRECEDING`) deixa o saldo linha a linha."
+    hints: ["Compare cada projeto com cada outro (self join), com `a.id < b.id` para não repetir o par nem parear um projeto consigo mesmo.", "Dois intervalos se sobrepõem quando cada um começa antes de o outro terminar: `a.inicio <= b.fim AND b.inicio <= a.fim`. Trate o NULL antes com `COALESCE(fim, '2026-12-31')`.", "A sobreposição vai do maior início ao menor fim: `julianday(MIN(a.fim, b.fim)) - julianday(MAX(a.inicio, b.inicio)) + 1`. No SQLite, `MIN` e `MAX` com dois argumentos comparam valores da mesma linha."],
+    exp: "Sobreposição de intervalos (reservas, plantões, projetos, assinaturas) cai em toda entrevista séria. A condição `a.inicio <= b.fim AND b.inicio <= a.fim` cobre todos os casos (um dentro do outro, cruzando pela esquerda ou pela direita) e é muito mais simples que listar cada um. Armadilhas: o NULL de projeto em andamento faria `julianday(NULL)` virar NULL e o par sumir; esquecer o `+ 1` subconta um dia quando os limites são inclusivos. Fora do SQLite, `MIN(a, b)` de dois valores se escreve `LEAST(a, b)` e `MAX(a, b)` vira `GREATEST(a, b)` (PostgreSQL, MySQL, Oracle e SQL Server 2022)."
   },
   {
     id: 'int-32', title: 'Os maiores aumentos da história', level: 4, tags: ['janela', 'first_value', 'crescimento'], db: 'rh',
@@ -468,7 +503,7 @@ WHERE h.rn = 1
 ORDER BY aumento_pct DESC, f.nome
 LIMIT 5;`,
     ordered: true,
-    hints: ["`FIRST_VALUE(salario) OVER (PARTITION BY funcionario_id ORDER BY data)` dá o primeiro salário.", "Com `ORDER BY data DESC` na janela, o mesmo `FIRST_VALUE` dá o mais recente.", "Fique com uma linha por pessoa (por exemplo, `ROW_NUMBER() = 1`)."],
+    hints: ["Para cada pessoa você precisa de dois valores do histórico: o mais antigo e o mais recente. Uma janela por funcionário entrega os dois em todas as linhas dele.", "`FIRST_VALUE(salario) OVER (PARTITION BY funcionario_id ORDER BY data)` dá o primeiro; com `ORDER BY data DESC`, o mesmo `FIRST_VALUE` dá o mais recente.", "Fique com uma linha por pessoa (`ROW_NUMBER() ... = 1`), calcule `100.0 * (atual - inicial) / inicial` e termine com `ORDER BY aumento_pct DESC, nome LIMIT 5`."],
     exp: "Pegar o primeiro e o último valor por grupo com `FIRST_VALUE` evita joins com `MIN(data)`/`MAX(data)`. Cuidado com `LAST_VALUE ... ORDER BY data`: o quadro padrão termina na linha atual, então ele devolve o próprio salário da linha, não o último; por isso aqui se usa `FIRST_VALUE` com ordem invertida."
   },
   {
@@ -504,8 +539,8 @@ SELECT mes, ROUND(receita, 2) AS receita,
 FROM m
 ORDER BY mes;`,
     ordered: true,
-    hints: ["Agregue por mês primeiro.", "Defina o quadro da janela: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`."],
-    exp: "O quadro `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limita a média às 3 últimas linhas; nos dois primeiros meses ela usa só o que existe. Sem o quadro, `AVG(...) OVER (ORDER BY mes)` vira uma média acumulada desde o início, não móvel."
+    hints: ["Primeiro reduza os dados a uma linha por mês (receita mensal) numa CTE.", "A média móvel é uma janela ordenada por mês com quadro limitado: só a linha atual e as duas anteriores.", "`AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` sobre a CTE, arredondando no fim."],
+    exp: "O quadro `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limita a média às 3 últimas linhas; nos dois primeiros meses ela usa só o que existe. Sem o quadro, `AVG(...) OVER (ORDER BY mes)` vira uma média acumulada desde o início, não móvel. Atenção: `ROWS` conta **linhas**, não meses do calendário. Se algum mês não tivesse pedidos, ele não teria linha e a janela pegaria um mês mais antigo; aí é preciso gerar um calendário (CTE recursiva) e fazer `LEFT JOIN` antes da janela."
   },
   {
     id: 'int-35', title: 'Títulos acima da média do gênero', level: 4, tags: ['janela', 'avg over', 'comparação'], db: 'streaming',
@@ -630,26 +665,40 @@ GROUP BY s.conta_id, c.titular
 ORDER BY s.conta_id;`,
     ordered: true,
     hints: ["Marque cada transação como débito (1) ou crédito (0).", "A diferença entre a numeração geral e a numeração dentro do mesmo tipo é constante dentro de cada sequência.", "Agrupe os débitos por essa diferença, conte, e pegue o máximo por conta."],
-    exp: "Duas numerações (`ROW_NUMBER` geral menos `ROW_NUMBER` por tipo) identificam cada bloco contínuo do mesmo tipo: é o 'gaps and islands' por categoria. Contar débitos por conta com `GROUP BY` simples dá o total, não a maior sequência."
+    exp: "Duas numerações (`ROW_NUMBER` geral menos `ROW_NUMBER` por tipo) identificam cada bloco contínuo do mesmo tipo: é o 'gaps and islands' por categoria. Contar débitos por conta com `GROUP BY` simples dá o total, não a maior sequência. O desempate por `id` nas duas janelas é essencial: com duas transações no mesmo instante, cada numeração poderia ordenar o empate de um jeito e quebrar a sequência. Alternativa: marcar com `LAG` onde o tipo muda e numerar os blocos com uma soma acumulada dessas marcas."
   },
   {
-    id: 'int-41', title: 'Mediana por departamento', level: 5, tags: ['mediana', 'janela', 'partition'], db: 'rh',
-    q: "Calcule a **mediana do salário em cada departamento** (média dos dois do meio quando a quantidade for par). Colunas: `departamento` (nome), `funcionarios`, `mediana`. Ordene por `departamento`.",
-    sol: `WITH o AS (
-  SELECT departamento_id, salario,
-         ROW_NUMBER() OVER (PARTITION BY departamento_id ORDER BY salario) AS rn,
-         COUNT(*) OVER (PARTITION BY departamento_id) AS n
+    id: 'int-41', title: 'A folha de 2024, com os salários da época', level: 5, tags: ['histórico', 'as-of', 'row_number'], db: 'rh',
+    q: "O financeiro quer comparar a folha de cada departamento em **1º de janeiro de 2024** com a folha atual. Na data, vale o salário **em vigor** de cada pessoa: o registro mais recente de `historico_salarios` com `data` até '2024-01-01' (quem foi contratado depois não entra). A folha atual é a soma de `funcionarios.salario`. Considere que ninguém mudou de departamento. Colunas: `departamento` (nome), `pessoas_2024`, `folha_2024`, `folha_atual` (2 casas) e `crescimento_pct` (1 casa). Só departamentos que já tinham gente em 2024. Ordene por `crescimento_pct` decrescente e depois por `departamento`.",
+    sol: `WITH vigente AS (
+  SELECT funcionario_id, salario,
+         ROW_NUMBER() OVER (PARTITION BY funcionario_id ORDER BY data DESC) AS rn
+  FROM historico_salarios
+  WHERE data <= '2024-01-01'
+), antes AS (
+  SELECT f.departamento_id, COUNT(*) AS pessoas, SUM(v.salario) AS folha
+  FROM vigente v
+  JOIN funcionarios f ON f.id = v.funcionario_id
+  WHERE v.rn = 1
+  GROUP BY f.departamento_id
+), hoje AS (
+  SELECT departamento_id, SUM(salario) AS folha
   FROM funcionarios
+  GROUP BY departamento_id
 )
-SELECT d.nome AS departamento, MAX(o.n) AS funcionarios, AVG(o.salario) AS mediana
-FROM o
-JOIN departamentos d ON d.id = o.departamento_id
-WHERE o.rn IN ((o.n + 1) / 2, (o.n + 2) / 2)
-GROUP BY d.id, d.nome
-ORDER BY departamento;`,
+SELECT d.nome AS departamento,
+       a.pessoas AS pessoas_2024,
+       ROUND(a.folha, 2) AS folha_2024,
+       ROUND(h.folha, 2) AS folha_atual,
+       ROUND(100.0 * (h.folha - a.folha) / a.folha, 1) AS crescimento_pct
+FROM antes a
+JOIN hoje h ON h.departamento_id = a.departamento_id
+JOIN departamentos d ON d.id = a.departamento_id
+ORDER BY crescimento_pct DESC, departamento;;`,
+    alt: ["SELECT d.nome, COUNT(*), ROUND(SUM(h.salario), 2), ROUND((SELECT SUM(x.salario) FROM funcionarios x WHERE x.departamento_id = d.id), 2), ROUND(100.0 * ((SELECT SUM(x.salario) FROM funcionarios x WHERE x.departamento_id = d.id) - SUM(h.salario)) / SUM(h.salario), 1) AS pct FROM historico_salarios h JOIN funcionarios f ON f.id = h.funcionario_id JOIN departamentos d ON d.id = f.departamento_id WHERE h.data = (SELECT MAX(h2.data) FROM historico_salarios h2 WHERE h2.funcionario_id = h.funcionario_id AND h2.data <= '2024-01-01') GROUP BY d.id, d.nome ORDER BY pct DESC, d.nome;"],
     ordered: true,
-    hints: ["É a mediana da empresa, mas com `PARTITION BY departamento_id` nas duas janelas.", "Filtre as posições do meio e faça `AVG` agrupando por departamento.", "`n` é igual em todas as linhas do grupo, então `MAX(n)` recupera o tamanho."],
-    exp: "Particionar a numeração e a contagem por departamento faz o truque da mediana valer para cada grupo. Esquecer o `PARTITION BY` em uma das janelas mistura posições de um departamento com o total da empresa e escolhe as linhas erradas."
+    hints: ["Divida em duas perguntas: qual era o salário de cada pessoa na data (uma linha por pessoa) e quanto cada departamento paga hoje. Calcule as duas folhas separadas e só depois junte.", "Salário em vigor = o último registro com `data <= '2024-01-01'`: filtre a data primeiro e numere com `ROW_NUMBER() OVER (PARTITION BY funcionario_id ORDER BY data DESC)`, ficando com `rn = 1`. Quem não tem registro até a data some sozinho.", "Agregue o salário em vigor por departamento numa CTE, a folha atual em outra, junte as duas pelo departamento e calcule `100.0 * (atual - antiga) / antiga`."],
+    exp: "Consultas 'como estava em tal data' (*as-of*) são rotina em finanças e RH, e em data warehouses aparecem como dimensões com histórico (SCD tipo 2). O padrão é: filtrar o que já tinha acontecido até a data e pegar o mais recente por entidade. Três armadilhas: `WHERE data = '2024-01-01'` não acha quase nada, porque os reajustes caem em outras datas; somar a folha atual no mesmo join do histórico deixaria de fora quem foi contratado depois de 2024 (é outro grão, por isso duas CTEs); e `MAX(salario)` até a data só coincide com o salário em vigor porque aqui ninguém teve redução. A alternativa correlacionada (`h.data = (SELECT MAX(h2.data) ... WHERE h2.data <= '2024-01-01')`) também funciona, desde que a pessoa não tenha dois registros no mesmo dia."
   },
   {
     id: 'int-42', title: 'Risco de churn', level: 5, tags: ['churn', 'datas', 'subconsulta'], db: 'streaming',
@@ -701,7 +750,7 @@ FROM projetos p
 JOIN departamentos d ON d.id = p.departamento_id
 ORDER BY dias DESC;`,
     ordered: true,
-    hints: ["`COALESCE(fim, '2026-12-31')` substitui o NULL pela data de corte.", "Para as horas, use uma subconsulta escalar (ou junte uma agregação prévia) para não multiplicar linhas.", "`CASE WHEN fim IS NULL` define a situação."],
+    hints: ["São duas partes independentes: a duração (que precisa tratar o projeto em andamento) e as horas (que vêm de outra tabela, com várias linhas por projeto).", "`COALESCE(fim, '2026-12-31')` troca o NULL pela data de corte, e `julianday(fim) - julianday(inicio)` dá os dias.", "Para as horas, use uma subconsulta escalar com `COALESCE(SUM(horas), 0)` (ou agregue `alocacoes` por projeto antes do join), e um `CASE WHEN fim IS NULL` para a situação."],
     exp: "Fazer `JOIN alocacoes` e `GROUP BY projeto` também funcionaria, mas se você somasse algo de outra tabela no mesmo join (por exemplo, salários) a soma seria multiplicada pelo número de alocações. Subconsulta escalar ou agregação antes do join evitam esse fan-out. E `julianday(NULL)` dá NULL: sem o `COALESCE`, os projetos em andamento ficariam sem duração."
   }
 ];

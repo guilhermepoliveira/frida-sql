@@ -165,7 +165,7 @@ Ele olha para a gata. A gata olha para ele. A Giovana chega correndo e olha para
 
 Ninguém acredita, claro. Gata preta, patinha suja de terra, flagrada na cena. Caso encerrado?
 
-Não tão rápido. Nesta semana a casa está cheia: além do Guilherme, da Giovana e das três gatas, estão hospedados a dona **Lurdes** e o neto dela, o **Caio**. E não faltam aparelhos que anotam tudo: sensores de presença e de porta, o Wi-Fi, relógios inteligentes, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
+Não tão rápido. Nesta semana a casa está cheia: além do Guilherme, da Giovana, das três gatas e do **Bolacha**, o vira-lata caramelo, estão hospedados a dona **Lurdes** e o neto dela, o **Caio**. E não faltam aparelhos que anotam tudo: sensores de presença e de porta, o Wi-Fi, relógios inteligentes, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
 
 ### Sua missão
 
@@ -174,25 +174,37 @@ Investigar com SQL. Cada passo pede uma consulta ou uma resposta. Leia as pistas
 Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \`passos\`, \`leituras_comedouro\`. As datas estão no formato 'AAAA-MM-DD HH:MM:SS'; a madrugada do crime é a de **15/11/2026**.`,
   steps: [
     {
-      story: `Todo bom inquérito começa pela lista de quem estava na casa. A tabela se chama \`moradores\`, mas inclui também os hóspedes. Repare que nem todo mundo ali é humano... e que um deles nem tem coração (tem bateria).`,
-      q: "Liste `id`, `nome` e `especie` de todos os moradores, em ordem de `id`.",
-      sol: `SELECT id, nome, especie FROM moradores ORDER BY id;`,
-      ordered: true,
-      hint: "Um SELECT simples com ORDER BY id.",
-      exp: "Nove registros: quatro humanos (os donos da casa e os dois hóspedes), três gatas pretas, um cachorro e um robô. Guarde os ids: eles vão aparecer nas outras tabelas."
-    },
-    {
-      story: `O Guilherme fotografou tudo antes de varrer. A perícia (a Giovana, de pijama) registrou cada pista na tabela \`pistas\`. A sala é o cômodo de \`id\` 1.`,
+      story: `O Guilherme fotografou tudo antes de varrer. A perícia (a Giovana, de pijama) registrou cada pista na tabela \`pistas\`. Comece pela cena do crime: a sala é o cômodo de \`id\` 1.`,
       q: "Liste `id`, `tipo` e `descricao` das pistas encontradas na sala (`comodo_id = 1`), em ordem de `id`.",
       sol: `SELECT id, tipo, descricao FROM pistas WHERE comodo_id = 1 ORDER BY id;`,
       ordered: true,
-      hint: "Filtre com WHERE comodo_id = 1.",
-      exp: "Quatro pistas na sala: o vaso, pegadas de patinha com terra, pelos pretos e... calda de caramelo? Gatos não comem pudim. Anote."
+      hint: "Filtre com WHERE comodo_id = 1 e ordene por id.",
+      exp: "Quatro pistas na sala: o vaso, pegadas de patinha com terra, pelos pretos no aparador e... calda de caramelo? Gatos não comem pudim. Anote."
+    },
+    {
+      story: `Pelos pretos no aparador. Quem, nesta casa, tem pelo preto? A tabela \`moradores\` tem uma \`descricao\` de cada um, escrita à mão pelo Guilherme: não existe uma coluna 'cor', então você vai ter de procurar dentro do texto.`,
+      q: "Liste `id`, `nome` e `especie` dos moradores cuja `descricao` menciona a palavra 'preta'. Ordene por `id`.",
+      sol: `SELECT id, nome, especie FROM moradores WHERE descricao LIKE '%preta%' ORDER BY id;`,
+      alt: [`SELECT id, nome, especie FROM moradores WHERE instr(descricao, 'preta') > 0 ORDER BY id;`],
+      ordered: true,
+      hint: "Para procurar um pedaço de texto em qualquer posição, use LIKE com % dos dois lados.",
+      exp: "Três suspeitas: Frida, Luna e Lola, todas gatas pretas. `LIKE '%preta%'` acha a palavra em qualquer ponto do texto; `descricao = 'preta'` não acharia nada, porque compara o texto inteiro. Agora é preciso descobrir qual delas podia estar na sala."
+    },
+    {
+      story: `Luna e Lola dormem no quarto do casal. Mas dormir lá não prova nada: elas podiam ter saído de madrugada. A porta do quarto tem sensor, e os registros estão em \`eventos\`. Não confie no que as pessoas dizem; confira o sensor.`,
+      q: "Liste `momento`, `tipo` e `detalhe` dos eventos do dispositivo 'porta' no quarto do casal (`comodo_id = 5`), em ordem de `momento`.",
+      sol: `SELECT momento, tipo, detalhe
+FROM eventos
+WHERE dispositivo = 'porta' AND comodo_id = 5
+ORDER BY momento;`,
+      ordered: true,
+      hint: "São duas condições ao mesmo tempo: combine-as com AND.",
+      exp: "A porta foi fechada às 23:38 e só foi aberta de novo às 07:05, quando o Guilherme acordou. Nenhuma abertura no meio: quem estava lá dentro (o casal, a Luna e a Lola) ficou lá dentro a noite toda."
     },
     {
       t: 'answer',
-      story: `Pegadas de patinha com terra. Pelos pretos. Uma gata preta encontrada ao lado do vaso. A descrição dos moradores deixa claro em quem o Guilherme e a Giovana estão pensando.`,
-      q: "Quem é a principal suspeita do Guilherme e da Giovana? Digite o nome.",
+      story: `Junte as três consultas: pelos pretos na sala, três gatas pretas na casa e a porta do quarto do casal fechada das 23:38 às 07:05, com a Luna e a Lola lá dentro.`,
+      q: "Das três gatas pretas, qual é a única que podia estar fora do quarto do casal durante a madrugada? Digite o nome.",
       a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata']
     },
     {
@@ -205,6 +217,18 @@ ORDER BY m.id;`,
       ordered: true,
       hint: "JOIN moradores m ON m.id = d.morador_id.",
       exp: "Sete depoimentos. O Caio jura que só foi beber água e nem passou pela sala; a Lurdes ouviu um 'motor' lá pelas três; a Frida mantém a versão dela. Luna e Lola não depuseram: passaram a noite no quarto do casal, de porta fechada."
+    },
+    {
+      story: `O Caio jurou que só foi à cozinha beber água. Mas a perícia não ficou só na sala: a tabela \`pistas\` também guarda o que foi encontrado no resto da casa. Para saber que cômodo é cada \`comodo_id\`, junte com \`comodos\`.`,
+      q: "Liste `comodo` (nome do cômodo), `tipo` e `descricao` das pistas encontradas **fora da sala** (`comodo_id` diferente de 1), em ordem de `encontrada_em`.",
+      sol: `SELECT c.nome AS comodo, p.tipo, p.descricao
+FROM pistas p
+JOIN comodos c ON c.id = p.comodo_id
+WHERE p.comodo_id <> 1
+ORDER BY p.encontrada_em;`,
+      ordered: true,
+      hint: "Junte pistas e comodos pelo id do cômodo e use <> para deixar a sala de fora.",
+      exp: "Quatro pistas fora da sala: um rastro de terra com marcas de escova giratória no corredor (pista 5), a forma de pudim com uma fatia a menos na cozinha, o comedouro da Frida quase vazio na lavanderia e um pratinho com restos de pudim **escondido debaixo da cama do quarto de hóspedes**, onde o Caio dormiu. Só água, é?"
     },
     {
       story: `Relógios inteligentes e celulares contam passos minuto a minuto (tabela \`passos\`). Vamos ver quem andou pela casa entre **2h e 3h** da madrugada.`,
@@ -220,12 +244,6 @@ ORDER BY total_passos DESC;`,
       exp: "Duas pessoas andaram nessa hora. A Lurdes deu 62 passos entre 02:13 e 02:22, como disse. O Caio deu 159 passos entre 02:36 e 02:47: onze minutos para um copo d'água é tempo demais."
     },
     {
-      t: 'answer',
-      story: `A dona Lurdes disse que se levantou 'umas duas e quinze'. Vamos ver se o relógio dela confirma o depoimento.`,
-      q: "A que horas (HH:MM) foi registrado o primeiro passo da Lurdes nessa madrugada?",
-      a: ['02:13', '2:13', '02h13', '2h13', '02h13min', '2h13min', '02h13m', '2h13m', '02:13h', '2:13h', '02:13:00', '2:13:00']
-    },
-    {
       story: `Agora, o coração da investigação: os aparelhos da **sala**. A tabela \`eventos\` tem tudo o que cada sensor registrou. Vamos olhar a janela de **02:00 às 03:30**.`,
       q: "Liste `momento`, `dispositivo`, `tipo` e `detalhe` dos eventos da sala (`comodo_id = 1`) com `momento` entre '2026-11-15 02:00:00' e '2026-11-15 03:30:00', em ordem de `momento`.",
       sol: `SELECT momento, dispositivo, tipo, detalhe
@@ -236,12 +254,6 @@ ORDER BY momento;`,
       ordered: true,
       hint: "Datas em texto ISO podem ser comparadas com BETWEEN. Inclua as horas nos limites.",
       exp: "A sequência conta a história: movimento e um celular entrando na sala às 02:41, mais movimento às 02:43, o alto-falante reconhecendo cerâmica quebrando às 02:45:12, uma pergunta, uma resposta de voz... e, depois disso, o próximo movimento na sala só aparece às 02:56. O robô só chega às 03:02."
-    },
-    {
-      t: 'answer',
-      story: `O alto-falante inteligente é a melhor testemunha da casa: ele não dorme e não gosta de vaso quebrado.`,
-      q: "A que horas (HH:MM) o alto-falante ouviu o vaso quebrar?",
-      a: ['02:45', '2:45', '02h45', '2h45', '02h45min', '2h45min', '02h45m', '2h45m', '02:45h', '2:45h', '02:45:12', '2:45:12']
     },
     {
       story: `A Frida tem microchip. A portinhola da lavanderia e o comedouro automático leem o chip e registram o \`morador_id\` dela (4). Vamos seguir os passinhos da suspeita.`,
@@ -285,7 +297,7 @@ WHERE dispositivo = 'robô'
   AND momento > (SELECT momento FROM eventos WHERE detalhe LIKE '%cerâmica quebrando%')
 ORDER BY momento;`,
       ordered: true,
-      hint: "WHERE momento > (SELECT momento FROM eventos WHERE detalhe LIKE '%cerâmica quebrando%').",
+      hint: "Não digite o horário: uma subconsulta entre parênteses no WHERE pode buscar o momento do evento cujo detalhe tem 'cerâmica quebrando'. Compare momento > (essa subconsulta).",
       exp: "O Robertão saiu da base às 03:00, quinze minutos depois do estrondo, e às 03:06 já encontrou 'fragmentos de cerâmica e terra no caminho'. Ele não quebrou o vaso: só espalhou a terra pelo corredor (a pista 5). A Lurdes ouviu o motor dele, não o crime."
     },
     {
@@ -345,7 +357,8 @@ Ou seja: a Frida falou a verdade o tempo todo.
 
 ### O que você usou para resolver
 
-- \`SELECT\`, \`WHERE\` e \`ORDER BY\` para ler as pistas;
+- \`SELECT\`, \`WHERE\` (com \`AND\` e \`<>\`) e \`ORDER BY\` para ler as pistas e conferir sensores;
+- \`LIKE\` para procurar suspeitas dentro de um texto livre;
 - \`JOIN\` para dar nome aos ids;
 - \`GROUP BY\` com \`SUM\`, \`MIN\` e \`MAX\` para resumir os passos;
 - janelas de tempo com \`BETWEEN\` e \`datetime(..., '-5 minutes')\`;

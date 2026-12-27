@@ -8,6 +8,71 @@ var Player = (function () {
     return h('button', { class: 'peek', onclick: function () { showSchemaSheet(db, setup); } }, icon('table'), ' Ver tabelas (' + db + ')');
   }
 
+  /* ------- dicas em degraus ------- */
+  var KW = ['WITH', 'RECURSIVE', 'SELECT', 'DISTINCT', 'FROM', 'LEFT', 'RIGHT', 'FULL', 'INNER', 'CROSS', 'OUTER', 'JOIN', 'ON', 'USING', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'EXISTS', 'BETWEEN', 'LIKE', 'IS', 'NULL',
+    'GROUP', 'BY', 'HAVING', 'ORDER', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'UNION', 'ALL', 'INTERSECT', 'EXCEPT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'OVER', 'PARTITION', 'AS',
+    'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'RETURNING', 'CONFLICT', 'DO', 'NOTHING', 'CREATE', 'TABLE', 'VIEW', 'INDEX', 'ALTER', 'ADD', 'DROP', 'BEGIN', 'COMMIT', 'ROLLBACK'];
+  var KEEP_AFTER = { FROM: 1, JOIN: 1, INTO: 1, UPDATE: 1, TABLE: 1, WITH: 1, RECURSIVE: 1 };
+  /** Esqueleto da solução: as cláusulas e funções na ordem, sem colunas, valores ou condições. */
+  function skeletonOf(sol) {
+    var src = String(sol || '').replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, ' ? ');
+    var toks = src.match(/[A-Za-z_][\w]*|\(|\)|;|[^\s\w()]+/g) || [];
+    var out = [], prevKw = '';
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i], up = t.toUpperCase(), next = toks[i + 1];
+      var isKw = KW.indexOf(up) >= 0 && up !== 'AS', piece;
+      if (isKw) piece = up;
+      else if (/^[A-Za-z_]/.test(t) && KEEP_AFTER[prevKw]) piece = t;
+      else if (/^[A-Za-z_]/.test(t) && next === '(') piece = up;
+      else if (t === '(' || t === ')' || t === ';') piece = t;
+      else piece = '…';
+      prevKw = isKw ? up : '';
+      if (piece === '…' && out[out.length - 1] === '…') continue;
+      out.push(piece);
+    }
+    var txt = out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/ ;/g, ';')
+      .replace(/\b([A-Za-z_]\w*) \(/g, function (m0, w) { return KW.indexOf(w.toUpperCase()) >= 0 ? m0 : w + '('; })
+      .replace(/\b(FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|SELECT|SET|VALUES|UNION|UNION ALL|EXCEPT|INTERSECT|RETURNING|WITH)\b/g, '\n$1')
+      .replace(/;/g, ';\n')
+      .replace(/(LEFT|RIGHT|FULL|INNER|CROSS|OUTER|UNION|INSERT|DELETE|ALL)\s*\n(JOIN|FROM|SELECT|ALL)/g, '$1 $2').replace(/(LEFT|RIGHT|FULL|INNER|CROSS)\s*\n(OUTER)/g, '$1 $2')
+      .replace(/\(\s*\n/g, '(').replace(/ {2,}/g, ' ');
+    return txt.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+  }
+  function tablesOf(sol) {
+    var src = String(sol || '').replace(/'(?:[^']|'')*'/g, ' ');
+    var ctes = {}, out = [], m, re = /\b([A-Za-z_]\w*)\s*(?:\([^()]*\))?\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(/gi;
+    while ((m = re.exec(src))) ctes[m[1].toLowerCase()] = 1;
+    var re2 = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)/gi;
+    while ((m = re2.exec(src))) { var n = m[1]; if (!ctes[n.toLowerCase()] && !/^(SELECT|LATERAL)$/i.test(n) && out.indexOf(n) < 0) out.push(n); }
+    return out;
+  }
+  /** Lista de dicas: as do conteúdo; sem elas, as tabelas da solução; e, por último, o esqueleto da solução. */
+  function hintList(it) {
+    var list = [].concat(it.hints || (it.hint ? [it.hint] : [])).map(function (x) { return { md: x }; });
+    if (it.t !== 'query' || !it.sol) return list;
+    if (!list.length) {
+      var tb = tablesOf(it.sol);
+      if (tb.length) list.push({ md: (tb.length === 1 ? 'Comece pela tabela ' : 'Você vai precisar das tabelas ') + tb.map(function (t) { return '`' + t + '`'; }).join(tb.length === 2 ? ' e ' : ', ') + '. Abra "Ver tabelas" e ache as colunas que o enunciado cita.' });
+    }
+    if (!it.broken) { var sk = skeletonOf(it.sol); if (sk && sk.length > 8) list.push({ md: 'Esqueleto de uma solução (complete os "…"):', code: sk }); }
+    return list;
+  }
+  function makeHints(it) {
+    var hints = hintList(it), hi = 0;
+    var box = h('div', { class: 'hints' });
+    var btn = hints.length ? h('button', { class: 'hintbtn', onclick: function () { reveal(); } }, icon('bulb'), h('span', { text: ' Dica' + (hints.length > 1 ? ' (' + hints.length + ')' : '') })) : null;
+    function reveal() {
+      if (hi >= hints.length) return false;
+      var x = hints[hi++];
+      var el = h('div', { class: 'hint' }, h('div', { html: '💡 ' + MD.inline(x.md) }), x.code ? codeView(x.code) : null);
+      box.appendChild(el);
+      if (btn) { if (hi >= hints.length) btn.remove(); else btn.lastChild.textContent = ' Outra dica (' + (hints.length - hi) + ')'; }
+      setTimeout(function () { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }, 50);
+      return true;
+    }
+    return { btn: btn, box: box, reveal: reveal, left: function () { return hints.length - hi; }, used: function () { return hi; } };
+  }
+
   /* ------- renderizadores de item ------- */
   var R = {};
   R.card = function (it, ctx) {
@@ -56,7 +121,7 @@ var Player = (function () {
         var v = normAnswer(inp.value);
         var ok = it.a.some(function (a) { return normAnswer(a) === v; });
         inp.classList.add(ok ? 'right' : 'wrong');
-        return Promise.resolve({ ok: ok, correctText: it.a[0] });
+        return Promise.resolve({ ok: ok, correctText: it.a[0], codeAns: parts[0] + it.a[0] + (parts[1] || '') });
       }
     };
   };
@@ -82,7 +147,7 @@ var Player = (function () {
       var want = it.tokens.join(' ').replace(/\s+/g, ' ').trim();
       var ok = normAnswer(got) === normAnswer(want);
       line.classList.add(ok ? 'right' : 'wrong');
-      return Promise.resolve({ ok: ok, correctText: it.tokens.join(' ') });
+      return Promise.resolve({ ok: ok, correctText: it.tokens.join(' '), codeAns: it.tokens.join(' ') });
     };
     return api;
   };
@@ -108,10 +173,40 @@ var Player = (function () {
     var colR = h('div', { class: 'mcol' }, right.map(function (x) { var b = h('button', { class: 'mitem', html: MD.inline(x.t), onclick: function () { br.forEach(function (y) { y.classList.remove('sel'); }); b.classList.add('sel'); selR = b; tryPair(); } }); b._i = x.i; br.push(b); return b; }));
     return {
       el: h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Ligue os pares' }), qText(it), h('div', { class: 'match' }, colL, colR)),
-      check: function () { return Promise.resolve({ ok: mistakes === 0, soft: true, mistakes: mistakes }); },
+      check: function () { return Promise.resolve({ ok: mistakes === 0, soft: true, mistakes: mistakes, pairs: it.pairs }); },
       autoOnly: true
     };
   };
+  /** Explica em português o que difere entre o resultado de quem estuda e o esperado, com a causa provável. */
+  function diagnose(g, it, code) {
+    var info = g.info || {}, got = info.got, want = info.want;
+    var pre = it.check ? 'Conferindo a tabela depois do seu comando: ' : '';
+    var src = String(code || '').replace(/'(?:[^']|'')*'/g, "''");
+    switch (g.reason) {
+      case 'cols':
+        return pre + 'seu resultado tem ' + pl(got, 'coluna', 'colunas') + ' e o esperado tem ' + want + '. ' +
+          (got > want ? (/select\s+(distinct\s+)?\*/i.test(src) ? 'O SELECT * traz todas as colunas; liste só as pedidas, na ordem do enunciado.' : 'Devolva só as colunas pedidas, na ordem do enunciado.') : 'Faltou coluna: releia o enunciado e liste todas as pedidas, na ordem.');
+      case 'rows':
+        if (it.check) return pre + 'ficaram ' + pl(got, 'linha', 'linhas') + ', mas o esperado são ' + want + '. Confira o WHERE do seu comando: ele atingiu linhas demais ou de menos?';
+        if (got === 0) return 'Sua consulta não devolveu nenhuma linha; o esperado tem ' + pl(want, 'linha', 'linhas') + '. O filtro está restritivo demais? Lembre que texto no = diferencia maiúsculas e acentos (\'frida\' ≠ \'Frida\') e que = NULL nunca é verdadeiro (use IS NULL).';
+        return 'Seu resultado tem ' + pl(got, 'linha', 'linhas') + ' e o esperado tem ' + want + '. ' + (got > want
+          ? 'Sobrou linha: faltou um filtro, um DISTINCT ou um LIMIT? Se tem JOIN, ele pode estar duplicando linhas (confira a condição do ON).'
+          : 'Faltou linha: o filtro cortou demais? Se tem JOIN, um INNER JOIN some com quem não tem par (talvez seja caso de LEFT JOIN); e NULL não passa em comparações comuns.');
+      case 'values':
+        var u = g.user, e = g.expected;
+        if (u && e && u.values && e.values && u.values.length === e.values.length && u.values.length) {
+          var sortRow = function (r) { return JSON.stringify(r.map(function (v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v === null ? null : String(v); }).sort()); };
+          var A = u.values.map(sortRow).sort().join('|'), B = e.values.map(sortRow).sort().join('|');
+          if (A === B) return pre + 'os valores estão certos, mas as colunas estão em outra ordem. Siga a ordem de colunas que o enunciado pede.';
+        }
+        return pre + 'a quantidade de linhas e colunas bate, mas alguns valores estão diferentes. Compare com o resultado esperado: confira a condição do filtro, contas e arredondamentos, e se NULLs foram tratados como o enunciado pede.';
+      case 'order':
+        return 'Os valores estão certos, mas a ordem das linhas não é a pedida. ' + (/order\s+by/i.test(src) ? 'Confira a coluna do ORDER BY, o sentido (ASC ou DESC) e o critério de desempate.' : 'Sem ORDER BY, o banco devolve as linhas em qualquer ordem: inclua um.');
+      case 'noresult': return 'Sua consulta não devolveu uma tabela. Faltou um SELECT no final?';
+      case 'big': return 'O resultado ficou grande demais. Confira as condições de JOIN (um JOIN sem ON combina todas as linhas com todas) e os filtros.';
+    }
+    return 'O resultado não confere.';
+  }
   R.query = function (it, ctx) {
     var out = h('div', { class: 'q-out' });
     var ed = sqlEditor({ value: it.starter || it.broken || '', db: it.db, setup: it.setup, dark: ctx.dark, onChange: function (v) { ctx.ready(v.trim().length > 0); }, onRun: run });
@@ -119,38 +214,27 @@ var Player = (function () {
       clear(out).appendChild(h('div', { class: 'muted', text: 'Executando…' }));
       return Engine.run({ db: it.db, setup: it.setup, code: ed.value }).then(function (r) {
         clear(out);
-        if (r.error) { out.appendChild(h('div', { class: 'err', text: traduzErro(r.error) })); return; }
+        if (r.error) { out.appendChild(h('div', { class: 'err', text: traduzErro(r.error, ed.value) })); return; }
         var list = r.results;
         if (!list.length) out.appendChild(h('div', { class: 'muted', text: 'Nada para mostrar.' }));
         list.slice(-3).forEach(function (x) { out.appendChild(resultTable(x, { max: 60 })); });
       });
     }
-    var hints = [].concat(it.hints || (it.hint ? [it.hint] : []));
-    var hintBox = h('div', { class: 'hints' }), hi = 0;
-    var hintBtn = hints.length ? h('button', { class: 'hintbtn', onclick: function () {
-      hintBox.appendChild(h('div', { class: 'hint', html: '💡 ' + MD.inline(hints[hi]) })); hi++; api.hintsUsed = hi;
-      if (hi >= hints.length) hintBtn.remove(); else hintBtn.lastChild.textContent = ' Outra dica (' + (hints.length - hi) + ')';
-    } }, icon('bulb'), h('span', { text: ' Dica' + (hints.length > 1 ? ' (' + hints.length + ')' : '') })) : null;
+    var hl = makeHints(it);
     var el = h('div', { class: 'ex ex-query' },
       h('div', { class: 'kind', text: it.broken ? 'Conserte a consulta' : 'Escreva a consulta' }), qText(it),
-      h('div', { class: 'q-bar' }, peekBtn(it.db, it.setup), hintBtn),
-      hintBox, ed.el,
+      h('div', { class: 'q-bar' }, peekBtn(it.db, it.setup), hl.btn),
+      hl.box, ed.el,
       h('div', { class: 'q-actions' }, h('button', { class: 'btn small', onclick: run }, icon('play'), ' Executar')), out);
-    var api = { el: el, editor: ed, hintsUsed: 0, query: true };
+    var api = { el: el, editor: ed, query: true, revealHint: hl.reveal, hintsLeft: hl.left, hintsUsed: hl.used };
     api.check = function () {
-      return Engine.grade({ db: it.db, setup: it.setup, code: ed.value, sol: it.sol, check: it.check, ordered: it.ordered }).then(function (g) {
+      var code = ed.value;
+      return Engine.grade({ db: it.db, setup: it.setup, code: code, sol: it.sol, check: it.check, ordered: it.ordered }).then(function (g) {
         clear(out);
         if (g.shown && g.shown.length) g.shown.filter(function (x) { return x.columns.length; }).slice(-2).forEach(function (x) { out.appendChild(resultTable(x, { max: 60 })); });
         var reason = '';
-        if (g.error) reason = traduzErro(g.error);
-        else if (!g.ok) reason = ({
-          cols: 'Seu resultado tem ' + pl(g.info && g.info.got, 'coluna', 'colunas') + '; o esperado tem ' + (g.info && g.info.want) + '.',
-          rows: 'Seu resultado tem ' + pl(g.info && g.info.got, 'linha', 'linhas') + '; o esperado tem ' + (g.info && g.info.want) + '.',
-          values: 'As dimensões batem, mas alguns valores estão diferentes do esperado.',
-          order: 'Os valores estão certos, mas a ordem das linhas não é a pedida.',
-          noresult: 'Sua consulta não devolveu uma tabela. Faltou um SELECT no final?',
-          big: 'O resultado ficou grande demais. Confira as condições de JOIN e os filtros.'
-        })[g.reason] || 'O resultado não confere.';
+        if (g.error) reason = (g.internal ? g.error : traduzErro(g.error, code));
+        else if (!g.ok) reason = diagnose(g, it, code);
         return { ok: !!g.ok, reason: reason, expected: g.expected, query: true };
       });
     };
@@ -162,7 +246,8 @@ var Player = (function () {
   function start(cfg) {
     var items = cfg.items.slice();
     var total = items.length;
-    var idx = 0, correct = 0, answered = 0, wrongKeys = [], firstTry = {}, combo = 0, bestCombo = 0, score = 0, t0 = Date.now();
+    var idx = 0, correct = 0, answered = 0, wrongKeys = [], firstTry = {}, combo = 0, bestCombo = 0, score = 0, t0 = Date.now(), queriesOk = 0;
+    var toReview = cfg.showReview !== false; // testes de nível e o mistério não mandam itens para a Revisão
     var requeued = {};
     var timeLeft = cfg.timer ? cfg.timer.seconds : 0, timerId = null, ended = false, paused = false;
     var useHearts = cfg.hearts && !Store.s.settings.zen;
@@ -223,22 +308,25 @@ var Player = (function () {
           var key = curItem._key;
           var first = !(key in firstTry);
           if (first) firstTry[key] = res.ok;
+          var again = !!requeued[key]; // segunda volta do item na sessão (depois de errar ou de ver a solução)
           if (res.ok) {
-            if (first || attempts > 1) { /* conta acerto se não usou solução */ }
-            if (attempts === 1 && !requeued[key]) correct++;
-            else if (requeued[key] || attempts > 1) correct += 0;
+            if (attempts === 1 && !again) correct++;
             combo++; bestCombo = Math.max(bestCombo, combo);
             if (cfg.timer) { score += Math.round((cfg.timer.points || 10) * (1 + Math.min(combo, 10) * 0.1)); timeLeft += cfg.timer.bonus || 0; }
             Sound.ok();
           } else {
             combo = 0;
-            if (attempts === 1 && !requeued[key]) { wrongKeys.push(key); if (useHearts) { Store.losePet(); drawPets(); } }
+            if (attempts === 1 && !again) { wrongKeys.push(key); if (useHearts) { Store.losePet(); drawPets(); } }
             if (cfg.timer) timeLeft -= cfg.timer.penalty || 0;
             Sound.bad();
           }
-          if (attempts === 1) { answered++; Store.s.stats.answered++; if (res.ok && !requeued[key]) Store.s.stats.correct++; }
-          if (res.ok && curItem.t === 'query') Store.s.stats.queries++;
-          if (key) Store.markItem(key, res.ok && attempts === 1);
+          if (attempts === 1 && !again) { answered++; Store.s.stats.answered++; if (res.ok) Store.s.stats.correct++; }
+          if (res.ok && curItem.t === 'query' && !again) {
+            Store.s.stats.queries++; queriesOk++;
+            if (attempts > 1) Store.s.stats.persist++; // acertou depois de errar, sem ver a solução
+          }
+          // Revisão espaçada: conta só a primeira resposta do item na sessão. Errou → volta amanhã; acertou → sobe de caixa (se estava na hora).
+          if (key && toReview && attempts === 1 && !again) Store.markItem(key, res.ok);
           if (cfg.onItem) cfg.onItem(curItem, res, attempts);
           updateScore();
           if (cfg.timer) { flash(res); return; }
@@ -254,30 +342,44 @@ var Player = (function () {
       function feedback(res) {
         var mood = res.ok ? pick(['cacadora', 'derretida', 'inocente']) : pick(['ofendida', 'desconfiada']);
         var title = res.ok ? (combo >= 4 && combo % 2 === 0 ? pick(FALAS.combo) : pick(FALAS.certo)) : pick(FALAS.errado);
+        var retry = !res.ok && (res.query || res.retry);
         var box = h('div', { class: 'fb ' + (res.ok ? 'ok' : 'bad') });
         box.appendChild(h('div', { class: 'fb-top' }, fridaImg(mood, 'fb-img'), h('div', null, h('div', { class: 'fb-title', text: title }),
           !res.ok && res.reason ? h('div', { class: 'fb-reason', text: res.reason }) : null,
-          !res.ok && !res.query && res.correctText !== undefined && !res.soft ? h('div', { class: 'fb-ans', html: 'Resposta: <b>' + MD.inline(String(res.correctText)) + '</b>' }) : null,
+          !res.ok && !res.query && res.correctText !== undefined && !res.soft && !res.codeAns ? h('div', { class: 'fb-ans', html: 'Resposta: <b>' + MD.inline(String(res.correctText)) + '</b>' }) : null,
           res.soft && res.mistakes ? h('div', { class: 'fb-reason', text: pl(res.mistakes, 'tentativa errada', 'tentativas erradas') + ' até ligar tudo.' }) : null)));
-        if (curItem.exp && (res.ok || !res.query || attempts >= 1)) {
-          var expEl = h('div', { class: 'fb-exp', html: MD.inline(curItem.exp).replace(/\n/g, '<br>') });
-          if (!res.ok && (res.query || res.retry)) { expEl.style.display = 'none'; box._exp = expEl; }
-          box.appendChild(expEl);
-        }
+        // fill e order: a resposta certa inteira, como código
+        if (!res.ok && res.codeAns) box.appendChild(h('div', { class: 'fb-code' }, h('div', { class: 'muted small', text: 'O certo seria:' }), codeView(res.codeAns)));
+        // match com erros: os pares certos, para reler com calma
+        if (res.soft && res.mistakes && res.pairs) box.appendChild(h('div', { class: 'fb-pairs' }, res.pairs.map(function (p) { return h('div', { class: 'fb-pair' }, h('span', { html: MD.inline(String(p[0])) }), h('b', { text: ' → ' }), h('span', { html: MD.inline(String(p[1])) })); })));
+        // a explicação aparece sempre, menos quando ainda dá para tentar de novo (ela costuma entregar a resposta)
+        if (curItem.exp && !retry) box.appendChild(h('div', { class: 'fb-exp', html: MD.inline(curItem.exp).replace(/\n/g, '<br>') }));
         var btns = h('div', { class: 'fb-btns' });
-        if (!res.ok && (res.query || res.retry)) {
+        if (retry) {
+          var hintsLeft = cur.hintsLeft ? cur.hintsLeft() : 0;
+          // primeiro as dicas, uma por vez; a solução fica para depois de duas tentativas ou de usar todas as dicas
+          var solOpen = attempts >= 2 || !hintsLeft;
           if (res.expected) {
             var expBox = h('div', { class: 'fb-expected' });
             btns.appendChild(h('button', { class: 'btn ghost', text: 'Ver resultado esperado', onclick: function (e) { e.target.remove(); expBox.appendChild(h('div', { class: 'muted', text: 'Resultado esperado:' })); expBox.appendChild(resultTable(res.expected, { max: 30 })); } }));
             box.appendChild(expBox);
           }
-          btns.appendChild(h('button', { class: 'btn', text: curItem.sol ? 'Ver solução' : 'Ver resposta', onclick: function () {
+          if (hintsLeft) btns.appendChild(h('button', { class: 'btn', text: cur.hintsUsed && cur.hintsUsed() ? 'Outra dica' : 'Ver uma dica', onclick: function () { fs.close(); cur.revealHint(); checkBtn.disabled = false; } }));
+          if (solOpen) btns.appendChild(h('button', { class: 'btn', text: curItem.sol ? 'Ver solução' : 'Ver resposta', onclick: function () {
             fs.close();
             var solBox = sheet(h('div', null, h('h2', { text: curItem.sol ? 'Uma solução possível' : 'Resposta' }), curItem.sol ? codeView(curItem.sol) : h('p', { class: 'fb-ans', html: '<b>' + MD.esc(String((curItem.a || [''])[0])) + '</b>' }), curItem.exp ? h('div', { class: 'fb-exp', html: MD.inline(curItem.exp) }) : null,
+              cfg.requeue && !requeued[curItem._key] ? h('p', { class: 'muted small', text: 'Este exercício volta no fim da sessão para você escrever de novo, e depois aparece na Revisão.' }) : null,
               h('button', { class: 'btn primary wide', text: 'Entendi, continuar', onclick: function () { solBox.close(); } })), { onClose: function () { next(true); } });
           } }));
+          else btns.appendChild(h('div', { class: 'muted small fb-note', text: hintsLeft ? 'Tente com a dica. A solução fica disponível se errar de novo.' : '' }));
           btns.appendChild(h('button', { class: 'btn primary', text: 'Tentar de novo', onclick: function () { fs.close(); checkBtn.disabled = false; } }));
         } else {
+          // acertou uma consulta: comparar com a solução de referência ensina outro jeito de escrever
+          if (res.ok && res.query && curItem.sol) {
+            var cmp = h('div', { class: 'fb-expected' });
+            btns.appendChild(h('button', { class: 'btn ghost', text: 'Comparar com a solução', onclick: function (e) { e.target.remove(); cmp.appendChild(h('div', { class: 'muted small', text: 'Uma solução possível (a sua pode ser diferente e estar certa):' })); cmp.appendChild(codeView(curItem.sol)); } }));
+            box.appendChild(cmp);
+          }
           btns.appendChild(h('button', { class: 'btn primary wide', text: 'Continuar', onclick: function () { fs.close(); next(!res.ok); } }));
         }
         box.appendChild(btns);
@@ -327,7 +429,7 @@ var Player = (function () {
         if (ended) return; ended = true; stopTimer();
         var ms = Date.now() - t0;
         var scored = Object.keys(firstTry).length;
-        var res = { correct: correct, answered: answered, total: scored, wrong: wrongKeys, ms: ms, score: score, bestCombo: bestCombo };
+        var res = { correct: correct, answered: answered, total: scored, wrong: wrongKeys, ms: ms, score: score, bestCombo: bestCombo, queriesOk: queriesOk };
         res.acc = answered ? correct / answered : 1;
         Store.s.stats.minutes += Math.round(ms / 60000);
         Store.s.stats.sessions++;
@@ -355,7 +457,7 @@ var Player = (function () {
           extra.streakUp ? h('div', { class: 'streak-up' }, icon('fire', 'big'), h('div', null, h('b', { text: Store.s.streak.n + (Store.s.streak.n === 1 ? ' dia' : ' dias') + ' de ofensiva!' }), h('div', { class: 'muted', text: 'Volte amanhã para manter a sequência.' }))) : null,
           extra.note ? h('div', { class: 'note', text: extra.note }) : null,
           ach.length ? h('div', { class: 'ach-new' }, ach.map(function (a) { return h('div', { class: 'ach-row' }, fridaImg(a[3], 'mini'), h('div', null, h('b', { text: '🏅 ' + a[1] }), h('div', { class: 'muted', text: a[2] }))); })) : null,
-          res.wrong.length && cfg.showReview !== false ? h('p', { class: 'muted small', text: (res.wrong.length === 1 ? '1 item foi' : res.wrong.length + ' itens foram') + ' para a sua Revisão.' }) : null,
+          res.wrong.length && toReview ? h('p', { class: 'muted small', text: (res.wrong.length === 1 ? '1 item foi' : res.wrong.length + ' itens foram') + ' para a sua Revisão.' }) : null,
           h('button', { class: 'btn primary wide', text: 'Continuar', onclick: function () { App.pop(); if (extra.then) extra.then(); } }),
           extra.again ? h('button', { class: 'btn ghost wide', text: 'Jogar de novo', onclick: function () { App.pop(); extra.again(); } }) : null);
         body.appendChild(el);
@@ -369,5 +471,5 @@ var Player = (function () {
   function statBox(label, val, color) { return h('div', { class: 'stat c-' + color }, h('div', { class: 'stat-v', text: val }), h('div', { class: 'stat-l', text: label })); }
   function fmtTime(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 
-  return { start: start, R: R, statBox: statBox, fmtTime: fmtTime, codeView: codeView };
+  return { start: start, R: R, statBox: statBox, fmtTime: fmtTime, codeView: codeView, makeHints: makeHints };
 })();

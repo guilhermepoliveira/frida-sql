@@ -14,6 +14,40 @@ var Screens = {};
   ];
   Screens.TIMED = TIMED;
 
+  /* Até que unidade da trilha um item rápido exige ir (estimativa pelas palavras-chave do SQL). */
+  var REQ = [[2, /DISTINCT/i], [3, /\bWHERE\b|\bLIKE\b|BETWEEN|\bIN\s*\(|IS (NOT )?NULL/i], [4, /ORDER BY|\bLIMIT\b|OFFSET/i],
+    [5, /\b(UPPER|LOWER|SUBSTR|LENGTH|ROUND|COALESCE|IFNULL|NULLIF|strftime|date|datetime|CAST|REPLACE|TRIM|julianday|ABS|INSTR)\s*\(|\|\|/i],
+    [6, /\b(COUNT|SUM|AVG|MIN|MAX|GROUP_CONCAT)\s*\(|GROUP BY|HAVING|CASE\s+WHEN/i], [7, /\bJOIN\b/i], [8, /\bUNION\b|INTERSECT|EXCEPT|EXISTS|\(\s*SELECT/i], [9, /\bWITH\b|RECURSIVE/i],
+    [10, /OVER\s*\(|ROW_NUMBER|DENSE_RANK|\bRANK\b|\bLAG\b|\bLEAD\b|PARTITION BY|NTILE/i], [11, /\bINSERT\b|\bUPDATE\b|\bDELETE\b|RETURNING|ON CONFLICT|UPSERT/i],
+    [12, /CREATE TABLE|ALTER TABLE|DROP TABLE|PRIMARY KEY|FOREIGN KEY|REFERENCES|\bCHECK\b|\bDEFAULT\b|STRICT|\bUNIQUE\b|NOT NULL/i], [13, /normaliza|forma normal|\b\dFN\b|cardinalidade/i],
+    [14, /\bINDEX\b|EXPLAIN|índice|plano de execução/i], [15, /\bBEGIN\b|\bCOMMIT\b|ROLLBACK|SAVEPOINT|transaç|\bACID\b|isolamento|deadlock/i]];
+  function reqUnit(it) {
+    if (it._req) return it._req;
+    var txt = [it.q, it.code, (it.opts || []).join(' '), (it.tokens || []).join(' '), [].concat(it.a || []).join(' ')].join(' ');
+    var u = 1; REQ.forEach(function (r) { if (r[1].test(txt)) u = Math.max(u, r[0]); });
+    it._req = u; return u;
+  }
+  /** Unidade que cada nível do Contra o Tempo pressupõe: cobre 80% das perguntas do nível e nunca é menor que a do nível anterior. */
+  var lvlReqCache = null;
+  function timedAssumes(lv) {
+    if (!lvlReqCache) {
+      lvlReqCache = {}; var prev = 1;
+      for (var n = 1; n <= 7; n++) {
+        var r = ((FR.timed || {})[n] || []).map(reqUnit).sort(function (a, b) { return a - b; });
+        var v = r.length ? r[Math.min(r.length - 1, Math.floor(r.length * 0.8))] : prev;
+        prev = Math.max(prev, v); lvlReqCache[n] = prev;
+      }
+    }
+    return lvlReqCache[lv] || 1;
+  }
+  /** Última unidade já estudada (todas as lições feitas, em sequência desde a 1) ou pulada por teste. */
+  function coveredUnit() {
+    var s = S(), n = s.skipTo || 0;
+    (FR.units || []).forEach(function (u) { if (u.n === n + 1 && u.lessons.every(function (l) { return s.lessons[l.id]; })) n = u.n; });
+    return n;
+  }
+  Screens.coveredUnit = coveredUnit; Screens.timedAssumes = timedAssumes;
+
   function topbar(title) {
     Store.refillPet();
     var s = S();
@@ -59,7 +93,8 @@ var Screens = {};
     if (S().lessons[l.id]) return true;
     if (l._unit.n <= S().skipTo) return true;
     var prev = Content.lessons[i - 1];
-    return !!S().lessons[prev.id];
+    // a lição anterior foi feita, ou é de uma unidade pulada por teste (então esta é a primeira da unidade seguinte)
+    return !!S().lessons[prev.id] || prev._unit.n <= S().skipTo;
   }
   Screens.trilha = function (el, scr) {
     var s = S();
@@ -116,7 +151,7 @@ var Screens = {};
       h('h2', { text: l.title }),
       h('p', { text: nQ + ' exercícios' + (types.query ? ' · com SQL de verdade' : '') + (l.db ? ' · banco "' + l.db + '"' : '') }),
       done ? h('div', { class: 'stars' }, [1, 2, 3].map(function (n) { return icon(n <= done.stars ? 'star' : 'starOff', 'big'); })) : null,
-      open ? h('button', { class: 'btn primary wide', text: done ? 'Refazer (ganha XP de novo)' : 'Começar', onclick: function () { sh.close(); startLesson(l); } })
+      open ? h('button', { class: 'btn primary wide', text: done ? 'Refazer (vale metade do XP)' : 'Começar', onclick: function () { sh.close(); startLesson(l); } })
         : h('div', null, h('p', { class: 'muted', text: 'Termine a lição anterior para destrancar, ou faça o teste para pular para esta unidade.' }),
           h('button', { class: 'btn wide', text: 'Fazer o teste para pular', onclick: function () { sh.close(); skipTest(l._unit); } }))));
   }
@@ -135,10 +170,10 @@ var Screens = {};
       subtitle: l.title,
       onFinish: function (r) {
         var stars = r.acc >= 0.9 ? 3 : r.acc >= 0.7 ? 2 : 1;
-        var xp = 5;
-        l._items.forEach(function (it) { if (it.t === 'card') return; });
-        xp += r.correct * 2 + (l._items.filter(function (i) { return i.t === 'query'; }).length) + (r.wrong.length === 0 ? 5 : 0) + (isBoss ? 10 : 0);
         var prev = S().lessons[l.id];
+        // XP vem de acertar: 2 por acerto de primeira, +1 por consulta certa (sem ver a solução), bônus por lição sem erro e por Chefão
+        var xp = 5 + r.correct * 2 + (r.queriesOk || 0) + (r.wrong.length === 0 ? 5 : 0) + (isBoss ? 10 : 0);
+        if (prev) xp = Math.round(xp / 2); // refazer ainda vale, mas metade: as respostas já são conhecidas
         S().lessons[l.id] = { stars: Math.max(stars, prev ? prev.stars : 0), at: Date.now(), acc: Math.max(r.acc, prev ? prev.acc : 0) };
         if (!r.wrong.length) S().stats.perfect++;
         var x = Store.addXP(xp);
@@ -149,22 +184,29 @@ var Screens = {};
   }
   function nextUnit(u) { var n = (FR.units || []).filter(function (x) { return x.n === u.n + 1; })[0]; return n ? n.title : null; }
   function skipTest(u) {
-    var pool = [];
+    // Pular só vale para o que o teste mostrou: pelo menos 1 pergunta de CADA unidade anterior, 2 das duas mais recentes, no mínimo 10.
+    var byUnit = {}, pool = [];
     (FR.units || []).filter(function (x) { return x.n < u.n; }).forEach(function (x) {
-      x.lessons.forEach(function (l) { l._items.forEach(function (it) { if (it.t !== 'card' && it.t !== 'match') pool.push(it); }); });
+      byUnit[x.n] = [];
+      x.lessons.forEach(function (l) { l._items.forEach(function (it) { if (it.t !== 'card' && it.t !== 'match') { byUnit[x.n].push(it); pool.push(it); } }); });
     });
-    var near = pool.filter(function (it) { var n = +it._key.slice(1, 3); return n >= u.n - 2; });
-    var items = shuffle(near).slice(0, 8).concat(shuffle(pool).slice(0, 4));
-    items = shuffle(items).slice(0, 10);
-    confirmBox('Teste para pular', 'São ' + items.length + ' perguntas do conteúdo das unidades anteriores. Acerte 80% para destrancar a Unidade ' + u.n + '.', 'Começar', 'Agora não', 'desconfiada').then(function (y) {
+    var items = [], used = {};
+    function take(n, list) { shuffle(list || []).forEach(function (it) { if (n > 0 && !used[it._key]) { used[it._key] = 1; items.push(it); n--; } }); }
+    take(2, byUnit[u.n - 1]); take(2, byUnit[u.n - 2]);
+    Object.keys(byUnit).map(Number).filter(function (n) { return n < u.n - 2; }).forEach(function (n) { take(1, byUnit[n]); });
+    if (items.length < 10) take(10 - items.length, (byUnit[u.n - 1] || []).concat(byUnit[u.n - 2] || []));
+    if (items.length < 10) take(10 - items.length, pool);
+    items = shuffle(items);
+    confirmBox('Teste para pular', 'São ' + items.length + ' perguntas, cobrindo cada uma das unidades anteriores. Acerte 80% para pular direto para a Unidade ' + u.n + '.', 'Começar', 'Agora não', 'desconfiada').then(function (y) {
       if (!y) return;
       Player.start({
         items: items, subtitle: 'Teste para pular · Unidade ' + u.n, showReview: false,
         onFinish: function (r) {
           var pass = r.acc >= 0.8;
-          if (pass) S().skipTo = Math.max(S().skipTo, u.n);
+          // marca como sabidas só as unidades testadas (as anteriores); a Unidade u abre pela primeira lição
+          if (pass) S().skipTo = Math.max(S().skipTo, u.n - 1);
           var x = Store.addXP(r.correct * 2);
-          return { xp: r.correct * 2, streakUp: x.streakUp, mood: pass ? 'derretida' : 'ofendida', title: pass ? 'Unidade ' + u.n + ' destrancada!' : 'Ainda não deu', text: pass ? 'Você pode começar direto daqui.' : 'Você precisa de 80%. Que tal fazer as lições anteriores?' };
+          return { xp: r.correct * 2, streakUp: x.streakUp, mood: pass ? 'derretida' : 'ofendida', title: pass ? 'Unidade ' + u.n + ' destrancada!' : 'Ainda não deu', text: pass ? 'Comece pela primeira lição dela. As unidades anteriores continuam abertas se quiser revisar.' : 'Você precisa de 80%. Os erros mostram o que vale estudar nas lições anteriores.' };
         }
       });
     });
@@ -197,13 +239,17 @@ var Screens = {};
   Screens.timedList = function () {
     App.push('timed', function (el) {
       el.appendChild(backHead('Contra o Tempo'));
-      el.appendChild(h('p', { class: 'pad muted', text: '90 segundos por rodada. Acertou: ganha pontos e um pouquinho de tempo. Errou: perde 5 segundos. Acertos seguidos multiplicam os pontos. Faça 8 acertos numa rodada para destrancar o próximo nível.' }));
+      el.appendChild(h('p', { class: 'pad muted', text: '90 segundos por rodada. Acertou: ganha pontos e um pouquinho de tempo. Errou: perde 5 segundos. Acertos seguidos multiplicam os pontos. Faça 8 acertos numa rodada para destrancar o próximo nível. O que você errar vai para a Revisão, com a explicação.' }));
+      var cov = coveredUnit();
       TIMED.forEach(function (t) {
         var st = S().timed[t.n] || {}, open = t.n <= S().timedMax;
+        var need = timedAssumes(t.n);
+        var note = need <= 1 ? 'Conteúdo da Unidade 1' : 'Pede conteúdo até a Unidade ' + need + (cov >= need ? ' ✓' : ' · você está na Unidade ' + (cov + 1) + ': algumas perguntas podem ser novidade');
         el.appendChild(h('button', { class: 'lvl c-' + t.color + (open ? '' : ' locked'), onclick: function () { if (open) startTimed(t.n); else toast('Faça 8 acertos no nível anterior para destrancar.', 'ofendida'); } },
           h('img', { src: 'img/frida-' + t.mood + '.png', alt: '' }),
           h('div', { class: 'lvl-txt' }, h('div', { class: 'lvl-n', text: 'Nível ' + t.n }), h('div', { class: 'lvl-t', text: t.name }),
-            h('div', { class: 'lvl-s', text: st.plays ? 'Recorde: ' + fmtNum(st.best || 0) + ' pts · ' + (st.bestCorrect || 0) + ' acertos' : open ? 'Ainda não jogado' : 'Trancado' })),
+            h('div', { class: 'lvl-s', text: st.plays ? 'Recorde: ' + fmtNum(st.best || 0) + ' pts · ' + (st.bestCorrect || 0) + ' acertos' : open ? 'Ainda não jogado' : 'Trancado' }),
+            h('div', { class: 'lvl-s lvl-need', text: note })),
           open ? icon('play') : icon('lock')));
       });
     });
@@ -233,17 +279,23 @@ var Screens = {};
 
   /* --- Questões rápidas --- */
   Screens.quick = function () {
-    var pool = [];
-    var maxLv = Math.min(7, S().timedMax + 1);
-    for (var lv = 1; lv <= maxLv; lv++) (FR.timed[lv] || []).forEach(function (it) { pool.push(it); });
+    // Só o que já foi estudado: itens das lições feitas e perguntas rápidas cujo assunto já apareceu na trilha.
+    var pool = [], cov = coveredUnit();
     Content.lessons.forEach(function (l) { if (S().lessons[l.id]) l._items.forEach(function (it) { if (/^(mc|predict|fill|order)$/.test(it.t)) pool.push(it); }); });
+    if (cov >= 1) for (var lv = 1; lv <= 7; lv++) (FR.timed[lv] || []).forEach(function (it) { if (reqUnit(it) <= cov) pool.push(it); });
+    if (pool.length < 5) {
+      sheet(h('div', { class: 'confirm' }, fridaImg('faminta', 'badge big'), h('h2', { text: 'Primeiro, uma lição' }),
+        h('p', { text: 'As Questões Rápidas misturam o que você já estudou. Faça a primeira lição da trilha (ou o Teste de Nivelamento) e volte aqui.' }),
+        h('button', { class: 'btn primary', text: 'Ir para a trilha', onclick: function () { Overlay.stack.slice().forEach(function (o) { o.close(); }); while (App.pop()); App.tab('trilha'); } })));
+      return;
+    }
     var items = shuffle(pool).slice(0, 10);
     Player.start({
       items: items, subtitle: 'Questões Rápidas',
       onFinish: function (r) {
         var xp = r.correct * 2 + 3; var x = Store.addXP(xp);
         var best = r.correct > S().quickBest; S().quickBest = Math.max(S().quickBest, r.correct);
-        return { xp: xp, streakUp: x.streakUp, title: r.correct + ' de 10', text: best ? 'Seu melhor resultado até agora.' : 'Recorde: ' + S().quickBest + ' de 10', again: Screens.quick };
+        return { xp: xp, streakUp: x.streakUp, title: r.correct + ' de ' + items.length, text: best ? 'Seu melhor resultado até agora.' : 'Recorde: ' + S().quickBest + ' de 10', again: Screens.quick };
       }
     });
   };
@@ -277,7 +329,7 @@ var Screens = {};
     }
     var items = shuffle(keys).slice(0, 12).map(function (k) { return Content.item(k); });
     Player.start({
-      items: items, subtitle: extra ? 'Revisão extra' : 'Revisão espaçada', mood: 'ofendida',
+      items: items, subtitle: extra ? 'Revisão extra' : 'Revisão espaçada', mood: 'ofendida', requeue: true,
       onFinish: function (r) {
         S().stats.reviewed += r.correct;
         var before = S().pet.n; Store.gainPet(r.correct);
@@ -290,17 +342,22 @@ var Screens = {};
   /* --- Nivelamento --- */
   Screens.placement = function () {
     var items = [];
-    for (var lv = 1; lv <= 7; lv++) { var b = shuffle((FR.timed[lv] || []).filter(function (it) { return it.t === 'mc' || it.t === 'predict'; })).slice(0, 2); b.forEach(function (it) { var c = Object.assign({}, it); c._lv = lv; items.push(c); }); }
+    var unitMap = [0, 0, 2, 4, 6, 8, 10, 12]; // nível acertado → unidades que podem ser puladas
+    for (var lv = 1; lv <= 7; lv++) {
+      var cand = (FR.timed[lv] || []).filter(function (it) { return it.t === 'mc' || it.t === 'predict'; });
+      // prefere perguntas sobre as unidades que este nível pula (uma pergunta de Unidade 1 não prova que alguém sabe JOIN)
+      var lvl = lv, focus = cand.filter(function (it) { var r = reqUnit(it); return r > unitMap[lvl - 1] && r <= Math.max(unitMap[lvl], 1) + 2; });
+      var b = shuffle(focus.length >= 2 ? focus : cand).slice(0, 2); b.forEach(function (it) { var c = Object.assign({}, it); c._lv = lv; items.push(c); }); }
     var byLv = {};
-    confirmBox('Teste de Nivelamento', 'São 14 perguntas que vão ficando mais difíceis. Sem petiscos e sem pressão: responda o que souber.', 'Começar', 'Agora não', 'inocente').then(function (y) {
+    confirmBox('Teste de Nivelamento', 'São ' + items.length + ' perguntas, duas por nível, que vão ficando mais difíceis. Sem petiscos e sem pressão: responda o que souber. Um nível conta quando você acerta as duas perguntas dele, e só pulamos o que você mostrar que sabe.', 'Começar', 'Agora não', 'inocente').then(function (y) {
       if (!y) return;
       Player.start({
         items: items, subtitle: 'Teste de Nivelamento', showReview: false,
         onItem: function (it, res, att) { if (att === 1) { byLv[it._lv] = (byLv[it._lv] || 0) + (res.ok ? 1 : 0); } },
         onFinish: function (r) {
           var level = 0;
-          for (var lv = 1; lv <= 7; lv++) { if ((byLv[lv] || 0) >= 1) level = lv; else break; }
-          var unitMap = [0, 0, 2, 4, 6, 8, 10, 12];
+          // acertar as duas do nível (chutar e acertar duas seguidas é raro); para no primeiro nível com erro
+          for (var lv = 1; lv <= 7; lv++) { var need = items.filter(function (it) { return it._lv === lv; }).length; if (need && (byLv[lv] || 0) >= need) level = lv; else break; }
           var skip = unitMap[level];
           S().placement = { level: level, at: Date.now() };
           if (skip > S().skipTo) S().skipTo = skip;
@@ -308,7 +365,7 @@ var Screens = {};
           var x = Store.addXP(10);
           return { xp: 10, streakUp: x.streakUp, mood: level >= 5 ? 'derretida' : level >= 3 ? 'cacadora' : 'inocente',
             title: level ? 'Seu nível: ' + TIMED[level - 1].name : 'Começando do começo',
-            text: skip ? 'Destranquei a trilha até a Unidade ' + skip + ' e o Contra o Tempo até o nível ' + S().timedMax + '. Você pode voltar e fazer qualquer lição.' : 'A trilha começa do zero, no seu ritmo. A Frida vai junto.' };
+            text: skip ? 'Você pode começar pela Unidade ' + (skip + 1) + ' (as Unidades 1 a ' + skip + ' ficam abertas para revisar) e o Contra o Tempo está aberto até o nível ' + S().timedMax + '.' : 'A trilha começa do zero, no seu ritmo. A Frida vai junto.' };
         }
       });
     });
@@ -370,8 +427,9 @@ var Screens = {};
       onFinish: function (r) {
         var stars = r.acc >= 0.9 ? 3 : r.acc >= 0.7 ? 2 : 1;
         S().dialects[k] = S().dialects[k] || {};
+        var replay = !!S().dialects[k][li];
         S().dialects[k][li] = Math.max(stars, S().dialects[k][li] || 0);
-        var xp = 5 + r.correct * 2; var x = Store.addXP(xp);
+        var xp = 5 + r.correct * 2; if (replay) xp = Math.round(xp / 2); var x = Store.addXP(xp);
         return { xp: xp, stars: stars, streakUp: x.streakUp, title: d.short + ' · nível ' + (li + 1) + ' completo', text: li + 1 < d.levels.length ? 'Próximo: ' + d.levels[li + 1].title : 'Você zerou o ' + d.name + '!' };
       }
     });
@@ -409,13 +467,14 @@ var Screens = {};
   function startChallenge(kind, c) {
     var it = Content.item(c.id);
     var store = kind === 'int' ? S().interviews : S().bugs;
-    var used = 0;
+    var wasSolved = !!(store[c.id] && store[c.id].ok);
     Player.start({
       items: [it], subtitle: (kind === 'int' ? 'Entrevista' : 'Caça ao Bug') + ' · ' + c.title,
       onItem: function (i, res, att) { if (res.ok) store[c.id] = { ok: true, at: Date.now(), tries: att }; },
       onFinish: function (r) {
         var solved = store[c.id] && store[c.id].ok;
-        var xp = solved ? (kind === 'int' ? 8 : 6) * c.level : 1;
+        // resolver pela primeira vez vale bem mais do que repetir uma solução já conhecida
+        var xp = solved ? (wasSolved ? 2 * c.level : (kind === 'int' ? 8 : 6) * c.level) : 1;
         var x = Store.addXP(xp);
         return { xp: xp, streakUp: x.streakUp, mood: solved ? 'derretida' : 'ofendida', title: solved ? (kind === 'int' ? 'Vaga garantida!' : 'Bug esmagado!') : 'Fica para a próxima', text: c.title };
       }
@@ -479,7 +538,7 @@ var Screens = {};
     var el = h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Responda' }), h('div', { class: 'q', html: MD.inline(it.q || '') }), inp,
       h('button', { class: 'peek', onclick: function () { showSchemaSheet(FR.mystery.db); } }, icon('table'), ' Ver tabelas do caso'),
       h('details', { class: 'scratch' }, h('summary', { text: 'Rascunho: rodar uma consulta' }), (ed = sqlEditor({ db: FR.mystery.db, placeholder: 'Consulte o banco para achar a resposta…' })).el,
-        h('button', { class: 'btn small', onclick: function () { Engine.run({ db: FR.mystery.db, code: ed.value }).then(function (r) { clear(run); if (r.error) run.appendChild(h('div', { class: 'err', text: traduzErro(r.error) })); else r.results.slice(-2).forEach(function (x) { run.appendChild(resultTable(x)); }); }); } }, icon('play'), ' Executar'), run));
+        h('button', { class: 'btn small', onclick: function () { Engine.run({ db: FR.mystery.db, code: ed.value }).then(function (r) { clear(run); if (r.error) run.appendChild(h('div', { class: 'err', text: traduzErro(r.error, ed.value) })); else r.results.slice(-2).forEach(function (x) { run.appendChild(resultTable(x)); }); }); } }, icon('play'), ' Executar'), run));
     return {
       el: el, check: function () {
         var v = normAnswer(inp.value).replace(/[.!"']/g, '').replace(/^(o|a|os|as)\s+/, '');
@@ -505,7 +564,9 @@ var Screens = {};
       clear(out).appendChild(h('div', { class: 'muted', text: 'Executando…' }));
       Engine.labRun(code, L.db === 'vazio' ? null : L.db).then(function (r) {
         clear(out);
-        S().stats.labRuns++;
+        // conta para as conquistas só consulta nova que rodou sem erro (rodar de novo a mesma, ou um exemplo pronto, não conta)
+        var mine = L.history.indexOf(code) < 0 && !labExamples().some(function (e) { return e[1].trim() === code.trim(); });
+        if (!r.error && mine) S().stats.labRuns++;
         L.history = [code].concat(L.history.filter(function (x) { return x !== code; })).slice(0, 30);
         Store.save(); Store.evalAch();
         (r.results || []).forEach(function (x, i) {
@@ -513,7 +574,7 @@ var Screens = {};
           out.appendChild(resultTable(x, { max: 300 }));
         });
         if (r.error) {
-          out.appendChild(h('div', { class: 'err', text: traduzErro(r.error) }));
+          out.appendChild(h('div', { class: 'err', text: traduzErro(r.error, code) }));
           if (r.timeout || r.error === 'TIMEOUT' || r.error === 'interrompido') { Engine.labReset(L.db === 'vazio' ? null : L.db); out.appendChild(h('div', { class: 'muted', text: 'O banco do Laboratório foi recarregado do zero.' })); }
         }
         if (r.ms !== undefined && !r.error) out.appendChild(h('div', { class: 'muted small', text: 'Executado em ' + r.ms + ' ms' }));
@@ -586,12 +647,18 @@ var Screens = {};
       var body = h('article', { class: 'pad article' }, h('div', { class: 'tut-cat', text: t.cat + ' · ' + (t.mins || 5) + ' min' }), h('h1', { text: t.title }), t.summary ? h('p', { class: 'lead', text: t.summary }) : null, mdBlock(t.md, { tipMood: 'cacadora' }));
       el.appendChild(body);
       var foot = h('div', { class: 'pad' });
-      function finishRead() {
-        if (!S().tutorials[t.id]) { S().tutorials[t.id] = Date.now(); var x = Store.addXP(10); Store.evalAch(); toast('+10 XP pela leitura' + (x.streakUp ? ' · ofensiva mantida!' : ''), 'derretida'); }
-      }
+      // Marcar como lido só guarda a marca; o XP vem do quiz, que mostra se a leitura ficou.
+      function finishRead() { if (!S().tutorials[t.id]) { S().tutorials[t.id] = Date.now(); Store.save(); } }
       if (t._quiz && t._quiz.length) foot.appendChild(h('button', { class: 'btn primary wide', text: 'Testar o que aprendi (' + t._quiz.length + ')', onclick: function () {
         finishRead();
-        Player.start({ items: t._quiz, subtitle: 'Quiz · ' + t.title, onFinish: function (r) { var xp = r.correct * 2; var x = Store.addXP(xp); return { xp: xp, streakUp: x.streakUp }; } });
+        Player.start({ items: t._quiz, subtitle: 'Quiz · ' + t.title, onFinish: function (r) {
+          var prev = S().tutQuiz[t.id], pass = r.acc >= 0.6;
+          // 2 XP por acerto de primeira; +10 na primeira vez que passa (60%); refazer vale metade
+          var xp = r.correct * 2 + (pass && !(prev >= 0.6) ? 10 : 0); if (prev !== undefined) xp = Math.round(xp / 2);
+          S().tutQuiz[t.id] = Math.max(r.acc, prev || 0);
+          var x = Store.addXP(xp);
+          return { xp: xp, streakUp: x.streakUp, text: pass ? 'Leitura confirmada.' : 'Releia as partes que você errou e tente de novo: com 60% o tutorial conta como aprendido.' };
+        } });
       } }));
       foot.appendChild(h('button', { class: 'btn ghost wide', text: S().tutorials[t.id] ? 'Lido ✓' : 'Marcar como lido', onclick: function (e) { finishRead(); e.target.textContent = 'Lido ✓'; } }));
       el.appendChild(foot);
@@ -699,7 +766,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.3 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 1.4 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.3)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.4)</b></a>
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@ A mascote é a Frida, a gata que eu divido com a Giovana, com seis expressões q
 
 E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembrete diário por notificação, tema escuro e backup do progresso.
 
-**Em números:** cerca de 1.800 exercícios, 438 deles escrevendo SQL que é conferido rodando a consulta no motor do app.
+**Em números:** cerca de 1.800 exercícios, 449 deles escrevendo SQL que é conferido rodando a consulta no motor do app.
 
 <p align="center">
   <img src="docs/telas/02-licao-card.png" width="180" alt="Card de lição">
@@ -96,7 +96,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=5 VNAME=1.3 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=6 VNAME=1.4 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

@@ -123,13 +123,16 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
         "exp": "Tabelas são conjuntos. A ordem só é garantida quando você escreve `ORDER BY`."
       },
       {
-        "t": "fill",
-        "q": "Complete a restrição que impede dois clientes com o mesmo e-mail.",
-        "code": "email TEXT ___",
-        "a": [
-          "UNIQUE"
+        "t": "mc",
+        "q": "Um script de importação tenta gravar na `loja` um produto com `preco = -10`. A tabela tem `CHECK (preco >= 0)`. O que acontece?",
+        "opts": [
+          "O banco recusa a linha com erro de restrição, venha de onde vier o INSERT",
+          "A linha entra, porque quem valida preço é a aplicação",
+          "O banco grava 0 no lugar de -10",
+          "A linha entra, mas some das consultas"
         ],
-        "exp": "`UNIQUE` faz o banco recusar valores repetidos na coluna (NULLs não contam como repetição na maioria dos bancos)."
+        "a": 0,
+        "exp": "Restrições como `CHECK`, `NOT NULL`, `UNIQUE` e chave estrangeira são verificadas pelo próprio banco em todo `INSERT` e `UPDATE`. É por isso que a qualidade do dado não depende de cada aplicação ou script lembrar da regra."
       },
       {
         "t": "query",
@@ -263,15 +266,15 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
     quiz: [
       {
         "t": "mc",
-        "q": "Qual etapa é avaliada primeiro, logicamente?",
+        "q": "Você quer as cores com **mais de 3 gatos castrados**. Onde vai cada condição?",
         "opts": [
-          "FROM",
-          "SELECT",
-          "WHERE",
-          "ORDER BY"
+          "`castrado = 1` no WHERE e `COUNT(*) > 3` no HAVING",
+          "As duas no WHERE",
+          "As duas no HAVING, depois do GROUP BY",
+          "`COUNT(*) > 3` no WHERE e `castrado = 1` no HAVING"
         ],
         "a": 0,
-        "exp": "Tudo começa pela origem das linhas (FROM e JOINs). O SELECT, apesar de escrito primeiro, vem quase no fim."
+        "exp": "`castrado = 1` olha cada linha, então vai no `WHERE`, antes de agrupar. `COUNT(*) > 3` só existe depois do `GROUP BY`, então vai no `HAVING`. Pôr o filtro de linha no `HAVING` até funciona no SQLite, mas em outros bancos dá erro (a coluna não está no `GROUP BY`) e agrupa linhas que seriam descartadas."
       },
       {
         "t": "mc",
@@ -286,22 +289,26 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
         "exp": "Agregações só existem depois do GROUP BY. Filtro sobre grupos vai no HAVING."
       },
       {
-        "t": "fill",
-        "q": "Complete para listar só as cores com mais de 3 gatos.",
-        "code": "SELECT cor, COUNT(*) FROM gatos GROUP BY cor ___ COUNT(*) > 3;",
-        "a": [
-          "HAVING"
+        "t": "predict",
+        "db": "gatos",
+        "q": "O SQLite é tolerante com aliases. O que acontece aqui?",
+        "code": "SELECT nome, peso_kg * 1000 AS gramas\nFROM gatos\nWHERE gramas > 6000;",
+        "opts": [
+          "Devolve 5 gatos: o SQLite aceita o alias no WHERE",
+          "Dá erro: a coluna gramas não existe no WHERE",
+          "Devolve todos os 25 gatos",
+          "Devolve 0 linhas, porque gramas ainda é NULL no WHERE"
         ],
-        "exp": "HAVING filtra grupos, depois do GROUP BY."
+        "a": 0,
+        "exp": "Pelo padrão, o alias só nasce no `SELECT`, que vem depois do `WHERE`; PostgreSQL, SQL Server e Oracle dão erro aqui. O SQLite resolve o alias por conta própria e devolve os 5 gatos com mais de 6 kg. Para código portável, repita a expressão ou use uma CTE."
       },
       {
         "t": "query",
         "db": "gatos",
-        "ordered": true,
-        "q": "Mostre `nome` e `peso_kg` dos 3 gatos mais pesados, do mais pesado para o mais leve.",
-        "sol": "SELECT nome, peso_kg FROM gatos ORDER BY peso_kg DESC LIMIT 3",
-        "hint": "ORDER BY antes do LIMIT.",
-        "exp": "O LIMIT corta o resultado já ordenado; sem ORDER BY seriam 3 gatos quaisquer."
+        "q": "O veterinário quer o peso médio dos gatos **castrados** de cada cor, só para as cores com **pelo menos 2** gatos castrados. Mostre `cor` e `peso_medio` (2 casas).",
+        "sol": "SELECT cor, ROUND(AVG(peso_kg), 2) AS peso_medio FROM gatos WHERE castrado = 1 GROUP BY cor HAVING COUNT(*) >= 2",
+        "hint": "Filtro de linha no WHERE, filtro de grupo no HAVING.",
+        "exp": "O `WHERE castrado = 1` tira os não castrados antes de agrupar, então tanto a média quanto o `COUNT(*)` do `HAVING` consideram só castrados. Se o filtro ficasse de fora, a contagem incluiria gatos não castrados e cores a mais passariam."
       }
     ]
   },
@@ -468,26 +475,27 @@ No Oracle, uma string vazia \`''\` é tratada como NULL. Em PostgreSQL, SQL Serv
       },
       {
         "t": "mc",
-        "q": "Por que `NOT IN (SELECT gerente_id FROM funcionarios)` volta vazio?",
+        "q": "Por que `WHERE id NOT IN (SELECT gerente_id FROM funcionarios)` volta vazio?",
         "opts": [
-          "Porque a subconsulta contém NULL e a comparação vira desconhecida",
-          "Porque NOT IN não aceita subconsultas",
-          "Porque falta DISTINCT",
-          "Porque tutor_id é inteiro"
+          "A subconsulta contém um NULL, e `id <> NULL` é desconhecido para toda linha",
+          "NOT IN não aceita subconsultas que devolvem muitas linhas",
+          "Falta DISTINCT na subconsulta",
+          "Todo funcionário gerencia alguém"
         ],
         "a": 0,
-        "exp": "Com um NULL na lista, `x <> NULL` é desconhecido, então a conjunção nunca é verdadeira. `NOT EXISTS` evita o problema."
+        "exp": "`NOT IN` equivale a uma cadeia de `<>` ligada por `AND`. Com um NULL na lista (o `gerente_id` da CEO), essa cadeia nunca é verdadeira, e o `WHERE` descarta todas as linhas. `NOT EXISTS`, ou filtrar `gerente_id IS NOT NULL`, resolve."
       },
       {
         "t": "query",
         "db": "gatos",
-        "q": "Liste `nome` e o telefone dos tutores, mostrando `sem telefone` quando o telefone for NULL (duas colunas: nome, contato).",
-        "sol": "SELECT nome, COALESCE(telefone, 'sem telefone') FROM tutores",
+        "q": "O estoquista quer revisar todos os petiscos que **não** têm mais de 10 unidades, inclusive os que estão com estoque desconhecido. Mostre `nome` e `estoque`.",
+        "sol": "SELECT nome, estoque FROM petiscos WHERE estoque <= 10 OR estoque IS NULL",
         "alt": [
-          "SELECT nome, IFNULL(telefone, 'sem telefone') FROM tutores"
+          "SELECT nome, estoque FROM petiscos WHERE NOT (estoque > 10) OR estoque IS NULL",
+          "SELECT nome, estoque FROM petiscos WHERE COALESCE(estoque, 0) <= 10"
         ],
-        "hint": "COALESCE devolve o primeiro valor não nulo.",
-        "exp": "`COALESCE(telefone, ...)` substitui só os NULLs; telefones preenchidos ficam iguais."
+        "hint": "O petisco com estoque NULL precisa aparecer. NOT (estoque > 10) traz ele?",
+        "exp": "`WHERE NOT (estoque > 10)` deixaria de fora o Petisco Dental: para ele a condição é desconhecida, e o `NOT` de desconhecido continua desconhecido. Quando o NULL precisa entrar, peça explicitamente com `OR estoque IS NULL` (ou `COALESCE(estoque, 0) <= 10`, se a regra for tratar desconhecido como zero)."
       }
     ]
   },
@@ -628,35 +636,40 @@ SELECT 0.1 + 0.2 = 0.3 AS igual, ROUND(0.1 + 0.2, 2) = 0.3 AS arredondado;
       },
       {
         "t": "mc",
-        "q": "Que afinidade o SQLite dá a uma coluna declarada como `VARCHAR(30)`?",
+        "q": "No SQLite, você cria `codigo VARCHAR(5)` e insere `'ABCDEFGH'`. O que acontece?",
         "opts": [
-          "TEXT",
-          "BLOB",
-          "NUMERIC",
-          "INTEGER"
+          "O texto inteiro é gravado: o tamanho entre parênteses é ignorado",
+          "Dá erro de tamanho",
+          "O texto é cortado para 'ABCDE'",
+          "O valor vira NULL"
         ],
         "a": 0,
-        "exp": "O nome contém \"CHAR\", então a afinidade é TEXT. O limite 30 é ignorado."
+        "exp": "`VARCHAR(5)` só dá à coluna afinidade TEXT; o SQLite não impõe tamanho. Se a regra importa, use `CHECK (length(codigo) <= 5)`. Em PostgreSQL, MySQL (modo estrito) e SQL Server, o mesmo INSERT daria erro: um bom motivo para validar dados antes de migrar."
       },
       {
-        "t": "fill",
-        "q": "Complete para descobrir a classe de armazenamento do valor.",
-        "code": "SELECT ___('2021-06-14');",
-        "a": [
-          "typeof"
+        "t": "predict",
+        "db": "gatos",
+        "q": "Os valores foram importados de um CSV como texto. Qual é o resultado?",
+        "code": "SELECT MAX(v) FROM (SELECT '9' AS v UNION ALL SELECT '10');",
+        "opts": [
+          "9",
+          "10",
+          "19",
+          "Dá erro"
         ],
-        "exp": "`typeof()` devolve null, integer, real, text ou blob."
+        "a": 0,
+        "exp": "Como texto, a comparação é caractere a caractere: '9' > '1', então '9' é o 'maior'. É o mesmo motivo de uma lista ordenada virar 1, 10, 100, 2... Converta com `CAST(v AS INTEGER)` ou grave com o tipo certo."
       },
       {
         "t": "query",
         "db": "gatos",
-        "q": "Mostre o percentual de gatos castrados, arredondado a 1 casa decimal (uma coluna).",
-        "sol": "SELECT ROUND(100.0 * SUM(castrado) / COUNT(*), 1) FROM gatos",
+        "q": "A clínica quer saber, para cada `veterinario`, que percentual das consultas custou **mais de R$ 200**. Mostre `veterinario` e `pct_caras` (1 casa decimal).",
+        "sol": "SELECT veterinario, ROUND(100.0 * SUM(CASE WHEN valor > 200 THEN 1 ELSE 0 END) / COUNT(*), 1) FROM consultas GROUP BY veterinario",
         "alt": [
-          "SELECT ROUND(AVG(castrado) * 100, 1) FROM gatos"
+          "SELECT veterinario, ROUND(AVG(valor > 200) * 100, 1) FROM consultas GROUP BY veterinario"
         ],
-        "hint": "Comece com 100.0 para fugir da divisão inteira.",
-        "exp": "Como `castrado` vale 0 ou 1, a soma conta os castrados. O `100.0` força conta decimal."
+        "hint": "Conte as caras com SUM(CASE ...) e comece a conta com 100.0.",
+        "exp": "A soma do `CASE` conta as consultas caras e `COUNT(*)` conta todas. O `100.0` no começo força a conta decimal; com `100 *` no fim, `SUM(...) / COUNT(*)` seria divisão inteira e daria 0 para todo mundo."
       }
     ]
   },
@@ -769,15 +782,15 @@ Restrições também documentam o modelo. Quem lê \`REFERENCES clientes(id)\` e
     quiz: [
       {
         "t": "mc",
-        "q": "Qual é a chave primária de `itens_pedido`?",
+        "q": "`itens_pedido` tem chave primária `(pedido_id, produto_id)`. O pedido 1 já tem o produto 37. O que acontece com `INSERT INTO itens_pedido VALUES (1, 37, 5, 36.97)`?",
         "opts": [
-          "(pedido_id, produto_id)",
-          "pedido_id",
-          "produto_id",
-          "Não tem chave primária"
+          "Erro de restrição: o par (1, 37) já existe",
+          "Entra como uma segunda linha do mesmo produto",
+          "Substitui a quantidade antiga por 5",
+          "Entra, porque produto_id sozinho pode repetir"
         ],
         "a": 0,
-        "exp": "É uma chave composta: o par pedido+produto não se repete."
+        "exp": "A chave composta garante que o **par** não se repete: o mesmo produto não aparece duas vezes no mesmo pedido. Para somar à quantidade existente, seria um `UPDATE` ou um upsert (`ON CONFLICT ... DO UPDATE`). Cada coluna sozinha pode repetir: o produto 37 pode estar em vários pedidos."
       },
       {
         "t": "mc",
@@ -792,24 +805,27 @@ Restrições também documentam o modelo. Quem lê \`REFERENCES clientes(id)\` e
         "exp": "CASCADE propaga a exclusão do pai para as linhas que o referenciam."
       },
       {
-        "t": "fill",
-        "q": "Complete o comando que liga a verificação de chaves estrangeiras no SQLite.",
-        "code": "PRAGMA ___ = ON;",
-        "a": [
-          "foreign_keys"
+        "t": "mc",
+        "q": "Num app com SQLite, alguém apaga um cliente que tem pedidos e o `DELETE` funciona sem erro, deixando pedidos órfãos, embora `pedidos.cliente_id` tenha `REFERENCES clientes(id)`. Causa mais provável?",
+        "opts": [
+          "A conexão não ligou `PRAGMA foreign_keys = ON`",
+          "Faltou declarar ON DELETE CASCADE",
+          "O SQLite não suporta chaves estrangeiras",
+          "O cliente não tinha chave primária"
         ],
-        "exp": "O SQLite deixa a verificação de FKs desligada por padrão, conexão por conexão."
+        "a": 0,
+        "exp": "No SQLite, as chaves estrangeiras são declaradas mas só verificadas quando cada conexão liga o pragma. Sem `CASCADE`, com a verificação ligada, o `DELETE` seria recusado. Os outros bancos verificam por padrão."
       },
       {
         "t": "query",
-        "db": "loja",
-        "q": "Liste `id` e `nome` dos clientes que nunca fizeram pedido.",
-        "sol": "SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL",
+        "db": "rh",
+        "q": "Liste `id` e `nome` dos departamentos que não têm **nenhum projeto** em `projetos`.",
+        "sol": "SELECT d.id, d.nome FROM departamentos d LEFT JOIN projetos p ON p.departamento_id = d.id WHERE p.id IS NULL",
         "alt": [
-          "SELECT id, nome FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id)"
+          "SELECT id, nome FROM departamentos d WHERE NOT EXISTS (SELECT 1 FROM projetos p WHERE p.departamento_id = d.id)"
         ],
-        "hint": "LEFT JOIN e procure o lado de pedidos vazio.",
-        "exp": "O LEFT JOIN mantém todos os clientes; os sem pedido ficam com as colunas de `pedidos` em NULL."
+        "hint": "Parta de departamentos e procure quem ficou sem par em projetos.",
+        "exp": "É a mesma técnica de procurar órfãos, só que do lado do pai: o `LEFT JOIN` mantém todos os departamentos, e os sem par ficam com as colunas de `projetos` em NULL. `NOT EXISTS` faz o mesmo e evita a armadilha do `NOT IN` com NULL."
       }
     ]
   },
@@ -990,22 +1006,29 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
         "exp": "O WHERE roda depois do JOIN e descarta as linhas com NULL. Para manter todos, ponha a condição no ON."
       },
       {
-        "t": "fill",
-        "q": "Complete para listar todos os departamentos e funcionários, inclusive os sem par dos dois lados.",
-        "code": "SELECT * FROM funcionarios f ___ JOIN departamentos d ON d.id = f.departamento_id;",
-        "a": [
-          "FULL",
-          "FULL OUTER"
+        "t": "predict",
+        "db": "loja",
+        "q": "A `loja` tem 120 pedidos. Quantas linhas esta consulta devolve?",
+        "code": "SELECT p.id, p.frete\nFROM pedidos p\nJOIN itens_pedido i ON i.pedido_id = p.id;",
+        "opts": [
+          "293",
+          "120",
+          "40",
+          "413"
         ],
-        "exp": "FULL OUTER JOIN preserva as linhas sem par dos dois lados."
+        "a": 0,
+        "exp": "O JOIN de um para muitos repete cada pedido uma vez por item: são 293 itens, então 293 linhas. É por isso que `SUM(p.frete)` depois desse JOIN sai inflado. Compare `COUNT(*)` antes e depois de juntar sempre que for somar."
       },
       {
         "t": "query",
-        "db": "rh",
-        "q": "Liste `nome` de cada funcionário e `nome` do seu gerente (duas colunas), incluindo a CEO com gerente NULL.",
-        "sol": "SELECT f.nome, g.nome FROM funcionarios f LEFT JOIN funcionarios g ON g.id = f.gerente_id",
-        "hint": "Self join com LEFT JOIN.",
-        "exp": "Dois apelidos da mesma tabela; o LEFT mantém a CEO, que não tem gerente."
+        "db": "gatos",
+        "q": "Liste **todos** os gatos com a quantidade de consultas que cada um fez **em 2025** (0 para quem não fez). Colunas: `nome` e `consultas_2025`.",
+        "sol": "SELECT g.nome, COUNT(c.id) FROM gatos g LEFT JOIN consultas c ON c.gato_id = g.id AND c.data >= '2025-01-01' AND c.data < '2026-01-01' GROUP BY g.id, g.nome",
+        "alt": [
+          "SELECT g.nome, (SELECT COUNT(*) FROM consultas c WHERE c.gato_id = g.id AND c.data BETWEEN '2025-01-01' AND '2025-12-31') FROM gatos g"
+        ],
+        "hint": "LEFT JOIN com a condição de 2025 no ON, e COUNT de uma coluna da direita.",
+        "exp": "O filtro de data é sobre a tabela da direita, então vai no `ON`: ele escolhe quais consultas servem de par, e os gatos sem consulta em 2025 continuam com zero. No `WHERE`, esses gatos sumiriam. E `COUNT(c.id)` conta 0 onde não há par; `COUNT(*)` contaria 1."
       }
     ]
   },
@@ -1120,7 +1143,7 @@ Leia de cima para baixo: primeiro o total de cada pedido, depois o gasto de cada
 ### Desempenho: mitos e verdades
 
 - Em bancos modernos, um \`IN (subconsulta)\`, um \`EXISTS\` e um JOIN equivalente costumam virar **o mesmo plano**. Escolha pela clareza.
-- CTEs: no PostgreSQL até a versão 11, toda CTE era materializada (calculada à parte), o que às vezes impedia otimizações. Do 12 em diante, uma CTE não recursiva, sem efeitos colaterais e usada uma única vez é incorporada à consulta, e você pode escolher o comportamento com \`MATERIALIZED\` / \`NOT MATERIALIZED\`. O SQLite também aceita essas duas palavras.
+- CTEs: em geral o otimizador incorpora uma CTE simples à consulta, como se fosse uma subconsulta. Mas há bancos (e versões antigas, como o PostgreSQL anterior à 12) que calculam toda CTE à parte, o que pode impedir o uso de índices. Se uma consulta com CTE estiver lenta, olhe o plano; PostgreSQL e SQLite deixam escolher com \`MATERIALIZED\` / \`NOT MATERIALIZED\`.
 - Subconsulta correlacionada sem índice na coluna de correlação é a candidata número um a lentidão.
 
 ### Guia rápido de escolha
@@ -1164,22 +1187,29 @@ JOIN traz colunas; EXISTS responde perguntas de sim ou não sem duplicar; CTE or
         "exp": "Por usar valores da linha externa, ela é avaliada (logicamente) para cada linha de fora."
       },
       {
-        "t": "fill",
-        "q": "Complete para começar uma CTE chamada `resumo`.",
-        "code": "___ resumo AS (SELECT cor, COUNT(*) AS n FROM gatos GROUP BY cor) SELECT * FROM resumo;",
-        "a": [
-          "WITH",
-          "WITH RECURSIVE"
+        "t": "predict",
+        "db": "loja",
+        "q": "37 clientes já fizeram pedido, e há 120 pedidos. Quantas linhas esta consulta devolve?",
+        "code": "SELECT c.id\nFROM clientes c\nWHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);",
+        "opts": [
+          "37",
+          "120",
+          "40",
+          "3"
         ],
-        "exp": "CTEs começam com WITH nome AS (consulta)."
+        "a": 0,
+        "exp": "`EXISTS` responde sim ou não para cada cliente, então cada um aparece no máximo uma vez: 37. Um `JOIN pedidos` devolveria 120 linhas, uma por pedido. É o *semi-join*: filtrar pela existência sem multiplicar linhas."
       },
       {
         "t": "query",
         "db": "gatos",
-        "q": "Liste `nome` e `peso_kg` dos gatos mais pesados que a média de todos os gatos.",
-        "sol": "SELECT nome, peso_kg FROM gatos WHERE peso_kg > (SELECT AVG(peso_kg) FROM gatos)",
-        "hint": "Subconsulta escalar com AVG.",
-        "exp": "A subconsulta calcula uma única média, usada na comparação de cada linha."
+        "q": "Liste `nome`, `cor` e `peso_kg` dos gatos que pesam mais que a **média da própria cor**.",
+        "sol": "SELECT g.nome, g.cor, g.peso_kg FROM gatos g WHERE g.peso_kg > (SELECT AVG(x.peso_kg) FROM gatos x WHERE x.cor = g.cor)",
+        "alt": [
+          "WITH m AS (SELECT nome, cor, peso_kg, AVG(peso_kg) OVER (PARTITION BY cor) AS media FROM gatos) SELECT nome, cor, peso_kg FROM m WHERE peso_kg > media"
+        ],
+        "hint": "Dê apelidos diferentes à tabela de fora e à de dentro e ligue as duas pela cor.",
+        "exp": "A subconsulta correlacionada usa `g.cor` da linha de fora, então calcula a média da cor de cada gato. Sem apelidos diferentes, `cor = cor` dentro da subconsulta seria sempre verdadeiro e você compararia com a média geral. A janela `AVG(peso_kg) OVER (PARTITION BY cor)` numa CTE é a alternativa."
       }
     ]
   },
@@ -1353,10 +1383,13 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
       {
         "t": "query",
         "db": "loja",
-        "q": "Mostre `status` e a quantidade de pedidos de cada status, só para status com mais de 10 pedidos.",
-        "sol": "SELECT status, COUNT(*) FROM pedidos GROUP BY status HAVING COUNT(*) > 10",
-        "hint": "HAVING filtra grupos.",
-        "exp": "O GROUP BY cria um grupo por status e o HAVING descarta os grupos pequenos."
+        "q": "O atendimento quer revisar os clientes que já cancelaram algum pedido. Para cada cliente com **pelo menos um** pedido cancelado, mostre `cliente_id`, `pedidos` (total de pedidos dele, de qualquer status) e `cancelados`.",
+        "sol": "SELECT cliente_id, COUNT(*), SUM(CASE WHEN status = 'cancelado' THEN 1 ELSE 0 END) FROM pedidos GROUP BY cliente_id HAVING SUM(CASE WHEN status = 'cancelado' THEN 1 ELSE 0 END) >= 1",
+        "alt": [
+          "SELECT cliente_id, COUNT(*), SUM(status = 'cancelado') FROM pedidos GROUP BY cliente_id HAVING SUM(status = 'cancelado') > 0"
+        ],
+        "hint": "Se você filtrar status no WHERE, a coluna pedidos fica errada. Conte os cancelados com SUM(CASE ...).",
+        "exp": "O total precisa de todos os pedidos, então o filtro de cancelados não pode ir no `WHERE` (ele zeraria a contagem dos outros status). A agregação condicional conta os cancelados dentro do grupo, e o `HAVING` usa essa mesma conta para escolher os clientes."
       }
     ]
   },
@@ -1510,7 +1543,7 @@ ORDER BY departamento_id, salario;
 
 ### Compatibilidade
 
-Funções de janela existem no SQLite desde a 3.25, no MySQL desde a 8.0, no PostgreSQL desde a 8.4, no SQL Server (com quadros completos) desde 2012 e no Oracle há muito tempo. \`GROUPS\` como tipo de quadro e \`EXCLUDE\` existem no SQLite e no PostgreSQL, mas não em todos.`,
+Todos os bancos atuais têm funções de janela. A exceção que ainda aparece no trabalho são instalações antigas (MySQL 5.x, por exemplo): lá, top-N por grupo e totais acumulados precisam de subconsultas correlacionadas ou self joins. Recursos menos comuns, como o quadro \`GROUPS\` e a cláusula \`EXCLUDE\`, existem no SQLite e no PostgreSQL, mas não em todos; confira a documentação do seu banco antes de usá-los.`,
     quiz: [
       {
         "t": "mc",
@@ -1537,21 +1570,29 @@ Funções de janela existem no SQLite desde a 3.25, no MySQL desde a 8.0, no Pos
         "exp": "Na ordem lógica, janelas vêm depois de WHERE, GROUP BY e HAVING. Calcule numa CTE e filtre fora."
       },
       {
-        "t": "fill",
-        "q": "Complete para trazer o salário da linha anterior na ordem de admissão.",
-        "code": "SELECT nome, salario, ___(salario) OVER (ORDER BY data_admissao) FROM funcionarios;",
-        "a": [
-          "LAG"
+        "t": "predict",
+        "db": "gatos",
+        "q": "Repare no empate em 20. Qual é o resultado da janela?",
+        "code": "SELECT x, SUM(x) OVER (ORDER BY x) AS acumulado\nFROM (SELECT 10 AS x UNION ALL SELECT 20 UNION ALL SELECT 20 UNION ALL SELECT 30);",
+        "opts": [
+          "10, 50, 50, 80",
+          "10, 30, 50, 80",
+          "10, 20, 20, 30",
+          "80, 80, 80, 80"
         ],
-        "exp": "LAG olha para trás; LEAD olha para a frente."
+        "a": 0,
+        "exp": "Com `ORDER BY` e sem quadro explícito, o padrão é `RANGE ... CURRENT ROW`, que inclui todas as linhas empatadas com a atual: os dois 20 recebem 50. Para acumular linha a linha, use `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` e um desempate único."
       },
       {
         "t": "query",
         "db": "rh",
-        "q": "Para cada funcionário, mostre `nome`, `salario` e a média salarial do seu departamento (3 colunas), sem agrupar as linhas.",
-        "sol": "SELECT nome, salario, AVG(salario) OVER (PARTITION BY departamento_id) FROM funcionarios",
-        "hint": "AVG(...) OVER (PARTITION BY ...).",
-        "exp": "A janela particionada calcula a média do grupo e a repete em cada linha, mantendo os 25 funcionários."
+        "q": "Para cada funcionário, mostre `nome`, `salario` e `abaixo_do_topo`: quanto ele ganha a menos que o **maior salário do próprio departamento** (0 para quem é o maior).",
+        "sol": "SELECT nome, salario, MAX(salario) OVER (PARTITION BY departamento_id) - salario FROM funcionarios",
+        "alt": [
+          "SELECT f.nome, f.salario, (SELECT MAX(x.salario) FROM funcionarios x WHERE x.departamento_id IS f.departamento_id) - f.salario FROM funcionarios f"
+        ],
+        "hint": "Uma agregação com OVER (PARTITION BY ...) mantém as linhas.",
+        "exp": "`MAX(...) OVER (PARTITION BY departamento_id)` repete o maior salário do departamento em cada linha, sem agrupar, e daí basta subtrair. Com `GROUP BY` você perderia os nomes; com uma subconsulta correlacionada também daria, mas a janela lê a tabela uma vez só."
       }
     ]
   },
@@ -1729,14 +1770,18 @@ ORDER BY folha DESC;
         "exp": "A recursão termina quando a parte recursiva não devolve linhas. Por isso é preciso um freio (condição ou dados que se esgotam)."
       },
       {
-        "t": "fill",
-        "q": "Complete o operador que une a âncora à parte recursiva.",
-        "code": "WITH RECURSIVE n(x) AS (SELECT 1 ___ SELECT x + 1 FROM n WHERE x < 5) SELECT x FROM n;",
-        "a": [
-          "UNION ALL",
-          "UNION"
+        "t": "predict",
+        "db": "gatos",
+        "q": "Quantas linhas este calendário gera? (2026 não é bissexto.)",
+        "code": "WITH RECURSIVE d(dia) AS (\n  SELECT '2026-02-25'\n  UNION ALL\n  SELECT date(dia, '+1 day') FROM d WHERE dia < '2026-03-02'\n)\nSELECT COUNT(*) FROM d;",
+        "opts": [
+          "6",
+          "5",
+          "7",
+          "8"
         ],
-        "exp": "UNION ALL é o usual; UNION também funciona e descarta linhas repetidas."
+        "a": 0,
+        "exp": "25, 26, 27 e 28 de fevereiro, 1º e 2 de março: 6 dias. A âncora entra no resultado, e o freio `dia < '2026-03-02'` é testado na linha anterior, por isso o próprio dia 2 ainda é gerado (a partir do dia 1). Gerar o calendário com `date(..., '+1 day')` cuida da virada do mês."
       },
       {
         "t": "predict",
@@ -1936,13 +1981,11 @@ Note a ordem invertida dos argumentos de \`DATEDIFF\` entre MySQL e SQL Server: 
       {
         "t": "query",
         "db": "loja",
-        "q": "Mostre o ano (`ano`, como texto AAAA) e a quantidade de pedidos de cada ano.",
-        "sol": "SELECT strftime('%Y', data_pedido) AS ano, COUNT(*) FROM pedidos GROUP BY ano",
-        "alt": [
-          "SELECT substr(data_pedido, 1, 4), COUNT(*) FROM pedidos GROUP BY 1"
-        ],
-        "hint": "strftime('%Y', ...)",
-        "exp": "O ano extraído vira a chave do agrupamento. Como a data é texto ISO, `substr(data_pedido, 1, 4)` também funciona."
+        "ordered": true,
+        "q": "A logística quer saber em que dia da semana entram mais pedidos. Mostre `dia_semana` (o texto de `strftime('%w')`: '0' = domingo ... '6' = sábado) e `pedidos` (quantidade), do dia com mais pedidos para o com menos.",
+        "sol": "SELECT strftime('%w', data_pedido) AS dia_semana, COUNT(*) AS pedidos FROM pedidos GROUP BY dia_semana ORDER BY pedidos DESC",
+        "hint": "Agrupe pela expressão strftime('%w', data_pedido) e ordene pela contagem, decrescente.",
+        "exp": "`%w` transforma cada data num balde de 0 a 6, e o `GROUP BY` conta cada dia. Cuidado ao levar para outro banco: a numeração muda. No PostgreSQL, `EXTRACT(DOW FROM d)` também começa no domingo com 0, mas `ISODOW` vai de 1 (segunda) a 7 (domingo); no MySQL, `DAYOFWEEK` vai de 1 (domingo) a 7; no SQL Server, `DATEPART(weekday, d)` depende da configuração `DATEFIRST`. Para um relatório legível, traduza o número com `CASE`."
       }
     ]
   },
@@ -2119,14 +2162,13 @@ No MySQL, \`||\` é OU lógico por padrão (a menos que o modo \`PIPES_AS_CONCAT
       {
         "t": "query",
         "db": "loja",
-        "q": "Liste o `nome` dos produtos cujo nome contém a palavra `Gata` (com G maiúsculo).",
-        "sol": "SELECT nome FROM produtos WHERE nome LIKE '%Gata%'",
+        "q": "Os livros da loja seguem o formato 'Tipo: Título'. O time de catálogo quer saber quantos produtos há de cada tipo. Mostre `tipo` (o texto antes dos dois-pontos) e `produtos` (quantidade), considerando só os produtos que têm ':' no nome.",
+        "sol": "SELECT substr(nome, 1, instr(nome, ':') - 1) AS tipo, COUNT(*) AS produtos FROM produtos WHERE instr(nome, ':') > 0 GROUP BY tipo",
         "alt": [
-          "SELECT nome FROM produtos WHERE nome GLOB '*Gata*'",
-          "SELECT nome FROM produtos WHERE instr(nome, 'Gata') > 0"
+          "SELECT substr(nome, 1, instr(nome, ':') - 1), COUNT(*) FROM produtos WHERE nome LIKE '%:%' GROUP BY 1"
         ],
-        "hint": "Use % dos dois lados.",
-        "exp": "%Gata% casa com qualquer texto que contenha \"Gata\" em qualquer posição."
+        "hint": "instr(nome, ':') dá a posição dos dois-pontos; o tipo é o que vem antes dela. Depois agrupe por essa expressão.",
+        "exp": "`substr(nome, 1, instr(nome, ':') - 1)` corta o texto até antes dos dois-pontos, e agrupar pela expressão conta cada tipo. O filtro importa: num nome sem ':' o `instr` dá 0, `substr(nome, 1, -1)` devolve texto vazio, e todos esses produtos virariam um tipo '' no relatório. No PostgreSQL o mesmo corte é `split_part(nome, ':', 1)`; no MySQL, `SUBSTRING_INDEX(nome, ':', 1)`."
       }
     ]
   },
@@ -2305,14 +2347,18 @@ CASE devolve um valor; o primeiro WHEN verdadeiro vence; sem ELSE, vem NULL. Use
         "exp": "No CASE simples, a comparação é NULL = NULL, que é desconhecida. Cai no ELSE."
       },
       {
-        "t": "fill",
-        "q": "Complete para contar só os gatos castrados.",
-        "code": "SELECT COUNT(CASE WHEN castrado = 1 THEN 1 ___) FROM gatos;",
-        "a": [
-          "END",
-          "ELSE NULL END"
+        "t": "predict",
+        "db": "gatos",
+        "q": "Alguém tentou contar os gatos castrados assim (19 dos 25 gatos são castrados). Qual é o resultado?",
+        "code": "SELECT COUNT(CASE WHEN castrado = 1 THEN 1 ELSE 0 END) AS castrados\nFROM gatos;",
+        "opts": [
+          "25",
+          "19",
+          "6",
+          "0"
         ],
-        "exp": "Sem ELSE, as linhas não castradas viram NULL e o COUNT as ignora."
+        "a": 0,
+        "exp": "`COUNT` conta todo valor que não é NULL, e 0 não é NULL: os 6 não castrados também entram, e o resultado é 25. Para contar com `COUNT`, tire o `ELSE` (as outras linhas viram NULL e são ignoradas); se quiser manter o `ELSE 0`, use `SUM`. É um dos bugs mais comuns em relatórios com agregação condicional."
       },
       {
         "t": "query",
@@ -2658,15 +2704,15 @@ A lógica é idêntica; mudam as funções de data. PostgreSQL: \`date_trunc('mo
     quiz: [
       {
         "t": "mc",
-        "q": "O que define a coorte de um cliente nesta análise?",
+        "q": "Na matriz trimestral do tutorial, uma cliente fez a primeira compra em 2025-03-20 e voltou a comprar em 2025-04-05. Onde a segunda compra é contada?",
         "opts": [
-          "A data da primeira compra não cancelada",
-          "A data da última compra",
-          "A cidade do cliente",
-          "O status do pedido"
+          "Coorte 2025-T1, período 0",
+          "Coorte 2025-T1, período 1",
+          "Coorte 2025-T2, período 0",
+          "Coorte 2025-T2, período 1"
         ],
         "a": 0,
-        "exp": "A coorte é o ponto de partida comum. Aqui, a primeira compra válida."
+        "exp": "A coorte vem do trimestre da **primeira** compra (março, T1) e nunca muda para aquela cliente. Já o período conta meses desde a primeira compra, divididos por 3 com divisão inteira: de março para abril é 1 mês, e 1 / 3 = 0. Período 0 são os três primeiros meses de vida da cliente, não o trimestre do calendário; quem pensa no calendário marca período 1."
       },
       {
         "t": "predict",
@@ -3231,13 +3277,18 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
         "exp": "Cada SELECT transforma uma coluna em linhas com um rótulo; o UNION ALL empilha tudo."
       },
       {
-        "t": "fill",
-        "q": "Complete a coluna que conta pedidos entregues no pivô.",
-        "code": "SUM(CASE WHEN status = 'entregue' THEN 1 ELSE 0 ___) AS entregue",
-        "a": [
-          "END"
+        "t": "predict",
+        "db": "gatos",
+        "q": "Esta é uma célula do pivô em que nenhuma linha casa com a condição. Qual é o resultado?",
+        "code": "SELECT cor,\n       SUM(CASE WHEN castrado = 0 THEN 1 END) AS nao_castrados\nFROM gatos\nWHERE cor = 'laranja'\nGROUP BY cor;",
+        "opts": [
+          "laranja | NULL",
+          "laranja | 0",
+          "Nenhuma linha",
+          "Dá erro"
         ],
-        "exp": "Todo CASE termina com END."
+        "a": 0,
+        "exp": "Os 4 gatos laranja são castrados, então o `CASE` sem `ELSE` vira NULL nas 4 linhas, e `SUM` de só NULLs é NULL, não 0. No pivô isso aparece como célula vazia e estraga contas como `total - nao_castrados`. Para contagens, use `ELSE 0` (ou `COALESCE(SUM(...), 0)`); para médias, deixe sem `ELSE`, senão os zeros entram na média."
       },
       {
         "t": "query",
@@ -4118,14 +4169,16 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
         "exp": "PostgreSQL, SQL Server e Oracle usam READ COMMITTED por padrão; o MySQL InnoDB usa REPEATABLE READ."
       },
       {
-        "t": "fill",
-        "q": "Complete para desfazer tudo o que foi feito na transação.",
-        "code": "BEGIN; UPDATE contas SET saldo = 0 WHERE id = 1; ___;",
-        "a": [
-          "ROLLBACK",
-          "ROLLBACK TRANSACTION"
+        "t": "mc",
+        "q": "Duas sessões leem ao mesmo tempo o saldo 1000 da conta 1. A aplicação calcula o novo valor e cada uma grava o seu: `UPDATE contas SET saldo = 800 WHERE id = 1` (saque de 200) e `UPDATE contas SET saldo = 700 WHERE id = 1` (saque de 300). O que acontece e como evitar?",
+        "opts": [
+          "O saldo termina em 800 ou 700 e um saque se perde; grave com `SET saldo = saldo - 200` ou trave a linha antes de ler",
+          "O saldo termina em 500, porque o banco aplica os dois UPDATEs em sequência",
+          "O segundo UPDATE sempre falha com deadlock",
+          "Só acontece em READ UNCOMMITTED; em READ COMMITTED o saldo fica certo"
         ],
-        "exp": "ROLLBACK descarta todas as alterações desde o BEGIN."
+        "a": 0,
+        "exp": "É a atualização perdida: cada sessão grava um valor calculado sobre uma leitura antiga, e quem grava por último apaga o efeito da outra. Em READ COMMITTED, o padrão de PostgreSQL, SQL Server e Oracle, isso acontece sem erro nenhum. `SET saldo = saldo - 200` usa o valor atual no momento da gravação; `SELECT ... FOR UPDATE` ou o controle otimista com uma coluna `versao` também resolvem."
       }
     ]
   },
@@ -4274,15 +4327,15 @@ O modo **Simulador de Bancos** do app treina justamente esses detalhes, com o pr
       },
       {
         "t": "mc",
-        "q": "Qual função junta textos de um grupo no Oracle?",
+        "q": "Um relatório com `WHERE cidade = 'são paulo'` sempre funcionou no MySQL. Depois da migração para o PostgreSQL, passou a devolver zero linhas (as cidades estão gravadas como 'São Paulo'). Por quê?",
         "opts": [
-          "LISTAGG",
-          "STRING_AGG",
-          "GROUP_CONCAT",
-          "ARRAY_JOIN"
+          "A collation padrão do MySQL ignora maiúsculas e acentos; o PostgreSQL diferencia maiúsculas",
+          "O PostgreSQL não aceita acentos em textos",
+          "O MySQL converte o texto em número antes de comparar",
+          "O PostgreSQL exige aspas duplas em textos"
         ],
         "a": 0,
-        "exp": "Oracle usa LISTAGG(x, sep) WITHIN GROUP (ORDER BY ...). STRING_AGG é de PostgreSQL e SQL Server; GROUP_CONCAT, de MySQL e SQLite."
+        "exp": "No MySQL, a collation padrão (`utf8mb4_0900_ai_ci`) trata 'são paulo' e 'São Paulo' como iguais; o PostgreSQL compara maiúsculas e minúsculas como letras diferentes. Corrija o filtro ou normalize os dois lados (`lower(cidade) = 'são paulo'`, ou `ILIKE` no PostgreSQL). Aspas duplas, aliás, servem para nomes de colunas no padrão, não para textos. Diferenças assim não dão erro: só mudam o resultado, por isso compare contagens numa migração."
       },
       {
         "t": "query",
@@ -4758,15 +4811,15 @@ Quando terminar, ofereça melhorias: "em produção eu criaria um índice em \`p
     quiz: [
       {
         "t": "mc",
-        "q": "Qual é o primeiro passo recomendado numa questão de entrevista?",
+        "q": "Na entrevista, você responde 'total gasto por cliente' com `FROM clientes c JOIN pedidos p ... GROUP BY c.id`. O entrevistador pergunta: 'e quem nunca comprou?'. O que acontece com esses clientes, e qual é o ajuste?",
         "opts": [
-          "Reformular a pergunta e confirmar o resultado esperado",
-          "Começar a digitar o SELECT",
-          "Criar índices",
-          "Perguntar a resposta"
+          "Somem do resultado; parta de clientes com LEFT JOIN e use COALESCE(SUM(...), 0)",
+          "Aparecem com total 0, porque SUM de nada é 0",
+          "Aparecem com total NULL; basta trocar SUM por COUNT",
+          "A consulta dá erro, porque o GROUP BY não encontra pedidos"
         ],
         "a": 0,
-        "exp": "Confirmar o grão e as regras evita resolver o problema errado."
+        "exp": "O `INNER JOIN` descarta quem não tem par antes de agrupar, então esses clientes nem chegam ao `GROUP BY`. Com `LEFT JOIN` eles ficam, mas o `SUM` de um grupo só com NULL dá NULL; o `COALESCE` transforma em 0. Perguntar 'quem não tem par entra no resultado?' é o passo 3 do método: casos de borda antes de escrever."
       },
       {
         "t": "mc",
@@ -4795,14 +4848,13 @@ Quando terminar, ofereça melhorias: "em produção eu criaria um índice em \`p
       {
         "t": "query",
         "db": "rh",
-        "q": "Mostre o segundo maior salário distinto da empresa (uma coluna, uma linha).",
-        "sol": "SELECT MAX(salario) FROM funcionarios WHERE salario < (SELECT MAX(salario) FROM funcionarios)",
+        "q": "A continuação típica da Pergunta 1: mostre o **segundo maior salário distinto de cada departamento**. Colunas: `departamento_id` e `segundo_maior`. Departamentos que não têm um segundo valor distinto ficam de fora.",
+        "sol": "SELECT departamento_id, salario FROM (SELECT DISTINCT departamento_id, salario, DENSE_RANK() OVER (PARTITION BY departamento_id ORDER BY salario DESC) AS r FROM funcionarios) WHERE r = 2",
         "alt": [
-          "SELECT DISTINCT salario FROM funcionarios ORDER BY salario DESC LIMIT 1 OFFSET 1",
-          "SELECT salario FROM (SELECT salario, DENSE_RANK() OVER (ORDER BY salario DESC) AS r FROM funcionarios) WHERE r = 2 GROUP BY salario"
+          "SELECT f.departamento_id, MAX(f.salario) FROM funcionarios f WHERE f.salario < (SELECT MAX(x.salario) FROM funcionarios x WHERE x.departamento_id = f.departamento_id) GROUP BY f.departamento_id"
         ],
-        "hint": "O maior entre os menores que o máximo.",
-        "exp": "A subconsulta acha o máximo; a consulta externa pega o maior valor abaixo dele."
+        "hint": "DENSE_RANK particionado por departamento, do maior para o menor salário; filtre a posição 2 numa consulta externa.",
+        "exp": "`DENSE_RANK` dá a posição 1 a todos os empatados no topo e 2 ao valor seguinte, então funciona com empates; o `PARTITION BY` reinicia a contagem em cada departamento. A Diretoria, com uma pessoa só, não tem posição 2 e sai do resultado, como pede o enunciado. A versão correlacionada ('o maior entre os menores que o máximo do próprio departamento') dá o mesmo resultado."
       }
     ]
   },

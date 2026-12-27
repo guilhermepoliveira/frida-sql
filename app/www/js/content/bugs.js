@@ -48,19 +48,20 @@ ORDER BY nome;`,
     exp: "Com `=`, o SQLite compara texto diferenciando maiúsculas e minúsculas: 'Preta' não é 'preta'. Em MySQL e SQL Server a comparação costuma ignorar a caixa por causa da collation padrão, então o mesmo código pode funcionar lá e falhar aqui. Para não depender disso, use `lower(cor) = 'preta'`."
   },
   {
-    id: 'bug-04', title: 'Cláusulas fora de ordem', level: 1, db: 'gatos',
-    q: "Deveria listar `nome` e `nascimento` dos gatos não castrados, do mais novo para o mais velho. Dá erro de sintaxe.",
-    broken: `SELECT nome, nascimento
-FROM gatos
-ORDER BY nascimento DESC
-WHERE castrado = 0;`,
-    sol: `SELECT nome, nascimento
-FROM gatos
-WHERE castrado = 0
-ORDER BY nascimento DESC;`,
+    id: 'bug-04', title: 'O "diferente" que esqueceu o NULL', level: 1, db: 'rh',
+    q: "O RH quer revisar os departamentos que **não** ficam em São Paulo, inclusive o que ainda não tem `local` cadastrado. Colunas `nome` e `local`, em ordem de `nome`. O departamento sem local não aparece.",
+    broken: `SELECT nome, local
+FROM departamentos
+WHERE local <> 'São Paulo'
+ORDER BY nome;`,
+    sol: `SELECT nome, local
+FROM departamentos
+WHERE local <> 'São Paulo' OR local IS NULL
+ORDER BY nome;`,
+    alt: [`SELECT nome, local FROM departamentos WHERE COALESCE(local, '') <> 'São Paulo' ORDER BY nome;`, `SELECT nome, local FROM departamentos WHERE local IS NOT 'São Paulo' ORDER BY nome;`],
     ordered: true,
-    hint: "A ordem escrita das cláusulas é fixa: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
-    exp: "O SQL exige uma ordem fixa para as cláusulas: `WHERE` vem antes de `ORDER BY`. Do mais novo para o mais velho é a data de nascimento mais recente primeiro, ou seja, `DESC`."
+    hint: "Quanto vale `NULL <> 'São Paulo'`: verdadeiro, falso ou desconhecido? E o que o WHERE faz com o desconhecido?",
+    exp: "`NULL <> 'São Paulo'` não é verdadeiro, é desconhecido, e o `WHERE` só deixa passar o que é verdadeiro. Todo filtro de negação (`<>`, `NOT IN`, `NOT LIKE`) deixa de fora, sem aviso, as linhas com NULL. Quando elas devem entrar, diga isso explicitamente com `OR local IS NULL` ou `COALESCE`. O padrão também tem `local IS DISTINCT FROM 'São Paulo'` (PostgreSQL, SQLite e SQL Server 2022); no SQLite, `local IS NOT 'São Paulo'` faz o mesmo."
   },
   {
     id: 'bug-05', title: 'AND e OR brigando', level: 1, db: 'gatos',
@@ -76,7 +77,7 @@ ORDER BY nome;`,
     alt: [`SELECT nome, cor, peso_kg FROM gatos WHERE cor IN ('preta', 'cinza') AND peso_kg > 4 ORDER BY nome;`],
     ordered: true,
     hint: "Quem o SQL avalia primeiro: AND ou OR?",
-    exp: "`AND` tem precedência sobre `OR`, então o filtro original vira 'preta (de qualquer peso) OU (cinza e mais de 4 kg)'. Parênteses, ou `cor IN ('preta', 'cinza')`, deixam a intenção explícita."
+    exp: "`AND` tem precedência sobre `OR`, então o filtro original vira 'preta (de qualquer peso) OU (cinza e mais de 4 kg)'. Parênteses, ou `cor IN ('preta', 'cinza')`, deixam a intenção explícita. Em revisão de código, desconfie de todo `WHERE` que mistura `AND` e `OR` sem parênteses: mesmo quando está certo, o próximo leitor não tem como saber."
   },
   {
     id: 'bug-06', title: 'LIKE sem curinga', level: 1, db: 'loja',
@@ -106,7 +107,7 @@ ORDER BY preco DESC
 LIMIT 3;`,
     ordered: true,
     hint: "Qual é a direção padrão do ORDER BY?",
-    exp: "O padrão do `ORDER BY` é `ASC` (crescente), então o `LIMIT 3` pegou os três mais baratos. Para os mais caros, ordene com `DESC` antes de limitar."
+    exp: "O padrão do `ORDER BY` é `ASC` (crescente), então o `LIMIT 3` pegou os três mais baratos. Para os mais caros, ordene com `DESC` antes de limitar. Um teste rápido pega esse bug: o primeiro preço do resultado deveria ser igual a `SELECT MAX(preco) FROM produtos`. E, se houver empate no último lugar do pódio, o `LIMIT` corta um dos empatados arbitrariamente; acrescente um desempate (`, nome`) quando o resultado precisar ser estável."
   },
 
   // ───────────── NÍVEL 2 ─────────────
@@ -199,7 +200,7 @@ GROUP BY d.id, d.nome
 ORDER BY d.nome;`,
     ordered: true,
     hint: "Qual tipo de JOIN mantém o lado esquerdo mesmo sem par?",
-    exp: "O `INNER JOIN` descarta departamentos sem funcionários antes de agrupar. Com `LEFT JOIN`, o departamento fica com colunas de funcionário NULL, e `COUNT(f.id)` dá 0."
+    exp: "O `INNER JOIN` descarta departamentos sem funcionários antes de agrupar. Com `LEFT JOIN`, o departamento fica com colunas de funcionário NULL, e `COUNT(f.id)` dá 0. Sinal de alerta: o relatório tem menos linhas que a tabela `departamentos`. Sempre que a pergunta disser 'todos', parta da tabela que define o 'todos' e junte o resto com `LEFT JOIN`."
   },
   {
     id: 'bug-14', title: 'O fantasma conta como um', level: 2, db: 'rh',
@@ -334,23 +335,27 @@ SELECT categoria_id, nome, preco FROM r WHERE rn = 1 ORDER BY categoria_id;`,
     exp: "Funções de janela são calculadas depois do `WHERE`, `GROUP BY` e `HAVING`, então não podem ser usadas para filtrar na mesma consulta. Calcule numa CTE ou subconsulta e filtre por fora. (Snowflake, BigQuery e DuckDB têm a cláusula `QUALIFY` para isso; o SQLite não tem.)"
   },
   {
-    id: 'bug-21', title: 'Ranking sem partição', level: 3, db: 'rh',
-    q: "Deveria mostrar o funcionário mais bem pago **de cada departamento**: `departamento_id`, `nome`, `salario`, ordenado por `departamento_id`. Só veio a CEO.",
-    broken: `WITH r AS (
-  SELECT departamento_id, nome, salario,
-         RANK() OVER (ORDER BY salario DESC) AS pos
-  FROM funcionarios
+    id: 'bug-21', title: 'Média de médias', level: 3, db: 'streaming',
+    q: "O time de conteúdo quer a nota média de cada `genero`, em que **cada avaliação pesa igual** (soma de todas as notas do gênero dividida pela quantidade de avaliações). Colunas `genero` e `media` (2 casas), ordenadas por `genero`. Em alguns gêneros o número não bate com a conta feita na planilha.",
+    broken: `WITH por_titulo AS (
+  SELECT t.genero, t.id, AVG(a.nota) AS media
+  FROM avaliacoes a
+  JOIN titulos t ON t.id = a.titulo_id
+  GROUP BY t.genero, t.id
 )
-SELECT departamento_id, nome, salario FROM r WHERE pos = 1 ORDER BY departamento_id;`,
-    sol: `WITH r AS (
-  SELECT departamento_id, nome, salario,
-         RANK() OVER (PARTITION BY departamento_id ORDER BY salario DESC) AS pos
-  FROM funcionarios
-)
-SELECT departamento_id, nome, salario FROM r WHERE pos = 1 ORDER BY departamento_id;`,
+SELECT genero, ROUND(AVG(media), 2) AS media
+FROM por_titulo
+GROUP BY genero
+ORDER BY genero;`,
+    sol: `SELECT t.genero, ROUND(AVG(a.nota), 2) AS media
+FROM avaliacoes a
+JOIN titulos t ON t.id = a.titulo_id
+GROUP BY t.genero
+ORDER BY t.genero;`,
+    alt: [`WITH por_titulo AS (SELECT t.genero, SUM(a.nota) AS soma, COUNT(*) AS qtd FROM avaliacoes a JOIN titulos t ON t.id = a.titulo_id GROUP BY t.genero, t.id) SELECT genero, ROUND(1.0 * SUM(soma) / SUM(qtd), 2) FROM por_titulo GROUP BY genero ORDER BY genero;`],
     ordered: true,
-    hint: "A janela está olhando para a empresa inteira ou para cada departamento?",
-    exp: "Sem `PARTITION BY`, o `RANK` é calculado sobre todas as linhas: só existe um primeiro lugar na empresa. `PARTITION BY departamento_id` reinicia a contagem em cada departamento."
+    hint: "Num gênero com um título de 4 avaliações e outro de 8, quanto pesa cada avaliação na média das médias?",
+    exp: "A média das médias dá o mesmo peso a cada **título**, não a cada avaliação: as 4 notas de um documentário valem tanto quanto as 8 do outro. Por isso só bate quando os títulos têm a mesma quantidade de avaliações (ficção científica, com 7 e 7, coincide). Calcule a média direto sobre as linhas de origem ou, se precisar da etapa intermediária, leve `SUM` e `COUNT` e divida só no fim. O mesmo erro aparece ao tirar a média de percentuais ou de tickets médios por loja."
   },
   {
     id: 'bug-22', title: 'Média de contagem', level: 3, db: 'loja',
@@ -447,7 +452,7 @@ FROM consultas
 ORDER BY gato_id, data;`,
     ordered: true,
     hint: "Ordenar por gato não é o mesmo que separar por gato.",
-    exp: "Sem `PARTITION BY gato_id`, a primeira consulta de um gato é comparada com a última do gato anterior na ordenação, gerando diferenças sem sentido (até negativas). A partição faz o `LAG` olhar só para o mesmo gato."
+    exp: "Sem `PARTITION BY gato_id`, a primeira consulta de um gato é comparada com a última do gato anterior na ordenação, gerando diferenças sem sentido (até negativas). A partição faz o `LAG` olhar só para o mesmo gato. Regra prática para `LAG`, `LEAD` e `ROW_NUMBER`: o que separa as entidades vai no `PARTITION BY`; o que define a sequência dentro de cada uma vai no `ORDER BY`."
   },
   {
     id: 'bug-28', title: 'Acumulado que empaca nos empates', level: 4, db: 'loja',
@@ -522,6 +527,32 @@ ORDER BY pct_cancelado DESC, c.estado;`,
     ordered: true,
     hint: "A taxa é 'cancelados do estado / pedidos do estado'. O `WHERE` deixou sobrar algum pedido não cancelado para o denominador?",
     exp: "O `WHERE status = 'cancelado'` remove os outros pedidos antes de contar, e os estados sem nenhum cancelamento somem do resultado; além disso, a janela divide pelo total de cancelamentos de todos os estados, não pelos pedidos do próprio estado. Taxas por grupo pedem agregação condicional: cancelados (`SUM(CASE ...)`) sobre todos (`COUNT(*)`) no mesmo grupo."
+  },
+  {
+    id: 'bug-35', title: 'O salário atual que se multiplicou', level: 4, db: 'rh',
+    q: "Deveria mostrar o salário mais recente de cada funcionário segundo `historico_salarios`: `funcionario_id`, `data` e `salario`, **uma linha por pessoa**, ordenado por `funcionario_id`. Vieram 625 linhas em vez de 25.",
+    broken: `WITH ultima AS (
+  SELECT funcionario_id, MAX(data) AS data
+  FROM historico_salarios
+  GROUP BY funcionario_id
+)
+SELECT u.funcionario_id, h.data, h.salario
+FROM ultima u
+JOIN historico_salarios h ON h.data = u.data
+ORDER BY u.funcionario_id;`,
+    sol: `WITH ultima AS (
+  SELECT funcionario_id, MAX(data) AS data
+  FROM historico_salarios
+  GROUP BY funcionario_id
+)
+SELECT u.funcionario_id, h.data, h.salario
+FROM ultima u
+JOIN historico_salarios h ON h.funcionario_id = u.funcionario_id AND h.data = u.data
+ORDER BY u.funcionario_id;`,
+    alt: [`SELECT funcionario_id, data, salario FROM (SELECT funcionario_id, data, salario, ROW_NUMBER() OVER (PARTITION BY funcionario_id ORDER BY data DESC) AS rn FROM historico_salarios) WHERE rn = 1 ORDER BY funcionario_id;`],
+    ordered: true,
+    hint: "Na volta para `historico_salarios`, o JOIN compara só a data. Quantas linhas de outras pessoas têm essa mesma data?",
+    exp: "O padrão 'agrega e junta de volta' só funciona se o JOIN usar a chave **inteira** do grupo: funcionário **e** data. Juntando só pela data, cada pessoa casa com o reajuste de todo mundo que mudou de salário no mesmo dia (aqui, todos: 25 × 25 = 625). Desconfie sempre que o número de linhas crescer depois de um JOIN. Mesmo com a chave certa, dois registros da mesma pessoa no mesmo dia ainda duplicariam; `ROW_NUMBER() OVER (PARTITION BY funcionario_id ORDER BY data DESC)` garante exatamente uma linha."
   },
 
   // ───────────── NÍVEL 5 ─────────────
@@ -610,29 +641,6 @@ ORDER BY meses DESC, usuario_id, inicio;`,
     exp: "O truque 'valor − ROW_NUMBER' só funciona se meses vizinhos tiverem valores vizinhos. Em 'AAAAMM', de 202512 para 202601 o salto é 89, então a ilha se parte na virada do ano. Converter para `ano * 12 + mês` deixa todo mês a 1 de distância do seguinte."
   },
   {
-    id: 'bug-35', title: 'Retenção de 100% (boa demais)', level: 5, db: 'streaming',
-    q: "Deveria mostrar, por mês de cadastro (`strftime('%Y-%m', criado_em)`), quantos usuários se cadastraram e quantos assistiram algo **no próprio mês do cadastro**: `mes`, `cadastros`, `ativos`, ordenado por `mes`. Todo mês aparece com cadastros = ativos e alguns meses sumiram.",
-    broken: `SELECT strftime('%Y-%m', u.criado_em) AS mes,
-       COUNT(DISTINCT u.id) AS cadastros,
-       COUNT(DISTINCT v.usuario_id) AS ativos
-FROM usuarios u
-LEFT JOIN visualizacoes v ON v.usuario_id = u.id
-WHERE strftime('%Y-%m', v.assistido_em) = strftime('%Y-%m', u.criado_em)
-GROUP BY mes
-ORDER BY mes;`,
-    sol: `SELECT strftime('%Y-%m', u.criado_em) AS mes,
-       COUNT(DISTINCT u.id) AS cadastros,
-       COUNT(DISTINCT v.usuario_id) AS ativos
-FROM usuarios u
-LEFT JOIN visualizacoes v ON v.usuario_id = u.id
-  AND strftime('%Y-%m', v.assistido_em) = strftime('%Y-%m', u.criado_em)
-GROUP BY mes
-ORDER BY mes;`,
-    ordered: true,
-    hint: "Onde deve ficar uma condição sobre a tabela da direita de um LEFT JOIN?",
-    exp: "Com o filtro no `WHERE`, quem não assistiu no mês do cadastro é descartado antes de contar, então `cadastros` passa a contar só os ativos (e meses sem nenhum ativo somem). No `ON`, o filtro só decide quais visualizações casam, e todos os usuários continuam no denominador."
-  },
-  {
     id: 'bug-36', title: 'Top 2 com LIMIT', level: 5, db: 'loja',
     q: "Deveria listar os **2 produtos mais caros de cada categoria**: `categoria_id`, `nome`, `preco`, ordenado por `categoria_id` e `preco` decrescente. Veio uma categoria só.",
     broken: `SELECT categoria_id, nome, preco
@@ -653,23 +661,29 @@ ORDER BY categoria_id, preco DESC;`,
     exp: "`LIMIT` corta o resultado final, não cada categoria. Para top-N por grupo, numere dentro do grupo (`ROW_NUMBER() OVER (PARTITION BY ...)`) e filtre, ou use uma subconsulta correlacionada que conte quantos são mais caros."
   },
   {
-    id: 'bug-37', title: 'Saldo que ignora o sinal', level: 5, db: 'banco',
-    q: "Deveria mostrar o fluxo líquido de cada conta em **novembro de 2026** (créditos: 'depósito', 'pix recebido', 'transferência recebida' somam; o resto subtrai): `conta_id`, `titular`, `liquido` (2 casas), só contas com movimento no mês, ordenado por `liquido` decrescente. Os valores parecem só subir.",
-    broken: `SELECT t.conta_id, c.titular, ROUND(SUM(t.valor), 2) AS liquido
+    id: 'bug-37', title: 'O débito que sumiu do extrato', level: 5, db: 'banco',
+    q: "Deveria mostrar o fluxo líquido de cada conta em **novembro de 2026**: créditos ('depósito', 'pix recebido', 'transferência recebida') somam e **todos os outros tipos** subtraem. Colunas `conta_id`, `titular`, `liquido` (2 casas), só contas com movimento no mês, ordenado por `liquido` decrescente. Contas que fizeram saque ou transferência aparecem com dinheiro sobrando.",
+    broken: `SELECT t.conta_id, c.titular,
+       ROUND(SUM(CASE WHEN t.tipo IN ('depósito', 'pix recebido', 'transferência recebida') THEN t.valor
+                      WHEN t.tipo IN ('pix enviado', 'pagamento') THEN -t.valor
+                 END), 2) AS liquido
 FROM transacoes t
 JOIN contas c ON c.id = t.conta_id
-WHERE t.data BETWEEN '2026-11-01' AND '2026-11-30'
+WHERE t.data >= '2026-11-01' AND t.data < '2026-12-01'
 GROUP BY t.conta_id, c.titular
 ORDER BY liquido DESC;`,
     sol: `SELECT t.conta_id, c.titular,
-       ROUND(SUM(CASE WHEN t.tipo IN ('depósito', 'pix recebido', 'transferência recebida') THEN t.valor ELSE -t.valor END), 2) AS liquido
+       ROUND(SUM(CASE WHEN t.tipo IN ('depósito', 'pix recebido', 'transferência recebida') THEN t.valor
+                      ELSE -t.valor
+                 END), 2) AS liquido
 FROM transacoes t
 JOIN contas c ON c.id = t.conta_id
 WHERE t.data >= '2026-11-01' AND t.data < '2026-12-01'
 GROUP BY t.conta_id, c.titular
 ORDER BY liquido DESC;`,
     ordered: true,
-    hint: "São dois bugs: um no sinal dos valores e outro no último dia do mês (lembre-se de que `data` tem hora).",
-    exp: "Os valores ficam guardados sempre positivos; o sinal vem do `tipo`, então é preciso um `CASE` dentro do `SUM`. E `BETWEEN ... '2026-11-30'` perde as transações do dia 30 depois da meia-noite (há uma às 07:42). Use o intervalo semiaberto `< '2026-12-01'`."
+    hint: "Para uma linha de 'saque', qual WHEN é verdadeiro? O que um CASE devolve quando nenhum é, e o que o SUM faz com esse valor?",
+    exp: "Um `CASE` sem `ELSE` devolve NULL quando nenhum `WHEN` casa, e o `SUM` ignora NULL sem dar erro nem aviso: os saques e as transferências enviadas simplesmente não entraram na conta. Quando a regra é 'o resto', escreva `ELSE`. Se preferir listar cada tipo (para não tratar errado um tipo novo que alguém criar), confira o domínio antes com `SELECT DISTINCT tipo` e verifique que `COUNT(*) - COUNT(expressão)` dá 0: assim nenhum valor cai no NULL sem você perceber."
+
   }
 ];

@@ -269,7 +269,7 @@ function wireRunnable(root) {
       clear(out).appendChild(h('div', { class: 'muted', text: 'Executando…' }));
       Engine.run({ db: box.getAttribute('data-db'), code: code }).then(function (r) {
         clear(out);
-        if (r.error) { out.appendChild(h('div', { class: 'err', text: traduzErro(r.error) })); return; }
+        if (r.error) { out.appendChild(h('div', { class: 'err', text: traduzErro(r.error, code) })); return; }
         var shown = r.results.filter(function (x) { return x.columns.length; });
         if (!shown.length && r.results.length) out.appendChild(resultTable(r.results[r.results.length - 1]));
         shown.forEach(function (x) { out.appendChild(resultTable(x, { max: 50 })); });
