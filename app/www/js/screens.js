@@ -30,7 +30,7 @@ var Screens = {};
     sheet(h('div', { class: 'confirm' }, fridaImg(done ? 'derretida' : 'faminta', 'badge big'),
       h('h2', { text: s.streak.n + (s.streak.n === 1 ? ' dia' : ' dias') + ' de ofensiva' }),
       h('p', { text: done ? 'Você já estudou hoje. A Frida está orgulhosa.' : 'Faça qualquer lição, rodada ou revisão hoje para manter a sequência.' }),
-      h('p', { class: 'muted', text: 'Recorde: ' + s.streak.best + ' dias · Sachês de proteção: ' + s.streak.freezes + ' (você ganha um a cada 7 dias seguidos; ele salva a ofensiva se você faltar um dia).' })));
+      h('p', { class: 'muted', text: 'Recorde: ' + pl(s.streak.best, 'dia', 'dias') + ' · Sachês de proteção: ' + s.streak.freezes + ' (você ganha um a cada 7 dias seguidos; ele salva a ofensiva se você faltar um dia).' })));
   }
   function xpInfo() {
     var lv = Store.level(), s = S();
@@ -74,7 +74,7 @@ var Screens = {};
     var quick = h('div', { class: 'quickrow' });
     if (FR.daily && FR.daily.length) quick.appendChild(h('button', { class: 'qcard c-orange' + (dDone ? ' done' : ''), onclick: Screens.daily },
       fridaImg('faminta', 'qimg'), h('div', null, h('div', { class: 'qk', text: dDone ? 'Lição do Dia ✓' : 'Lição do Dia' }), h('div', { class: 'qt', text: FR.daily[dIdx].title }))));
-    if (due) quick.appendChild(h('button', { class: 'qcard c-lavender', onclick: Screens.review }, fridaImg('ofendida', 'qimg'), h('div', null, h('div', { class: 'qk', text: 'Revisão' }), h('div', { class: 'qt', text: due + ' item(ns) para revisar' }))));
+    if (due) quick.appendChild(h('button', { class: 'qcard c-lavender', onclick: Screens.review }, fridaImg('ofendida', 'qimg'), h('div', null, h('div', { class: 'qk', text: 'Revisão' }), h('div', { class: 'qt', text: pl(due, 'item', 'itens') + ' para revisar' }))));
     el.appendChild(quick);
 
     var cur = Content.lessons.filter(function (l) { return !s.lessons[l.id] && isUnlocked(l); })[0];
@@ -182,7 +182,7 @@ var Screens = {};
       ['Entrevistas de SQL', (FR.interviews || []).length + ' desafios como os de processos seletivos.', 'cacadora', 'pink', Screens.interviewList],
       ['Caça ao Bug', 'Conserte consultas que estão erradas.', 'desconfiada', 'mint', Screens.bugList],
       ['O Caso do Vaso Quebrado', 'Investigue a casa com SQL. A Frida jura que é inocente.', 'inocente', 'red', Screens.mystery],
-      ['Revisão', due ? due + ' item(ns) esperando por você.' : 'Seus erros voltam aqui no momento certo.', 'ofendida', 'lavender', Screens.review],
+      ['Revisão', due ? (due === 1 ? '1 item esperando' : due + ' itens esperando') + ' por você.' : 'Seus erros voltam aqui no momento certo.', 'ofendida', 'lavender', Screens.review],
       ['Teste de Nivelamento', 'Descubra seu nível e pule o que já sabe.', 'inocente', 'mustard', Screens.placement]
     ];
     var grid = h('div', { class: 'modes' });
@@ -282,7 +282,7 @@ var Screens = {};
         S().stats.reviewed += r.correct;
         var before = S().pet.n; Store.gainPet(r.correct);
         var xp = r.correct * 2 + 2; var x = Store.addXP(xp);
-        return { xp: xp, streakUp: x.streakUp, title: 'Revisão feita', text: (S().pet.n - before) > 0 ? '+' + (S().pet.n - before) + ' petisco(s) para a Frida.' : 'Memória de gato: afiada.' };
+        return { xp: xp, streakUp: x.streakUp, title: 'Revisão feita', text: (S().pet.n - before) > 0 ? '+' + pl(S().pet.n - before, 'petisco', 'petiscos') + ' para a Frida.' : 'Memória de gato: afiada.' };
       }
     });
   };
@@ -672,7 +672,7 @@ var Screens = {};
       Native.call('setReminder', true, hh, mm);
       return new Promise(function (res) {
         var sh = sheet(h('div', { class: 'confirm' }, fridaImg('ofendida', 'badge big'), h('h2', { text: 'As notificações estão bloqueadas' }),
-          h('p', { text: 'Para receber o lembrete, permita as notificações do Frida nos ajustes do Android.' }),
+          h('p', { text: 'Para receber o lembrete, permita as notificações do app Frida nos ajustes do Android.' }),
           h('button', { class: 'btn primary', text: 'Abrir ajustes de notificação', onclick: function () { sh.close(); Native.call('openNotificationSettings'); } }),
           h('button', { class: 'btn ghost', text: 'Agora não', onclick: function () { Native.call('setReminder', false, hh, mm); sh.close(); } })), { onClose: function () { res(false); } });
       });
@@ -696,7 +696,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.1.1 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 1.2 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));

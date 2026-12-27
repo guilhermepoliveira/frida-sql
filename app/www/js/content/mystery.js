@@ -3,7 +3,7 @@ FR.datasets = FR.datasets || {};
 
 FR.datasets.caso = {
   title: 'O Caso do Vaso Quebrado',
-  desc: 'A casa da Ana na madrugada de 14 para 15 de novembro de 2026: moradores, cômodos, sensores, celulares, comedouro, pistas e depoimentos.',
+  desc: 'A casa do Guilherme e da Giovana na madrugada de 14 para 15 de novembro de 2026: moradores, cômodos, sensores, celulares, comedouro, pistas e depoimentos.',
   sql: `
 CREATE TABLE moradores (
   id INTEGER PRIMARY KEY,
@@ -13,22 +13,23 @@ CREATE TABLE moradores (
   descricao TEXT
 );
 INSERT INTO moradores VALUES
- (1, 'Ana Souza',    'humana',   38, 'Dona da casa e tutora das gatas. Encontrou o vaso quebrado.'),
- (2, 'Caio Souza',   'humano',   16, 'Filho da Ana. Estudante, fã de doces e de ficar acordado.'),
- (3, 'Lurdes Souza', 'humana',   74, 'Avó do Caio. Sono leve, ouvido atento.'),
+ (1, 'Guilherme',    'humano',   NULL, 'Dono da casa e tutor das gatas, junto com a Giovana. Encontrou o vaso quebrado.'),
+ (2, 'Caio Souza',   'humano',   16, 'Hóspede da semana. Estudante, fã de doces e de ficar acordado.'),
+ (3, 'Lurdes Souza', 'humana',   74, 'Hóspede da semana, avó do Caio. Dorme no sofá-cama do escritório.'),
  (4, 'Frida',        'gata',      5, 'Gata preta. Principal suspeita: foi encontrada sentada ao lado do vaso.'),
- (5, 'Luna',         'gata',      4, 'Gata preta. Dorme no quarto da Ana.'),
- (6, 'Lola',         'gata',      2, 'Filhote preta. Dorme no quarto da Ana.'),
+ (5, 'Luna',         'gata',      4, 'Gata preta. Dorme no quarto do casal.'),
+ (6, 'Lola',         'gata',      2, 'Gata preta, a caçula da casa. Dorme no quarto do casal.'),
  (7, 'Bolacha',      'cachorro',  7, 'Vira-lata caramelo. Dorme no quintal.'),
- (8, 'Robertão',     'robô',      1, 'Robô aspirador com limpeza agendada.');
+ (8, 'Robertão',     'robô',      1, 'Robô aspirador com limpeza agendada.'),
+ (9, 'Giovana',      'humana',   NULL, 'Dona da casa e tutora das gatas, junto com o Guilherme. Sono pesado.');
 
 CREATE TABLE comodos (
   id INTEGER PRIMARY KEY,
   nome TEXT NOT NULL
 );
 INSERT INTO comodos VALUES
- (1, 'sala'), (2, 'cozinha'), (3, 'lavanderia'), (4, 'corredor'), (5, 'quarto da Ana'),
- (6, 'quarto do Caio'), (7, 'quarto da Lurdes'), (8, 'banheiro'), (9, 'quintal');
+ (1, 'sala'), (2, 'cozinha'), (3, 'lavanderia'), (4, 'corredor'), (5, 'quarto do casal'),
+ (6, 'quarto de hóspedes'), (7, 'escritório'), (8, 'banheiro'), (9, 'quintal');
 
 CREATE TABLE pistas (
   id INTEGER PRIMARY KEY,
@@ -53,12 +54,13 @@ CREATE TABLE depoimentos (
   texto TEXT
 );
 INSERT INTO depoimentos VALUES
- (1, 'quarto da Ana',    'Fui dormir antes da meia-noite com a Luna e a Lola na cama e a porta fechada. Não acordei. De manhã encontrei a Frida sentadinha do lado do vaso, com cara de inocente.'),
- (2, 'quarto do Caio',   'Dormi cedo, juro. Só levantei uma vez para beber água na cozinha, rapidinho. Nem passei pela sala.'),
- (3, 'quarto da Lurdes', 'Levantei para ir ao banheiro umas duas e quinze e voltei para a cama. Mais tarde ouvi um barulho de motor, tipo um bicho roncando, lá pelas três.'),
+ (1, 'quarto do casal',  'Fui dormir antes da meia-noite com a Giovana, a Luna e a Lola, com a porta fechada. Não acordei. De manhã encontrei a Frida sentadinha do lado do vaso, com cara de inocente.'),
+ (2, 'quarto de hóspedes', 'Dormi cedo, juro. Só levantei uma vez para beber água na cozinha, rapidinho. Nem passei pela sala.'),
+ (3, 'escritório',       'Levantei para ir ao banheiro umas duas e quinze e voltei para a cama. Mais tarde ouvi um barulho de motor, tipo um bicho roncando, lá pelas três.'),
  (4, 'lavanderia',       'Já tava assim quando eu cheguei.'),
  (7, 'quintal',          'Au.'),
- (8, 'corredor',         'Bip. Limpeza das 03:00 concluída. Bip. Obstáculo contornado na sala.');
+ (8, 'corredor',         'Bip. Limpeza das 03:00 concluída. Bip. Obstáculo contornado na sala.'),
+ (9, 'quarto do casal',  'Dormi pesado e só acordei com o grito do Guilherme. Quando cheguei na sala, a Frida estava sentada do lado dos cacos, olhando para a gente como se fosse a vítima.');
 
 CREATE TABLE eventos (
   id INTEGER PRIMARY KEY,
@@ -71,10 +73,11 @@ CREATE TABLE eventos (
 );
 INSERT INTO eventos (momento, comodo_id, dispositivo, tipo, morador_id, detalhe) VALUES
  ('2026-11-14 22:50:00', 9, 'porta',              'porta trancada',     NULL, 'Porta do quintal trancada por dentro.'),
- ('2026-11-14 23:38:00', 5, 'porta',              'porta fechada',      NULL, 'Porta do quarto da Ana fechada.'),
- ('2026-11-14 23:45:00', 5, 'relógio',            'sono iniciado',      1,    'Relógio inteligente da Ana: sono iniciado.'),
+ ('2026-11-14 23:38:00', 5, 'porta',              'porta fechada',      NULL, 'Porta do quarto do casal fechada.'),
+ ('2026-11-14 23:45:00', 5, 'relógio',            'sono iniciado',      1,    'Relógio inteligente do Guilherme: sono iniciado.'),
+ ('2026-11-14 23:47:00', 5, 'relógio',            'sono iniciado',      9,    'Relógio inteligente da Giovana: sono iniciado.'),
  ('2026-11-14 23:52:00', 7, 'relógio',            'sono iniciado',      3,    'Relógio inteligente da Lurdes: sono iniciado.'),
- ('2026-11-15 00:12:00', 6, 'luz',                'luz apagada',        NULL, 'Luz do quarto do Caio apagada.'),
+ ('2026-11-15 00:12:00', 6, 'luz',                'luz apagada',        NULL, 'Luz do quarto de hóspedes apagada.'),
  ('2026-11-15 00:30:00', 9, 'coleira',            'localização',        7,    'Coleira do Bolacha: quintal, parado.'),
  ('2026-11-15 01:00:00', 4, 'robô',               'em espera',          8,    'Robertão na base de carga do corredor. Bateria 100%.'),
  ('2026-11-15 02:13:00', 7, 'relógio',            'despertou',          3,    'Relógio inteligente da Lurdes: acordada.'),
@@ -84,9 +87,9 @@ INSERT INTO eventos (momento, comodo_id, dispositivo, tipo, morador_id, detalhe)
  ('2026-11-15 02:23:00', 7, 'relógio',            'sono retomado',      3,    'Relógio inteligente da Lurdes: sono retomado.'),
  ('2026-11-15 02:27:00', 3, 'portinhola',         'entrada',            4,    'Chip lido na portinhola: entrando na lavanderia.'),
  ('2026-11-15 02:30:00', 3, 'comedouro',          'porção liberada',    NULL, 'Comedouro automático liberou 40 g de ração.'),
- ('2026-11-15 02:30:30', 3, 'comedouro',          'chip lido',          4,    'Chip reconhecido no comedouro.'),
  ('2026-11-15 02:30:00', 9, 'coleira',            'localização',        7,    'Coleira do Bolacha: quintal, parado.'),
- ('2026-11-15 02:36:00', 6, 'porta',              'porta aberta',       NULL, 'Porta do quarto do Caio aberta.'),
+ ('2026-11-15 02:30:30', 3, 'comedouro',          'chip lido',          4,    'Chip reconhecido no comedouro.'),
+ ('2026-11-15 02:36:00', 6, 'porta',              'porta aberta',       NULL, 'Porta do quarto de hóspedes aberta.'),
  ('2026-11-15 02:37:00', 4, 'sensor de presença', 'movimento',          NULL, 'Movimento no corredor.'),
  ('2026-11-15 02:38:00', 2, 'wi-fi',              'troca de ponto de acesso', 2, 'Um celular passou para o ponto de acesso da cozinha.'),
  ('2026-11-15 02:38:40', 3, 'comedouro',          'chip lido',          4,    'Chip reconhecido no comedouro.'),
@@ -101,7 +104,7 @@ INSERT INTO eventos (momento, comodo_id, dispositivo, tipo, morador_id, detalhe)
  ('2026-11-15 02:45:27', 1, 'alto-falante',       'resposta de voz',    2,    'Resposta: "Tá tudo bem, foi a gata. Volume zero."'),
  ('2026-11-15 02:46:00', 4, 'sensor de presença', 'movimento',          NULL, 'Movimento no corredor.'),
  ('2026-11-15 02:46:30', 4, 'wi-fi',              'troca de ponto de acesso', 2, 'Um celular passou para o ponto de acesso do corredor.'),
- ('2026-11-15 02:47:00', 6, 'porta',              'porta fechada',      NULL, 'Porta do quarto do Caio fechada.'),
+ ('2026-11-15 02:47:00', 6, 'porta',              'porta fechada',      NULL, 'Porta do quarto de hóspedes fechada.'),
  ('2026-11-15 02:50:10', 3, 'comedouro',          'chip lido',          4,    'Chip reconhecido no comedouro.'),
  ('2026-11-15 02:54:00', 3, 'portinhola',         'saída',              4,    'Chip lido na portinhola: saindo da lavanderia.'),
  ('2026-11-15 02:55:00', 4, 'sensor de presença', 'movimento',          NULL, 'Movimento no corredor.'),
@@ -112,11 +115,12 @@ INSERT INTO eventos (momento, comodo_id, dispositivo, tipo, morador_id, detalhe)
  ('2026-11-15 03:14:00', 4, 'robô',               'entrou no cômodo',   8,    'Robertão entrou no corredor.'),
  ('2026-11-15 03:21:00', 4, 'robô',               'limpeza concluída',  8,    'De volta à base. Aviso: escova principal suja de terra.'),
  ('2026-11-15 05:30:00', 9, 'coleira',            'localização',        7,    'Coleira do Bolacha: quintal, parado.'),
- ('2026-11-15 07:00:00', 5, 'relógio',            'despertou',          1,    'Relógio inteligente da Ana: acordada.'),
- ('2026-11-15 07:05:00', 5, 'porta',              'porta aberta',       NULL, 'Porta do quarto da Ana aberta.'),
+ ('2026-11-15 07:00:00', 5, 'relógio',            'despertou',          1,    'Relógio inteligente do Guilherme: acordado.'),
+ ('2026-11-15 07:05:00', 5, 'porta',              'porta aberta',       NULL, 'Porta do quarto do casal aberta.'),
  ('2026-11-15 07:10:00', 1, 'sensor de presença', 'movimento',          NULL, 'Movimento na sala.'),
  ('2026-11-15 07:10:05', 1, 'alto-falante',       'som alto detectado', NULL, 'Padrão sonoro reconhecido: grito humano ("FRIDAAA!").'),
- ('2026-11-15 07:12:10', 1, 'alto-falante',       'resposta de voz',    1,    'Comando: "Adicionar vaso novo à lista de compras."');
+ ('2026-11-15 07:11:00', 5, 'relógio',            'despertou',          9,    'Relógio inteligente da Giovana: acordada.'),
+ ('2026-11-15 07:12:10', 1, 'alto-falante',       'comando de voz',     1,    'Comando: "Adicionar vaso novo à lista de compras."');
 
 CREATE TABLE passos (
   morador_id INTEGER REFERENCES moradores(id),
@@ -153,15 +157,15 @@ FR.mystery = {
   db: 'caso',
   intro: `### Domingo, 7h10 da manhã
 
-Ana Souza desce para fazer café e encontra o **vaso azul de flores** da sala em sete pedaços. Terra no tapete. Pétalas no chão. E, sentada bem ao lado dos cacos, com a postura de quem não deve nada a ninguém, a **Frida**.
+O Guilherme levanta para fazer café e, ao passar pela sala, encontra o **vaso azul de flores** em sete pedaços. Terra no tapete. Pétalas no chão. E, sentada bem ao lado dos cacos, com a postura de quem não deve nada a ninguém, a **Frida**.
 
-Ana olha para a gata. A gata olha para a Ana.
+Ele olha para a gata. A gata olha para ele. A Giovana chega correndo e olha para os dois.
 
 > Já tava assim quando eu cheguei.
 
 Ninguém acredita, claro. Gata preta, patinha suja de terra, flagrada na cena. Caso encerrado?
 
-Não tão rápido. A casa é cheia de aparelhos que anotam tudo: sensores de presença, portas, Wi-Fi, relógios, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
+Não tão rápido. Nesta semana a casa está cheia: além do Guilherme, da Giovana e das três gatas, estão hospedados a dona **Lurdes** e o neto dela, o **Caio**. E ela é repleta de aparelhos que anotam tudo: sensores de presença e de porta, o Wi-Fi, relógios inteligentes, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
 
 ### Sua missão
 
@@ -170,15 +174,15 @@ Investigar com SQL. Cada passo pede uma consulta ou uma resposta. Leia as pistas
 Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \`passos\`, \`leituras_comedouro\`. As datas estão no formato 'AAAA-MM-DD HH:MM:SS'; a madrugada do crime é a de **15/11/2026**.`,
   steps: [
     {
-      story: `Todo bom inquérito começa pela lista de quem estava na casa. Repare que nem todo morador é humano... e que um deles nem tem coração (tem bateria).`,
+      story: `Todo bom inquérito começa pela lista de quem estava na casa. A tabela se chama \`moradores\`, mas inclui também os hóspedes. Repare que nem todo mundo ali é humano... e que um deles nem tem coração (tem bateria).`,
       q: "Liste `id`, `nome` e `especie` de todos os moradores, em ordem de `id`.",
       sol: `SELECT id, nome, especie FROM moradores ORDER BY id;`,
       ordered: true,
       hint: "Um SELECT simples com ORDER BY id.",
-      exp: "Oito moradores: três humanos, três gatas pretas, um cachorro e um robô. Guarde os ids: eles vão aparecer em todas as outras tabelas."
+      exp: "Nove registros: quatro humanos (os donos da casa e os dois hóspedes), três gatas pretas, um cachorro e um robô. Guarde os ids: eles vão aparecer nas outras tabelas."
     },
     {
-      story: `A Ana fotografou tudo antes de varrer. A perícia (ela mesma, de pijama) registrou cada pista na tabela \`pistas\`. A sala é o cômodo de \`id\` 1.`,
+      story: `O Guilherme fotografou tudo antes de varrer. A perícia (a Giovana, de pijama) registrou cada pista na tabela \`pistas\`. A sala é o cômodo de \`id\` 1.`,
       q: "Liste `id`, `tipo` e `descricao` das pistas encontradas na sala (`comodo_id = 1`), em ordem de `id`.",
       sol: `SELECT id, tipo, descricao FROM pistas WHERE comodo_id = 1 ORDER BY id;`,
       ordered: true,
@@ -187,9 +191,9 @@ Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \
     },
     {
       t: 'answer',
-      story: `Pegadas de patinha com terra. Pelos pretos. Uma gata preta encontrada ao lado do vaso. A descrição dos moradores deixa claro em quem a Ana está pensando.`,
-      q: "Quem é a principal suspeita da Ana? Digite o nome.",
-      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida']
+      story: `Pegadas de patinha com terra. Pelos pretos. Uma gata preta encontrada ao lado do vaso. A descrição dos moradores deixa claro em quem o Guilherme e a Giovana estão pensando.`,
+      q: "Quem é a principal suspeita do Guilherme e da Giovana? Digite o nome.",
+      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata']
     },
     {
       story: `Hora de ouvir todo mundo. Os depoimentos estão em \`depoimentos\`, mas lá só tem o \`morador_id\`. Para ler o nome de quem falou, junte com \`moradores\`.`,
@@ -200,10 +204,10 @@ JOIN moradores m ON m.id = d.morador_id
 ORDER BY m.id;`,
       ordered: true,
       hint: "JOIN moradores m ON m.id = d.morador_id.",
-      exp: "Seis depoimentos. O Caio jura que só foi beber água e nem passou pela sala; a Lurdes ouviu um 'motor' lá pelas três; a Frida mantém a versão dela. Luna e Lola não depuseram: estavam trancadas no quarto da Ana."
+      exp: "Sete depoimentos. O Caio jura que só foi beber água e nem passou pela sala; a Lurdes ouviu um 'motor' lá pelas três; a Frida mantém a versão dela. Luna e Lola não depuseram: passaram a noite no quarto do casal, de porta fechada."
     },
     {
-      story: `Três humanos dormem com o celular por perto, e o celular conta passos minuto a minuto (tabela \`passos\`). Vamos ver quem andou pela casa entre **2h e 3h** da madrugada.`,
+      story: `Relógios inteligentes e celulares contam passos minuto a minuto (tabela \`passos\`). Vamos ver quem andou pela casa entre **2h e 3h** da madrugada.`,
       q: "Para cada morador com passos registrados de '2026-11-15 02:00:00' (inclusive) até '2026-11-15 03:00:00' (exclusive), mostre `nome`, `total_passos`, `primeiro` (menor `minuto`) e `ultimo` (maior `minuto`). Ordene por `total_passos` decrescente.",
       sol: `SELECT m.nome, SUM(p.passos) AS total_passos, MIN(p.minuto) AS primeiro, MAX(p.minuto) AS ultimo
 FROM passos p
@@ -217,9 +221,9 @@ ORDER BY total_passos DESC;`,
     },
     {
       t: 'answer',
-      story: `A dona Lurdes disse que levantou 'umas duas e quinze'. Vamos ver se o celular confirma o depoimento dela.`,
-      q: "A que horas (HH:MM) o celular da Lurdes registrou o primeiro passo dessa madrugada?",
-      a: ['02:13', '2:13', '02h13', '2h13', '02:13:00']
+      story: `A dona Lurdes disse que levantou 'umas duas e quinze'. Vamos ver se o relógio dela confirma o depoimento.`,
+      q: "A que horas (HH:MM) foi registrado o primeiro passo da Lurdes nessa madrugada?",
+      a: ['02:13', '2:13', '02h13', '2h13', '02h13min', '2h13min', '02h13m', '2h13m', '02:13h', '2:13h', '02:13:00', '2:13:00']
     },
     {
       story: `Agora, o coração da investigação: os aparelhos da **sala**. A tabela \`eventos\` tem tudo o que cada sensor registrou. Vamos olhar a janela de **02:00 às 03:30**.`,
@@ -231,13 +235,13 @@ WHERE comodo_id = 1
 ORDER BY momento;`,
       ordered: true,
       hint: "Datas em texto ISO podem ser comparadas com BETWEEN. Inclua as horas nos limites.",
-      exp: "A sequência conta a história: movimento e um celular entrando na sala às 02:41, o alto-falante reconhecendo cerâmica quebrando às 02:45:12, uma pergunta, uma resposta de voz... e só às 02:56 um novo movimento. O robô só chega às 03:02."
+      exp: "A sequência conta a história: movimento e um celular entrando na sala às 02:41, mais movimento às 02:43, o alto-falante reconhecendo cerâmica quebrando às 02:45:12, uma pergunta, uma resposta de voz... e, depois disso, o próximo movimento na sala só aparece às 02:56. O robô só chega às 03:02."
     },
     {
       t: 'answer',
       story: `O alto-falante inteligente é a melhor testemunha da casa: ele não dorme e não gosta de vaso quebrado.`,
       q: "A que horas (HH:MM) o alto-falante ouviu o vaso quebrar?",
-      a: ['02:45', '2:45', '02h45', '2h45', '02:45:12']
+      a: ['02:45', '2:45', '02h45', '2h45', '02h45min', '2h45min', '02h45m', '2h45m', '02:45h', '2:45h', '02:45:12', '2:45:12']
     },
     {
       story: `A Frida tem microchip. A portinhola da lavanderia e o comedouro automático leem o chip e registram o \`morador_id\` dela (4). Vamos seguir os passinhos da suspeita.`,
@@ -264,7 +268,7 @@ FROM (
 ORDER BY momento;`,
       ordered: true,
       hint: "Use LAG(gramas) OVER (ORDER BY momento). Filtre a janela antes de calcular, para a primeira linha ficar NULL.",
-      exp: "Entre 02:30 e 02:52 a ração caiu 3 ou 4 gramas a cada leitura, sem nenhuma pausa: a Frida estava com a cara no pote, inclusive às 02:45. Depois das 02:52 o peso estaciona em 5 g. A Frida estava faminta, não destruidora."
+      exp: "Entre 02:30 e 02:52 a ração caiu 3 ou 4 gramas a cada leitura, sem nenhuma pausa: a Frida estava com a cara no pote, inclusive entre 02:44 e 02:46. Depois das 02:52 o peso estaciona em 5 g. A Frida estava faminta, não destruidora."
     },
     {
       t: 'answer',
@@ -285,7 +289,7 @@ ORDER BY momento;`,
       exp: "O Robertão saiu da base às 03:00, quinze minutos depois do estrondo, e às 03:06 já encontrou 'fragmentos de cerâmica e terra no caminho'. Ele não quebrou o vaso: só espalhou a terra pelo corredor (a pista 5). A Lurdes ouviu o motor dele, não o crime."
     },
     {
-      story: `Falta a testemunha mais tagarela: o alto-falante perguntou 'Está tudo bem?' e **alguém respondeu**. O aparelho reconhece o perfil de voz e grava o \`morador_id\`. Para não depender só da voz, cruze com o celular: quantos passos a mesma pessoa deu nos 5 minutos anteriores à resposta?`,
+      story: `Falta a testemunha mais tagarela: o alto-falante perguntou 'Está tudo bem?' e **alguém respondeu**. O aparelho reconhece o perfil de voz e grava o \`morador_id\`. Para não depender só da voz, cruze com a contagem de passos: quantos passos a mesma pessoa deu nos 5 minutos anteriores à resposta?`,
       q: "Para cada evento do 'alto-falante' com `morador_id` preenchido, mostre `momento`, `nome`, `detalhe` e `passos_5min`: a soma de `passos` dessa mesma pessoa com `minuto` maior que 5 minutos antes do evento (`datetime(momento, '-5 minutes')`) e menor ou igual ao `momento` (0 se não houver). Ordene por `momento`.",
       sol: `SELECT e.momento, m.nome, e.detalhe,
        COALESCE((SELECT SUM(p.passos)
@@ -299,7 +303,7 @@ WHERE e.dispositivo = 'alto-falante' AND e.morador_id IS NOT NULL
 ORDER BY e.momento;`,
       ordered: true,
       hint: "Uma subconsulta correlacionada no SELECT: SUM dos passos com p.morador_id = e.morador_id e o minuto dentro da janela. Envolva com COALESCE.",
-      exp: "Às 02:45:27, quinze segundos depois do estrondo, quem respondeu 'Tá tudo bem, foi a gata. Volume zero.' foi o **Caio**, e o celular dele marcou 56 passos nos 5 minutos anteriores: ele estava de pé, andando, na sala. A outra resposta é da Ana, de manhã, pedindo um vaso novo."
+      exp: "Às 02:45:27, quinze segundos depois do estrondo, quem respondeu 'Tá tudo bem, foi a gata. Volume zero.' foi o **Caio**, e o celular dele marcou 56 passos nos 5 minutos anteriores: ele estava de pé, andando, na sala. O outro registro com voz identificada é do Guilherme, de manhã, pedindo um vaso novo."
     },
     {
       story: `Para fechar o caso, monte o quadro que todo detetive quer: **onde estava cada um no instante do crime**. Para cada morador, pegue o último evento identificado (com \`morador_id\`) até o momento do som de cerâmica quebrando, inclusive.`,
@@ -320,20 +324,20 @@ WHERE u.rn = 1
 ORDER BY m.nome;`,
       ordered: true,
       hint: "Numere os eventos de cada morador do mais recente para o mais antigo com ROW_NUMBER() OVER (PARTITION BY morador_id ORDER BY momento DESC) e fique com rn = 1.",
-      exp: "Ana e Lurdes dormindo nos quartos, Bolacha no quintal (com a porta trancada desde 22:50), Robertão na base do corredor, Frida no comedouro da lavanderia. Só uma pessoa estava na sala na hora do estrondo: o Caio, cujo celular entrou no Wi-Fi da sala às 02:41:10."
+      exp: "Guilherme e Giovana dormindo no quarto do casal, Lurdes no escritório, Bolacha no quintal (com a porta trancada desde 22:50), Robertão na base do corredor, Frida no comedouro da lavanderia. Só uma pessoa estava na sala na hora do estrondo: o Caio, cujo celular entrou no Wi-Fi da sala às 02:41:10."
     },
     {
       t: 'answer',
       story: `Celular na sala às 02:41, passos sem parar, calda de caramelo perto dos cacos, pratinho de pudim debaixo da cama e uma voz respondendo ao alto-falante quinze segundos depois do barulho, jogando a culpa na gata. Hora da acusação.`,
       q: "Quem quebrou o vaso azul? Digite o nome.",
-      a: ['Caio', 'Caio Souza', 'o Caio']
+      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'o Caio, neto da Lurdes']
     }
   ],
   ending: `### Caso encerrado
 
-O **Caio** confessou. Às 02:36 ele saiu do quarto 'para beber água', abriu a geladeira, cortou uma fatia generosa do pudim e resolveu comer no sofá, no escuro, iluminado só pela lanterna do celular. Ao levantar, às 02:45, deu uma cotovelada no vaso. Quando o alto-falante perguntou se estava tudo bem, ele respondeu a primeira coisa que veio à cabeça: *"foi a gata"*. Depois escondeu o prato debaixo da cama e fingiu que dormia.
+O **Caio** confessou. Às 02:36 ele saiu do quarto de hóspedes 'para beber água', abriu a geladeira, cortou uma fatia generosa do pudim e resolveu comer no sofá, no escuro, iluminado só pela lanterna do celular. Ao levantar, às 02:45, deu uma cotovelada no vaso. Quando o alto-falante perguntou se estava tudo bem, ele respondeu a primeira coisa que veio à cabeça: *"foi a gata"*. Depois escondeu o prato debaixo da cama e fingiu que dormia.
 
-Enquanto isso, a Frida jantava tranquila na lavanderia. Às 02:54 ela saiu pela portinhola, foi investigar o barulho, pisou na terra do vaso (as pegadas no tapete) e sentou ao lado dos cacos para vigiar a cena do crime. Às 03:00 o Robertão começou a faxina agendada e espalhou terra pelo corredor inteiro.
+Enquanto isso, a Frida fazia seu lanchinho da madrugada na lavanderia. Às 02:54 ela saiu pela portinhola, foi conferir o barulho, pisou na terra do vaso (as pegadas no tapete) e sentou ao lado dos cacos para vigiar a cena do crime. Os pelos pretos no aparador? É o lugar preferido dela para cochilar. Às 03:00 o Robertão começou a faxina agendada, contornou os cacos e espalhou terra pelo corredor inteiro.
 
 Ou seja: a Frida falou a verdade o tempo todo.
 

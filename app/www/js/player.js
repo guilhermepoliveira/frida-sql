@@ -144,8 +144,8 @@ var Player = (function () {
         var reason = '';
         if (g.error) reason = traduzErro(g.error);
         else if (!g.ok) reason = ({
-          cols: 'Seu resultado tem ' + (g.info && g.info.got) + ' coluna(s); o esperado tem ' + (g.info && g.info.want) + '.',
-          rows: 'Seu resultado tem ' + (g.info && g.info.got) + ' linha(s); o esperado tem ' + (g.info && g.info.want) + '.',
+          cols: 'Seu resultado tem ' + pl(g.info && g.info.got, 'coluna', 'colunas') + '; o esperado tem ' + (g.info && g.info.want) + '.',
+          rows: 'Seu resultado tem ' + pl(g.info && g.info.got, 'linha', 'linhas') + '; o esperado tem ' + (g.info && g.info.want) + '.',
           values: 'As dimensões batem, mas alguns valores estão diferentes do esperado.',
           order: 'Os valores estão certos, mas a ordem das linhas não é a pedida.',
           noresult: 'Sua consulta não devolveu uma tabela. Faltou um SELECT no final?',
@@ -257,7 +257,7 @@ var Player = (function () {
         box.appendChild(h('div', { class: 'fb-top' }, fridaImg(mood, 'fb-img'), h('div', null, h('div', { class: 'fb-title', text: title }),
           !res.ok && res.reason ? h('div', { class: 'fb-reason', text: res.reason }) : null,
           !res.ok && !res.query && res.correctText !== undefined && !res.soft ? h('div', { class: 'fb-ans', html: 'Resposta: <b>' + MD.inline(String(res.correctText)) + '</b>' }) : null,
-          res.soft && res.mistakes ? h('div', { class: 'fb-reason', text: res.mistakes + ' tentativa(s) errada(s) até ligar tudo.' }) : null)));
+          res.soft && res.mistakes ? h('div', { class: 'fb-reason', text: pl(res.mistakes, 'tentativa errada', 'tentativas erradas') + ' até ligar tudo.' }) : null)));
         if (curItem.exp && (res.ok || !res.query || attempts >= 1)) {
           var expEl = h('div', { class: 'fb-exp', html: MD.inline(curItem.exp).replace(/\n/g, '<br>') });
           if (!res.ok && (res.query || res.retry)) { expEl.style.display = 'none'; box._exp = expEl; }
@@ -352,7 +352,7 @@ var Player = (function () {
           extra.streakUp ? h('div', { class: 'streak-up' }, icon('fire', 'big'), h('div', null, h('b', { text: Store.s.streak.n + (Store.s.streak.n === 1 ? ' dia' : ' dias') + ' de ofensiva!' }), h('div', { class: 'muted', text: 'Volte amanhã para manter a sequência.' }))) : null,
           extra.note ? h('div', { class: 'note', text: extra.note }) : null,
           ach.length ? h('div', { class: 'ach-new' }, ach.map(function (a) { return h('div', { class: 'ach-row' }, fridaImg(a[3], 'mini'), h('div', null, h('b', { text: '🏅 ' + a[1] }), h('div', { class: 'muted', text: a[2] }))); })) : null,
-          res.wrong.length && cfg.showReview !== false ? h('p', { class: 'muted small', text: res.wrong.length + ' item(ns) foram para a sua Revisão.' }) : null,
+          res.wrong.length && cfg.showReview !== false ? h('p', { class: 'muted small', text: (res.wrong.length === 1 ? '1 item foi' : res.wrong.length + ' itens foram') + ' para a sua Revisão.' }) : null,
           h('button', { class: 'btn primary wide', text: 'Continuar', onclick: function () { App.pop(); if (extra.then) extra.then(); } }),
           extra.again ? h('button', { class: 'btn ghost wide', text: 'Jogar de novo', onclick: function () { App.pop(); extra.again(); } }) : null);
         body.appendChild(el);

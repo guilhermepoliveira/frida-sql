@@ -68,7 +68,7 @@ GROUP BY metodo
 ORDER BY ticket_medio DESC;`,
     ordered: true,
     hints: ["Uma linha por método: `GROUP BY metodo`.", "Use `COUNT(*)` e `ROUND(AVG(valor), 2)` na mesma consulta."],
-    exp: "Agregações diferentes podem conviver na mesma consulta agrupada. Um erro frequente em entrevista é calcular `SUM(valor) / COUNT(*)` com colunas inteiras em outros bancos, o que trunca a divisão; `AVG` evita isso."
+    exp: "Agregações diferentes podem conviver na mesma consulta agrupada. Calcular a média \"na mão\" com `SUM(valor) / COUNT(*)` é armadilha de entrevista: se `valor` tiver NULL, o denominador conta linhas que o `AVG` ignoraria, e com colunas inteiras SQLite, PostgreSQL e SQL Server truncam a divisão. Prefira `AVG` (mas lembre que, no SQL Server, `AVG` de coluna inteira também devolve inteiro)."
   },
   {
     id: 'int-07', title: 'Faturamento por veterinário', level: 1, tags: ['group by', 'sum'], db: 'gatos',
@@ -79,7 +79,7 @@ GROUP BY veterinario
 ORDER BY faturamento DESC;`,
     ordered: true,
     hints: ["Agrupe a tabela `consultas` por `veterinario`.", "`SUM(valor)` dá o faturamento; ordene por ele com `DESC`."],
-    exp: "Um `GROUP BY` simples com duas agregações. Cuidado ao ordenar por um apelido: no SQLite, PostgreSQL e MySQL `ORDER BY faturamento` funciona, mas o apelido não pode ser usado no `WHERE`, que roda antes do `SELECT`."
+    exp: "Um `GROUP BY` simples com duas agregações. Ordenar pelo apelido (`ORDER BY faturamento`) funciona nos principais bancos, porque o `ORDER BY` é avaliado depois do `SELECT`. Já no `WHERE` o apelido ainda não existe: ele roda antes do `SELECT`."
   },
   {
     id: 'int-08', title: 'Contratações por ano', level: 1, tags: ['datas', 'strftime', 'group by'], db: 'rh',
@@ -177,7 +177,7 @@ ORDER BY ocorrencias DESC, u.id;`,
   },
   {
     id: 'int-15', title: 'Quem tem mais liderados diretos', level: 2, tags: ['self join', 'group by'], db: 'rh',
-    q: "Para cada gerente, conte quantos subordinados **diretos** ele tem. Colunas: `gerente` (nome), `liderados`. Ordene por `liderados` decrescente e depois por `gerente`.",
+    q: "Para cada gerente, conte quantos subordinados **diretos** tem. Colunas: `gerente` (nome), `liderados`. Ordene por `liderados` decrescente e depois por `gerente`.",
     sol: `SELECT g.nome AS gerente, COUNT(*) AS liderados
 FROM funcionarios f
 JOIN funcionarios g ON g.id = f.gerente_id
@@ -221,7 +221,7 @@ ORDER BY categoria, preco DESC;`,
   },
   {
     id: 'int-18', title: 'O salário mais alto de cada departamento', level: 3, tags: ['janela', 'top-1', 'join'], db: 'rh',
-    q: "Mostre quem tem o maior salário em cada departamento. Colunas: `departamento` (nome), `nome` (do funcionário), `salario`. Ordene por `departamento`.",
+    q: "Mostre quem tem o maior salário em cada departamento (em caso de empate, mostre todos os empatados). Colunas: `departamento` (nome), `nome` (do funcionário), `salario`. Ordene por `departamento`.",
     sol: `WITH r AS (
   SELECT d.nome AS departamento, f.nome, f.salario,
          RANK() OVER (PARTITION BY f.departamento_id ORDER BY f.salario DESC) AS pos
@@ -284,7 +284,7 @@ ORDER BY departamento, f.salario DESC;`,
   },
   {
     id: 'int-22', title: 'De quanto em quanto tempo o cliente volta', level: 3, tags: ['janela', 'lag', 'datas'], db: 'loja',
-    q: "Para clientes com **pelo menos 4 pedidos**, calcule o intervalo médio em dias entre pedidos consecutivos. Colunas: `cliente_id`, `nome`, `pedidos`, `media_dias` (arredondada a 1 casa). Ordene por `media_dias` crescente e depois por `cliente_id`.",
+    q: "Para clientes com **pelo menos 4 pedidos** (de qualquer status), calcule o intervalo médio em dias entre pedidos consecutivos. Colunas: `cliente_id`, `nome`, `pedidos`, `media_dias` (arredondada a 1 casa). Ordene por `media_dias` crescente e depois por `cliente_id`.",
     sol: `WITH p AS (
   SELECT cliente_id, data_pedido,
          julianday(data_pedido) - julianday(LAG(data_pedido) OVER (PARTITION BY cliente_id ORDER BY data_pedido, id)) AS gap
@@ -302,7 +302,7 @@ ORDER BY media_dias, p.cliente_id;`,
   },
   {
     id: 'int-23', title: 'Maratona em dias seguidos', level: 3, tags: ['dias consecutivos', 'janela', 'datas'], db: 'streaming',
-    q: "Encontre usuários que assistiram algo em **dois dias consecutivos** (datas de calendário). Colunas: `usuario_id`, `nome`, `dia` (o primeiro dos dois dias, 'AAAA-MM-DD'). Ordene por `usuario_id` e `dia`.",
+    q: "Encontre usuários que assistiram algo em **dois dias consecutivos** (datas de calendário). Mostre uma linha para cada par de dias seguidos: `usuario_id`, `nome` e `dia` (o primeiro dos dois dias, 'AAAA-MM-DD'). Ordene por `usuario_id` e `dia`.",
     sol: `WITH d AS (
   SELECT DISTINCT usuario_id, date(assistido_em) AS dia FROM visualizacoes
 ), s AS (
@@ -367,7 +367,7 @@ SELECT posicao, titulo, minutos FROM r WHERE posicao <= 3 ORDER BY posicao, titu
   // ───────────── NÍVEL 4 ─────────────
   {
     id: 'int-27', title: 'Crescimento mês a mês (MoM)', level: 4, tags: ['janela', 'lag', 'crescimento'], db: 'loja',
-    q: "Com a mesma regra de receita (itens de pedidos não cancelados, pelo mês de `data_pedido`), mostre os meses de **2026** com `mes`, `receita`, `anterior` (receita do mês imediatamente anterior, inclusive dezembro de 2025 para janeiro) e `crescimento_pct` (variação percentual, arredondada a 1 casa). Arredonde `receita` e `anterior` a 2 casas. Ordene por `mes`.",
+    q: "Com a mesma regra de receita (itens de pedidos não cancelados, pelo mês de `data_pedido`), mostre os meses de **2026** com `mes`, `receita`, `anterior` (receita do mês imediatamente anterior, inclusive dezembro de 2025 para janeiro) e `crescimento_pct` (variação percentual calculada com os valores sem arredondar, arredondada a 1 casa). Arredonde `receita` e `anterior` a 2 casas. Ordene por `mes`.",
     sol: `WITH m AS (
   SELECT strftime('%Y-%m', p.data_pedido) AS mes, SUM(i.quantidade * i.preco_unit) AS receita
   FROM pedidos p
@@ -415,7 +415,7 @@ WHERE rn IN ((n + 1) / 2, (n + 2) / 2);`,
 SELECT nome, cargo, nivel FROM arvore ORDER BY nivel, nome;`,
     ordered: true,
     hints: ["Hierarquia de profundidade desconhecida pede `WITH RECURSIVE`.", "Âncora: quem tem `gerente_id = 2`, com nível 1.", "Passo recursivo: quem tem como gerente alguém que já está na árvore, com `nivel + 1`."],
-    exp: "A CTE recursiva repete o passo até não achar mais ninguém, então cobre qualquer profundidade. Encadear self joins fixos (f1, f2, f3...) só funciona até o nível que você previu. Em dados com ciclos, use `UNION` (que remove repetidos) ou um limite de nível para não entrar em loop."
+    exp: "A CTE recursiva repete o passo até não achar mais ninguém, então cobre qualquer profundidade. Encadear self joins fixos (f1, f2, f3...) só funciona até o nível que você previu. Se os dados puderem ter ciclos (A gerencia B, que gerencia A), ponha um limite de nível no passo recursivo (`WHERE a.nivel < 20`) ou guarde o caminho percorrido; trocar `UNION ALL` por `UNION` não basta aqui, porque a coluna `nivel` deixa cada volta do ciclo diferente da anterior."
   },
   {
     id: 'int-30', title: 'Quem avaliou todas as comédias', level: 4, tags: ['divisão relacional', 'having'], db: 'streaming',
@@ -509,7 +509,7 @@ ORDER BY mes;`,
   },
   {
     id: 'int-35', title: 'Títulos acima da média do gênero', level: 4, tags: ['janela', 'avg over', 'comparação'], db: 'streaming',
-    q: "Liste os títulos cuja nota média é **maior que a nota média do seu gênero** (média de todas as avaliações do gênero). Colunas: `titulo`, `genero`, `media_titulo`, `media_genero` (ambas arredondadas a 2 casas). Ordene por `genero` e depois por `titulo`.",
+    q: "Liste os títulos cuja nota média é **maior que a nota média do seu gênero** (média de todas as avaliações do gênero). Colunas: `titulo`, `genero`, `media_titulo`, `media_genero` (ambas arredondadas a 2 casas; compare as médias antes de arredondar). Ordene por `genero` e depois por `titulo`.",
     sol: `WITH a AS (
   SELECT t.id, t.titulo, t.genero, av.nota
   FROM avaliacoes av
@@ -570,11 +570,11 @@ HAVING COUNT(*) >= 6
 ORDER BY meses DESC, usuario_id, inicio;`,
     ordered: true,
     hints: ["Transforme cada mês em um número sequencial: `ano * 12 + mes`.", "Subtraia `ROW_NUMBER()` desse número: dentro de uma sequência sem buracos, a diferença fica constante.", "Agrupe por usuário e por essa diferença; cada grupo é uma ilha."],
-    exp: "O truque 'valor − ROW_NUMBER' dá o mesmo número para todos os elementos de uma sequência contínua, e um número novo depois de cada buraco. Subtrair a numeração direto do texto 'AAAA-MM' não funciona: dezembro → janeiro quebraria a sequência. Lembre de tirar duplicatas (`DISTINCT`) antes de numerar."
+    exp: "O truque 'valor − ROW_NUMBER' dá o mesmo número para todos os elementos de uma sequência contínua, e um número novo depois de cada buraco. Subtrair a numeração direto do texto 'AAAA-MM' não funciona: dezembro → janeiro quebraria a sequência. Lembre-se de tirar duplicatas (`DISTINCT`) antes de numerar."
   },
   {
     id: 'int-38', title: 'Comprados juntos', level: 5, tags: ['self join', 'market basket'], db: 'loja',
-    q: "Análise de cesta: encontre os **pares de produtos** que aparecem juntos no mesmo pedido em **3 ou mais pedidos**. Colunas: `produto_a`, `produto_b` (nomes, com o id de A menor que o de B) e `pedidos`. Ordene por `pedidos` decrescente e depois por `produto_a`.",
+    q: "Análise de cesta: encontre os **pares de produtos** que aparecem juntos no mesmo pedido em **3 ou mais pedidos**. Colunas: `produto_a`, `produto_b` (nomes, com o id de A menor que o de B) e `pedidos`. Ordene por `pedidos` decrescente, depois por `produto_a` e por `produto_b`.",
     sol: `SELECT pa.nome AS produto_a, pb.nome AS produto_b, COUNT(*) AS pedidos
 FROM itens_pedido a
 JOIN itens_pedido b ON b.pedido_id = a.pedido_id AND a.produto_id < b.produto_id
@@ -582,7 +582,7 @@ JOIN produtos pa ON pa.id = a.produto_id
 JOIN produtos pb ON pb.id = b.produto_id
 GROUP BY a.produto_id, b.produto_id
 HAVING COUNT(*) >= 3
-ORDER BY pedidos DESC, produto_a;`,
+ORDER BY pedidos DESC, produto_a, produto_b;`,
     ordered: true,
     hints: ["Junte `itens_pedido` com ela mesma pelo `pedido_id`.", "Use `a.produto_id < b.produto_id` para não parear um produto com ele mesmo nem contar (A,B) e (B,A).", "Agrupe pelo par e filtre com `HAVING`."],
     exp: "A condição `<` no self join elimina pares repetidos e invertidos. Com `<>` cada par apareceria duas vezes, e sem condição nenhuma cada produto formaria par consigo mesmo. Em tabelas grandes esse join cresce quadraticamente por pedido, então em produção é comum filtrar antes."

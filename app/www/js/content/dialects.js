@@ -484,7 +484,7 @@ FROM funcionarios GROUP BY departamento_id;`,
             code: `___ (ANALYZE, BUFFERS)
 SELECT * FROM pedidos WHERE cliente_id = 7;`,
             a: ['EXPLAIN'],
-            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram da memória e quantas do disco.'
+            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram do cache e quantas foram lidas fora dele. No PostgreSQL 18, `EXPLAIN ANALYZE` já inclui os buffers por padrão.'
           },
           {
             t: 'mc',
@@ -525,7 +525,7 @@ SELECT * FROM pedidos WHERE cliente_id = 7;`,
           },
           {
             t: 'order',
-            q: 'Monte o roteiro para criar um usuário só de leitura no banco `loja`.',
+            q: 'Monte o roteiro de um usuário só de leitura, do geral para o específico: criar o papel, liberar a conexão ao banco `loja`, o uso do schema e, por fim, a leitura das tabelas.',
             tokens: [
               'CREATE ROLE analista LOGIN PASSWORD \'sua_senha\';',
               'GRANT CONNECT ON DATABASE loja TO analista;',
@@ -586,7 +586,7 @@ ROLLBACK;
 - **Fácil de instalar e operar**, rápido em leituras simples, perfeito para aplicações web.
 - **Licença dupla**: a edição Community é GPL (gratuita); há também edições comerciais com suporte.
 - **InnoDB** é o motor de armazenamento padrão: transações, chaves estrangeiras e travas por linha.
-- A versão **8.0** foi um divisor de águas: trouxe CTEs (\`WITH\`), funções de janela, \`CHECK\` de verdade e o conjunto de caracteres \`utf8mb4\` como padrão. A linha **8.4** é a versão de suporte longo (LTS).
+- A versão **8.0** foi um divisor de águas: trouxe CTEs (\`WITH\`), funções de janela, \`CHECK\` de verdade e o conjunto de caracteres \`utf8mb4\` como padrão. Desde 2024 há dois trilhos: versões *Innovation* e versões de suporte longo (LTS). A **8.4** foi a primeira LTS, e a **9.7** (2026) é a LTS mais nova.
 
 ### Onde você vai encontrar
 
@@ -879,7 +879,7 @@ O cliente de linha de comando se chama **mysql**.
           },
           {
             t: 'mc',
-            q: 'Em uma coluna `utf8mb4`, o que estas duas funções devolvem?',
+            q: 'Com o conjunto de caracteres `utf8mb4` (o padrão desde o MySQL 8.0), o que estas duas funções devolvem?',
             code: 'SELECT LENGTH(\'ação\'), CHAR_LENGTH(\'ação\');',
             opts: ['6 e 4', '4 e 4', '4 e 6', '6 e 6'],
             a: 0,
@@ -1116,7 +1116,7 @@ ROLLBACK;`,
           },
           {
             t: 'order',
-            q: 'Monte o roteiro para criar um usuário que só lê o banco `loja`.',
+            q: 'Monte o roteiro: criar um usuário, dar a ele leitura no banco `loja`, conferir as permissões e testar o login.',
             tokens: [
               'CREATE USER \'analista\'@\'%\' IDENTIFIED BY \'sua_senha\';',
               'GRANT SELECT ON loja.* TO \'analista\'@\'%\';',
@@ -1461,7 +1461,7 @@ OFFSET 20 ROWS ___ NEXT 10 ROWS ONLY;`,
             q: 'Desde quando o SQL Server aceita o operador de duas barras para concatenar, como em `SELECT \'a\' || \'b\';`?',
             opts: ['Desde o SQL Server 2025 (e no Azure SQL)', 'Desde o SQL Server 2012', 'Desde sempre', 'Nunca aceitou'],
             a: 0,
-            exp: 'O operador do padrão SQL chegou no SQL Server 2025 e no Azure SQL. Ao contrário do `+`, ele sempre devolve NULL se algum lado for NULL. Em versões anteriores, use `+` ou `CONCAT`.'
+            exp: 'O operador do padrão SQL chegou no SQL Server 2025 e no Azure SQL. Ele devolve NULL se algum lado for NULL e, ao contrário do `+`, ignora a opção `SET CONCAT_NULL_YIELDS_NULL`. Em versões anteriores, use `+` ou `CONCAT`.'
           }
         ]
       },
@@ -1835,7 +1835,7 @@ END CATCH;`,
 
 ### Licença e versões
 
-É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Versões que você vai encontrar: **11g** (legado), **12c** (trouxe \`FETCH FIRST\` e colunas *identity*), **19c** (a mais comum nas empresas, com suporte longo) e **23ai**, que a Oracle passou a chamar de **26ai**. A 23ai trouxe novidades muito pedidas: tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`.
+É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Versões que você vai encontrar: **11g** (legado), **12c** (trouxe \`FETCH FIRST\` e colunas *identity*), **19c** (a mais comum nas empresas, com suporte longo) e **23ai**, substituída em 2025 pela **26ai** (que chega como uma atualização da própria 23ai, sem migração). A 23ai trouxe novidades muito pedidas: tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`.
 
 ### Peculiaridades
 
@@ -1891,7 +1891,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             q: 'Num Oracle 19c, `SELECT SYSDATE;` dá erro. Qual é a forma correta?',
             opts: ['SELECT SYSDATE FROM DUAL;', 'SELECT SYSDATE();', 'SELECT NOW();', 'SELECT GETDATE() FROM DUAL;'],
             a: 0,
-            exp: 'Até o 19c, todo SELECT precisa de FROM, e `DUAL` é uma tabela de uma linha só para isso. Desde o 23ai, o FROM DUAL ficou opcional.'
+            exp: 'Antes do 23ai (no 19c e no 21c), todo SELECT precisa de FROM, e `DUAL` é uma tabela de uma linha só para isso. Desde o 23ai, o FROM DUAL ficou opcional.'
           },
           {
             t: 'fill',
@@ -1966,7 +1966,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             q: 'Em `sqlplus ana@//localhost:1521/FREEPDB1`, o que é `FREEPDB1`?',
             opts: ['O nome de serviço do banco plugável (PDB) ao qual você vai se conectar', 'A senha', 'O nome da tabela inicial', 'O fuso horário'],
             a: 0,
-            exp: 'Desde o 12c o Oracle usa arquitetura *multitenant*: um contêiner (CDB) com bancos plugáveis (PDBs). Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
+            exp: 'O 12c trouxe a arquitetura *multitenant* (obrigatória a partir do 21c): um contêiner (CDB) com bancos plugáveis (PDBs). Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
           },
           {
             t: 'fill',
@@ -2059,7 +2059,7 @@ ORDER BY preco DESC;`,
           {
             t: 'mc',
             q: 'Como guardar verdadeiro/falso numa tabela Oracle?',
-            opts: ['Até o 19c, com NUMBER(1) ou CHAR(1); desde o 23ai existe o tipo BOOLEAN', 'Sempre com BOOLEAN', 'Com BIT', 'Com TINYINT(1)'],
+            opts: ['Antes do 23ai, com NUMBER(1) ou CHAR(1); desde o 23ai existe o tipo BOOLEAN', 'Sempre com BOOLEAN', 'Com BIT', 'Com TINYINT(1)'],
             a: 0,
             exp: 'O PL/SQL sempre teve BOOLEAN, mas as tabelas só ganharam o tipo no 23ai. Em sistemas legados você verá muito `CHAR(1)` com \'S\'/\'N\'.'
           },
@@ -2328,8 +2328,9 @@ CONNECT BY PRIOR id = gerente_id;`,
         items: [
           {
             t: 'order',
-            q: 'Monte a sequência para ver o plano de execução de uma consulta.',
-            tokens: ['SET LINESIZE 200', 'EXPLAIN PLAN FOR', 'SELECT * FROM pedidos WHERE cliente_id = 7;', 'SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);'],
+            q: 'Monte a sequência para gravar o plano estimado de uma consulta e depois exibi-lo formatado.',
+            tokens: ['EXPLAIN PLAN FOR', 'SELECT * FROM pedidos', 'WHERE cliente_id = 7;', 'SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);'],
+            extra: ['EXPLAIN ANALYZE'],
             exp: '`EXPLAIN PLAN FOR` grava o plano estimado na tabela PLAN_TABLE, e `DBMS_XPLAN.DISPLAY` o formata para leitura.'
           },
           {
@@ -2375,7 +2376,7 @@ SELECT * FROM pedidos WHERE cliente_id = 7;`,
           },
           {
             t: 'order',
-            q: 'Monte o roteiro para criar um usuário que pode entrar e ler a tabela de pedidos.',
+            q: 'Monte o roteiro nesta ordem: criar o usuário, permitir que ele faça login, dar leitura na tabela de pedidos e testar a conexão.',
             tokens: [
               'CREATE USER analista IDENTIFIED BY "sua_senha";',
               'GRANT CREATE SESSION TO analista;',
@@ -2474,7 +2475,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
 | Colunas | \`SELECT * FROM pragma_table_info('gatos')\` |
 | Limitar | \`LIMIT 10 OFFSET 20\` |
 | Autoincremento | \`id INTEGER PRIMARY KEY\` (+ \`AUTOINCREMENT\` opcional) |
-| Hoje / agora | \`date('now')\` / \`datetime('now', 'localtime')\` |
+| Hoje / agora | \`date('now')\` / \`datetime('now')\` (UTC; acrescente \`'localtime'\`) |
 | Somar tempo | \`date('now', '+7 days')\` |
 | Formatar data | \`strftime('%d/%m/%Y', data)\` |
 | Nulo vira padrão | \`IFNULL(x, 0)\` ou \`COALESCE\` |
@@ -2637,12 +2638,12 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           },
           {
             t: 'predict',
-            q: 'Não existe coluna chamada `preta`. O que esta consulta devolve no SQLite?',
+            q: 'Não existe coluna chamada `preta`. O que esta consulta devolve aqui no app (SQLite com a configuração padrão da biblioteca)?',
             db: 'gatos',
             code: 'SELECT nome FROM gatos WHERE cor = "preta";',
             opts: ['Os 4 gatos pretos: o SQLite tratou "preta" como texto', 'Erro: coluna preta não existe', 'Nenhuma linha', 'Todos os gatos'],
             a: 0,
-            exp: 'Por compatibilidade antiga, se um identificador entre aspas duplas não existe, o SQLite pode tratá-lo como texto. É uma armadilha (e algumas compilações desligam isso): use sempre aspas simples para textos.'
+            exp: 'Por compatibilidade antiga, se um identificador entre aspas duplas não existe, a biblioteca SQLite o trata como texto. É uma armadilha: o cliente `sqlite3` desliga isso por padrão desde a 3.41 (lá daria erro), e algumas compilações também. Use sempre aspas simples para textos.'
           },
           {
             t: 'fill',
@@ -2676,7 +2677,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           },
           {
             t: 'query',
-            q: 'Encontre `id` e `nome` do gato chamado \'frida\' (escrito assim, em minúsculas), ignorando maiúsculas na comparação com `=`.',
+            q: 'Mostre `id` e `nome` do gato cujo nome é igual a \'frida\' (o texto da busca está em minúsculas): faça o `=` ignorar maiúsculas.',
             db: 'gatos',
             sol: 'SELECT id, nome FROM gatos WHERE nome = \'frida\' COLLATE NOCASE;',
             alt: ['SELECT id, nome FROM gatos WHERE lower(nome) = \'frida\';', 'SELECT id, nome FROM gatos WHERE nome LIKE \'frida\';'],
@@ -2692,7 +2693,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'mc',
             q: 'No SQLite, o que `id INTEGER PRIMARY KEY` faz sozinho, sem `AUTOINCREMENT`?',
             opts: [
-              'Vira apelido do rowid e já gera números automaticamente; AUTOINCREMENT só impede reaproveitar ids apagados',
+              'Vira apelido do rowid e já gera números automaticamente; AUTOINCREMENT só garante que um id já usado (mesmo apagado) nunca volte',
               'Nada: sem AUTOINCREMENT você precisa informar o id',
               'Cria uma sequence separada',
               'Gera UUIDs'
@@ -2722,7 +2723,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'fill',
             q: 'Calcule a data daqui a 7 dias.',
             code: 'SELECT date(\'now\', ___);',
-            a: ['\'+7 days\'', '\'+7 day\''],
+            a: ['\'+7 days\'', '\'+7 day\'', '\'7 days\'', '\'7 day\''],
             exp: 'Os modificadores são textos: `\'+7 days\'`, `\'-1 month\'`, `\'start of month\'`. `\'now\'` está em UTC; acrescente `\'localtime\'` para o fuso do aparelho.'
           },
           {
@@ -2890,7 +2891,7 @@ SELECT x FROM n;`,
             q: 'Desde qual versão o SQLite aceita `RIGHT JOIN` e `FULL OUTER JOIN`?',
             opts: ['3.39', '3.0', '3.25', 'Nunca aceitou'],
             a: 0,
-            exp: 'Antes da 3.39 (2022) só existia LEFT JOIN, e os outros tinham de ser simulados. Este app roda uma versão bem mais nova.'
+            exp: 'Antes da 3.39 (2022), o único OUTER JOIN era o LEFT JOIN, e os outros tinham de ser simulados. Este app roda uma versão bem mais nova.'
           },
           {
             t: 'mc',
@@ -3038,9 +3039,9 @@ COMMIT;`,
               ['PostgreSQL', 'READ COMMITTED'],
               ['MySQL (InnoDB)', 'REPEATABLE READ'],
               ['SQLite', 'SERIALIZABLE'],
-              ['Oracle', 'READ COMMITTED (e sem READ UNCOMMITTED)']
+              ['Azure SQL Database', 'READ COMMITTED com READ_COMMITTED_SNAPSHOT ligado']
             ],
-            exp: 'O SQL Server também começa em READ COMMITTED. Saber isso evita surpresas ao migrar uma aplicação de um banco para outro.'
+            exp: 'Oracle e SQL Server (instalado) também começam em READ COMMITTED. Saber isso evita surpresas ao migrar uma aplicação de um banco para outro.'
           }
         ]
       }

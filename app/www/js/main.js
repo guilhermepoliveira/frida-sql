@@ -114,7 +114,7 @@ function boot() {
     else {
       App.tab('trilha');
       if (Store.s.streakSaved) { toast('Sua ofensiva foi protegida por um sachê de proteção.', 'derretida'); delete Store.s.streakSaved; Store.save(); }
-      else if (Store.s.streak.lostAt) { toast('A ofensiva de ' + Store.s.streak.lostAt + ' dias acabou. Bora começar outra?', 'ofendida'); delete Store.s.streak.lostAt; Store.save(); }
+      else if (Store.s.streak.lostAt) { toast('A ofensiva de ' + pl(Store.s.streak.lostAt, 'dia', 'dias') + ' acabou. Bora começar outra?', 'ofendida'); delete Store.s.streak.lostAt; Store.save(); }
     }
   }).catch(function (e) {
     splash.querySelector('.splash-msg').textContent = 'Não consegui iniciar o motor SQL: ' + e;

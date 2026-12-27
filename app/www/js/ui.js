@@ -1,4 +1,6 @@
 /* Utilidades de interface: elementos, ícones, sons, modais, editor SQL, tabelas. */
+/** Número com a palavra no singular ou no plural: pl(1, 'item', 'itens') → '1 item'. */
+function pl(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
 function h(tag, attrs) {
   var el = document.createElement(tag);
   if (attrs) for (var k in attrs) {
@@ -159,7 +161,7 @@ function resultTable(r, opts) {
   opts = opts || {};
   if (!r) return h('div', { class: 'res-empty', text: 'Sem resultado.' });
   if (!r.columns || !r.columns.length) {
-    return h('div', { class: 'res-msg' }, icon('check'), ' Comando executado' + (r.changes ? ' · ' + r.changes + ' linha(s) afetada(s)' : '') + '.');
+    return h('div', { class: 'res-msg' }, icon('check'), ' Comando executado' + (r.changes ? ' · ' + pl(r.changes, 'linha afetada', 'linhas afetadas') : '') + '.');
   }
   var wrap = h('div', { class: 'res-wrap' });
   var t = h('table', { class: 'res' });

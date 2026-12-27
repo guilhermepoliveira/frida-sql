@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.1.1)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.2)</b></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 O Frida nasceu da vontade de ter um app de estudo diário de SQL que fosse divertido como um jogo e sério como um curso: lições curtas, desafios contra o relógio, exercícios que rodam consultas de verdade e um caminho que termina em quem está pronto para trabalhar com bancos de dados.
 
-A mascote é a Frida, minha gata, com seis expressões que reagem ao seu desempenho: **Inocente**, **Desconfiada**, **Ofendida**, **Caçadora**, **Faminta** e **Derretida**.
+A mascote é a Frida, a gata que eu divido com a Giovana, com seis expressões que reagem ao seu desempenho: **Inocente**, **Desconfiada**, **Ofendida**, **Caçadora**, **Faminta** e **Derretida**.
 
 ## O que tem dentro
 
@@ -96,7 +96,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=3 VNAME=1.1.1 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=4 VNAME=1.2 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

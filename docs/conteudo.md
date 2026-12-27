@@ -59,8 +59,8 @@ Definidos em `app/www/js/datasets.js` (não edite). Veja o esquema, as contagens
 npm run schema      # ou: node scripts/schema.js loja
 ```
 
-- `gatos`: tutores, gatos (com `tutor_id` NULL para gatos de rua), consultas (veterinário), petiscos (um com estoque NULL, um com 0), consumo. A Frida é o gato id 1 (tutora Ana Souza).
-- `loja`: clientes (3 sem e-mail; clientes 12 e 29 nunca compraram), categorias, produtos (2 inativos), pedidos (status pendente/pago/enviado/entregue/cancelado), itens_pedido, pagamentos.
+- `gatos`: tutores, gatos (com `tutor_id` NULL para gatos de rua), consultas (veterinário), petiscos (um com estoque NULL, um com 0), consumo. A Frida é o gato id 1 (tutores Guilherme e Giovana).
+- `loja`: clientes (3 sem e-mail; clientes 12, 28 e 29 nunca compraram), categorias, produtos (2 inativos), pedidos (status pendente/pago/enviado/entregue/cancelado), itens_pedido, pagamentos.
 - `rh`: departamentos (um sem local, um sem funcionários), funcionarios (hierarquia por `gerente_id`, CEO sem gerente, 1 sem e-mail), projetos (alguns com `fim` NULL), alocacoes, historico_salarios.
 - `streaming`: usuarios, titulos (filmes e séries), avaliacoes (nota 1–5), visualizacoes.
 - `banco`: contas (uma com saldo negativo), transacoes.

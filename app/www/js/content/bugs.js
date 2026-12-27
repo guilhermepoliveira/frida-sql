@@ -14,7 +14,7 @@ WHERE peso_kg > 5
 ORDER BY peso_kg DESC;`,
     ordered: true,
     hint: "Sem vírgula, a segunda palavra vira outra coisa para o SQL. O quê?",
-    exp: "Sem a vírgula, `nome peso_kg` significa 'a coluna nome com o apelido peso_kg' (o `AS` é opcional). Não dá erro, por isso é um bug traiçoeiro: o resultado tem uma coluna só, com nomes de gatos sob o título errado."
+    exp: "Sem a vírgula, `nome peso_kg` significa 'a coluna nome com o apelido peso_kg' (o `AS` é opcional). Não dá erro, por isso é um bug traiçoeiro: o resultado tem uma coluna só, com nomes de gatos sob o título errado. E, de quebra, o `ORDER BY peso_kg` passa a ordenar pelo apelido, ou seja, pelos nomes em ordem alfabética inversa."
   },
   {
     id: 'bug-02', title: 'Procurando o nada com =', level: 1, db: 'gatos',
@@ -220,7 +220,7 @@ ORDER BY d.nome;`,
   },
   {
     id: 'bug-15', title: 'Cliente em dobro', level: 2, db: 'loja',
-    q: "Deveria listar o `nome` de cada cliente que já comprou algum produto da categoria 'Eletrônicos', **sem repetir**, em ordem alfabética. Tem nome aparecendo várias vezes.",
+    q: "Deveria listar o `nome` de cada cliente que já comprou algum produto da categoria 'Eletrônicos' (`categoria_id = 2`, pedidos de qualquer status), **sem repetir**, em ordem alfabética. Tem nome aparecendo várias vezes.",
     broken: `SELECT c.nome
 FROM clientes c
 JOIN pedidos p ON p.cliente_id = c.id
@@ -521,7 +521,7 @@ GROUP BY c.estado
 ORDER BY pct_cancelado DESC, c.estado;`,
     ordered: true,
     hint: "A taxa é 'cancelados do estado / pedidos do estado'. O `WHERE` deixou sobrar algum pedido não cancelado para o denominador?",
-    exp: "O `WHERE status = 'cancelado'` remove os outros pedidos antes de contar, então o denominador deixa de ser o total do estado; a janela ainda divide pelo total de cancelamentos do país. Taxas por grupo pedem agregação condicional: cancelados (`SUM(CASE ...)`) sobre todos (`COUNT(*)`) no mesmo grupo."
+    exp: "O `WHERE status = 'cancelado'` remove os outros pedidos antes de contar, e os estados sem nenhum cancelamento somem do resultado; além disso, a janela divide pelo total de cancelamentos de todos os estados, não pelos pedidos do próprio estado. Taxas por grupo pedem agregação condicional: cancelados (`SUM(CASE ...)`) sobre todos (`COUNT(*)`) no mesmo grupo."
   },
 
   // ───────────── NÍVEL 5 ─────────────

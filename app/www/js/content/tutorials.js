@@ -20,23 +20,23 @@ FROM gatos
 LIMIT 5;
 \`\`\`
 
-Repare que o gato não guarda o *nome* da tutora; guarda o \`tutor_id\`, um número que aponta para uma linha da tabela \`tutores\`. Esse é o coração do modelo: **cada fato é guardado uma vez só, num lugar só**, e as tabelas se conectam por chaves.
+Repare que o gato não guarda o *nome* do tutor; guarda o \`tutor_id\`, um número que aponta para uma linha da tabela \`tutores\`. Esse é o coração do modelo: **cada fato é guardado uma vez só, num lugar só**, e as tabelas se conectam por chaves.
 
 ### Chaves: como uma linha é encontrada
 
 - A **chave primária** (\`PRIMARY KEY\`) identifica cada linha de forma única. Em \`gatos\`, é a coluna \`id\`.
 - A **chave estrangeira** (\`REFERENCES\`) é uma coluna que guarda a chave primária de outra tabela. \`gatos.tutor_id\` aponta para \`tutores.id\`.
 
-Por que não guardar o nome da tutora direto no gato? Porque, se a Ana mudar de telefone, você atualizaria uma linha em \`tutores\` em vez de caçar todos os gatos dela. Menos repetição, menos chance de dados contraditórios.
+Por que não guardar o nome do tutor direto no gato? Porque, se o Guilherme e a Giovana mudarem de telefone, você atualiza uma única linha em \`tutores\` em vez de caçar todos os gatos deles. Menos repetição, menos chance de dados contraditórios.
 
 \`\`\`sql:gatos
-SELECT g.nome AS gato, t.nome AS tutora, t.cidade
+SELECT g.nome AS gato, t.nome AS tutor, t.cidade
 FROM gatos AS g
 JOIN tutores AS t ON t.id = g.tutor_id
 WHERE t.id = 1;
 \`\`\`
 
-> A Frida mora com a Ana, junto com a Luna e a Lola. Ela insiste que é a chave primária da casa.
+> A Frida mora com o Guilherme e a Giovana, junto com a Luna e a Lola. Ela insiste que é a chave primária da casa.
 
 ### Pensando em conjuntos, não em laços
 
@@ -100,9 +100,9 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
     quiz: [
       {
         "t": "mc",
-        "q": "Por que `gatos` guarda `tutor_id` em vez do nome da tutora?",
+        "q": "Por que `gatos` guarda `tutor_id` em vez do nome do tutor?",
         "opts": [
-          "Para que cada dado da tutora fique guardado num lugar só",
+          "Para que cada dado do tutor fique guardado num lugar só",
           "Porque o SQLite não aceita texto em chaves",
           "Para a consulta ficar mais curta",
           "Porque nomes não podem se repetir"
@@ -134,10 +134,10 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
       {
         "t": "query",
         "db": "gatos",
-        "q": "Liste `nome` e `cidade` (da tutora) de todos os gatos que têm tutora, em qualquer ordem.",
+        "q": "Liste `nome` (do gato) e `cidade` (do tutor) de todos os gatos que têm tutor, em qualquer ordem.",
         "sol": "SELECT g.nome, t.cidade FROM gatos g JOIN tutores t ON t.id = g.tutor_id",
         "hint": "Ligue gatos.tutor_id a tutores.id.",
-        "exp": "O `JOIN` combina cada gato com a linha da tutora cujo `id` é igual ao `tutor_id`. Gatos de rua (tutor_id NULL) ficam de fora."
+        "exp": "O `JOIN` combina cada gato com a linha do tutor cujo `id` é igual ao `tutor_id`. Gatos de rua (tutor_id NULL) ficam de fora."
       }
     ]
   },
@@ -197,7 +197,7 @@ FROM gatos
 WHERE gramas > 6000;   -- erro: coluna "gramas" não existe
 \`\`\`
 
-O SQLite é tolerante e aceita aliases no \`WHERE\`, no \`GROUP BY\` e no \`HAVING\`; o MySQL aceita no \`GROUP BY\`, no \`HAVING\` e no \`ORDER BY\`, mas não no \`WHERE\`. Para escrever SQL que funcione em todo lugar, repita a expressão ou use uma subconsulta/CTE:
+O SQLite é tolerante e aceita aliases no \`WHERE\`, no \`GROUP BY\` e no \`HAVING\`; o MySQL aceita no \`GROUP BY\` e no \`HAVING\`, mas não no \`WHERE\`; o PostgreSQL aceita no \`GROUP BY\`, mas não no \`WHERE\` nem no \`HAVING\`. Para escrever SQL que funcione em todo lugar, repita a expressão ou use uma subconsulta/CTE:
 
 \`\`\`sql:gatos
 WITH pesos AS (
@@ -258,7 +258,7 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
 
 - Ordem lógica: FROM → WHERE → GROUP BY → HAVING → janelas → SELECT → DISTINCT → ORDER BY → LIMIT.
 - Filtro de linha no \`WHERE\`; filtro de grupo no \`HAVING\`.
-- Alias do \`SELECT\` é garantido só no \`ORDER BY\` (SQLite e MySQL são mais flexíveis, mas não conte com isso).
+- Alias do \`SELECT\` é garantido só no \`ORDER BY\` (alguns bancos são mais flexíveis, mas não conte com isso).
 - \`LIMIT\` sem \`ORDER BY\` é sorteio.`,
     quiz: [
       {
@@ -340,7 +340,7 @@ WHERE tutor_id IS NULL;
 
 Se você escrever \`WHERE tutor_id = NULL\`, o resultado é vazio: a comparação é desconhecida para todas as linhas.
 
-O padrão SQL também tem \`IS DISTINCT FROM\`, uma comparação que trata dois NULLs como iguais. O SQLite (3.39+) e o PostgreSQL aceitam; o SQL Server aceita a partir da versão 2022; no MySQL o equivalente é o operador \`<=>\`. No SQLite, \`IS\` e \`IS NOT\` também funcionam entre valores quaisquer.
+O padrão SQL também tem \`IS DISTINCT FROM\`, uma comparação que trata dois NULLs como iguais. O SQLite (3.39+) e o PostgreSQL aceitam; o SQL Server aceita a partir da versão 2022; no MySQL, o operador \`<=>\` faz o papel de \`IS NOT DISTINCT FROM\` (igualdade que considera dois NULLs iguais). No SQLite, \`IS\` e \`IS NOT\` também funcionam entre valores quaisquer.
 
 ### Tabelas-verdade que importam
 
@@ -553,7 +553,7 @@ SELECT 7 / 2      AS inteira,
        CAST(7 AS REAL) / 2 AS com_cast;
 \`\`\`
 
-Em taxas e percentuais, isso dá zero onde você esperava 0,37. Exemplo: proporção de gatos castrados.
+Em taxas e percentuais, isso dá zero onde você esperava 0,76. Exemplo: proporção de gatos castrados.
 
 \`\`\`sql:gatos
 SELECT SUM(castrado) / COUNT(*)         AS errado,
@@ -725,7 +725,7 @@ Por compatibilidade, o SQLite **não verifica chaves estrangeiras** a menos que 
 PRAGMA foreign_keys;
 \`\`\`
 
-Em PostgreSQL, MySQL (InnoDB), SQL Server e Oracle, as FKs são verificadas sempre. Em aplicações reais com SQLite, ligue o pragma ao abrir a conexão.
+Em PostgreSQL, MySQL (InnoDB), SQL Server e Oracle, as FKs são verificadas por padrão. Em aplicações reais com SQLite, ligue o pragma ao abrir a conexão.
 
 ### Encontrando órfãos
 
@@ -925,7 +925,7 @@ ORDER BY c.nome, s.status
 LIMIT 10;
 \`\`\`
 
-São 8 categorias × 5 status = 40 linhas. Esquecer a condição de um JOIN produz exatamente isso, sem querer.
+São 8 categorias × 5 status = 40 linhas (o \`LIMIT 10\` mostra só as primeiras). Esquecer a condição de um JOIN produz exatamente isso, sem querer.
 
 ### Self-join: a tabela com ela mesma
 
@@ -1036,7 +1036,7 @@ WHERE peso_kg > (SELECT AVG(peso_kg) FROM gatos)
 ORDER BY peso_kg DESC;
 \`\`\`
 
-Se a subconsulta escalar devolver mais de uma linha, PostgreSQL, SQL Server e Oracle dão erro. O SQLite pega silenciosamente a primeira linha, o que pode esconder um bug.
+Se a subconsulta escalar devolver mais de uma linha, PostgreSQL, MySQL, SQL Server e Oracle dão erro. O SQLite pega silenciosamente a primeira linha, o que pode esconder um bug.
 
 ### Subconsulta de lista com IN e EXISTS
 
@@ -1120,7 +1120,7 @@ Leia de cima para baixo: primeiro o total de cada pedido, depois o gasto de cada
 ### Desempenho: mitos e verdades
 
 - Em bancos modernos, um \`IN (subconsulta)\`, um \`EXISTS\` e um JOIN equivalente costumam virar **o mesmo plano**. Escolha pela clareza.
-- CTEs: no PostgreSQL até a versão 11, toda CTE era materializada (calculada à parte), o que às vezes impedia otimizações. Do 12 em diante, CTEs simples são incorporadas à consulta, e você pode forçar com \`MATERIALIZED\` / \`NOT MATERIALIZED\`. O SQLite também aceita essas duas palavras.
+- CTEs: no PostgreSQL até a versão 11, toda CTE era materializada (calculada à parte), o que às vezes impedia otimizações. Do 12 em diante, uma CTE não recursiva, sem efeitos colaterais e usada uma única vez é incorporada à consulta, e você pode escolher o comportamento com \`MATERIALIZED\` / \`NOT MATERIALIZED\`. O SQLite também aceita essas duas palavras.
 - Subconsulta correlacionada sem índice na coluna de correlação é a candidata número um a lentidão.
 
 ### Guia rápido de escolha
@@ -1168,7 +1168,8 @@ JOIN traz colunas; EXISTS responde perguntas de sim ou não sem duplicar; CTE or
         "q": "Complete para começar uma CTE chamada `resumo`.",
         "code": "___ resumo AS (SELECT cor, COUNT(*) AS n FROM gatos GROUP BY cor) SELECT * FROM resumo;",
         "a": [
-          "WITH"
+          "WITH",
+          "WITH RECURSIVE"
         ],
         "exp": "CTEs começam com WITH nome AS (consulta)."
       },
@@ -1311,7 +1312,7 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
 
 1. \`COUNT(coluna)\` quando queria \`COUNT(*)\` (perde as linhas com NULL).
 2. Agregação depois de um JOIN que multiplicou linhas (somas infladas).
-3. \`AVG\` de inteiros esperando decimal: no SQLite \`AVG\` sempre devolve REAL, mas em PostgreSQL e SQL Server \`SUM(inteiro)/COUNT(*)\` é divisão inteira.
+3. Média de inteiros esperando decimal: no SQLite \`AVG\` sempre devolve REAL, mas no SQL Server \`AVG\` de uma coluna inteira devolve inteiro (trunca a fração), e em PostgreSQL e SQL Server \`SUM(inteiro) / COUNT(*)\` é divisão inteira.
 4. Filtrar por agregação no \`WHERE\` em vez do \`HAVING\`.`,
     quiz: [
       {
@@ -1347,7 +1348,7 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
         "a": [
           "ELSE"
         ],
-        "exp": "Com ELSE 0 cada linha não cancelada soma zero; sem ELSE viraria NULL (que SUM ignora, mas o resultado de um grupo vazio seria NULL)."
+        "exp": "Com ELSE 0, cada linha não cancelada soma zero. Sem ELSE, ela viraria NULL: o SUM ignora NULLs, mas, se nenhuma linha fosse cancelada, o resultado seria NULL em vez de 0."
       },
       {
         "t": "query",
@@ -1395,15 +1396,17 @@ funcao(...) OVER (
 
 ### Numerando: ROW_NUMBER, RANK e DENSE_RANK
 
-\`\`\`sql:gatos
-SELECT nome, cor, peso_kg,
-       ROW_NUMBER() OVER (ORDER BY peso_kg DESC) AS row_num,
-       RANK()       OVER (ORDER BY peso_kg DESC) AS rnk,
-       DENSE_RANK() OVER (ORDER BY peso_kg DESC) AS dense
-FROM gatos
-ORDER BY peso_kg DESC
-LIMIT 8;
+\`\`\`sql:rh
+SELECT nome, salario,
+       ROW_NUMBER() OVER (ORDER BY salario) AS row_num,
+       RANK()       OVER (ORDER BY salario) AS rnk,
+       DENSE_RANK() OVER (ORDER BY salario) AS dense
+FROM funcionarios
+ORDER BY salario, nome
+LIMIT 6;
 \`\`\`
+
+Repare nos dois salários de 2.400 (a dupla de estagiários): \`ROW_NUMBER\` dá 1 e 2, \`RANK\` dá 1 aos dois e salta para 3, e \`DENSE_RANK\` dá 1 aos dois e segue com 2.
 
 - \`ROW_NUMBER\`: 1, 2, 3... sempre únicos (empates desempatados arbitrariamente; acrescente colunas no ORDER BY para ficar determinístico).
 - \`RANK\`: empates recebem o mesmo número e pulam os seguintes (1, 2, 2, 4).
@@ -1482,7 +1485,7 @@ Quando quiser acumular linha a linha sem surpresa, escreva \`ROWS BETWEEN UNBOUN
 
 ### Outras funções úteis
 
-- \`FIRST_VALUE(col)\` / \`LAST_VALUE(col)\` / \`NTH_VALUE(col, n)\`: valores de posições da moldura. Atenção: \`LAST_VALUE\` com a moldura padrão devolve a própria linha; use \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`.
+- \`FIRST_VALUE(col)\` / \`LAST_VALUE(col)\` / \`NTH_VALUE(col, n)\`: valores de posições da moldura. Atenção: com \`ORDER BY\` e a moldura padrão, \`LAST_VALUE\` para na linha atual (ou no último empate dela); para pegar o último da partição, use \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`.
 - \`NTILE(n)\`: divide em \`n\` faixas (quartis com \`NTILE(4)\`).
 - \`PERCENT_RANK()\` e \`CUME_DIST()\`: posição relativa entre 0 e 1.
 
@@ -1634,7 +1637,7 @@ FROM equipe
 ORDER BY nivel, nome;
 \`\`\`
 
-A âncora é o CTO (nível 0). Cada rodada encontra os subordinados diretos de quem entrou na rodada anterior. O freio aqui é natural: quando chega aos estagiários, ninguém responde a eles e a rodada sai vazia.
+A âncora é o CTO (nível 0). Cada rodada encontra os subordinados diretos de quem entrou na rodada anterior. O freio aqui é natural: quando uma rodada só traz pessoas que não gerenciam ninguém (como o estagiário Ulisses), a rodada seguinte sai vazia.
 
 ### Montando o caminho completo
 
@@ -1838,7 +1841,7 @@ ORDER BY horas_ate_pagar DESC
 LIMIT 5;
 \`\`\`
 
-Idade em anos completos, um cálculo clássico:
+Idade aproximada em anos, um cálculo clássico (dividir por 365,25 compensa os anos bissextos):
 
 \`\`\`sql:gatos
 SELECT nome, nascimento,
@@ -1990,7 +1993,7 @@ FROM produtos
 WHERE nome GLOB '*[0-9]*';   -- nomes que contêm algum dígito
 \`\`\`
 
-\`GLOB\` é exclusivo do SQLite. Nos outros bancos, padrões mais ricos usam expressões regulares: \`~\` e \`~*\` no PostgreSQL, \`REGEXP_LIKE\` no MySQL 8 e no Oracle. O SQL Server não tinha regex nativo por muito tempo, mas aceita classes como \`[0-9]\` dentro do próprio \`LIKE\` (e a versão 2025 trouxe funções \`REGEXP_*\`). O SQLite aceita o operador \`REGEXP\`, mas só se a aplicação registrar a função; no app ela não existe.
+\`GLOB\` é exclusivo do SQLite. Nos outros bancos, padrões mais ricos usam expressões regulares: \`~\` e \`~*\` no PostgreSQL, \`REGEXP\` / \`REGEXP_LIKE\` no MySQL e \`REGEXP_LIKE\` no Oracle. O SQL Server não tinha regex nativo por muito tempo, mas aceita classes como \`[0-9]\` dentro do próprio \`LIKE\` (e a versão 2025 trouxe funções \`REGEXP_*\`). O SQLite aceita o operador \`REGEXP\`, mas só se a aplicação registrar a função; no app ela não existe.
 
 ### Maiúsculas e minúsculas nos outros bancos
 
@@ -1998,7 +2001,7 @@ Isso depende da **collation** (regra de comparação de texto):
 
 - **PostgreSQL**: comparações e \`LIKE\` diferenciam maiúsculas; existe \`ILIKE\` para ignorar.
 - **MySQL**: a collation padrão (\`utf8mb4_0900_ai_ci\`) ignora maiúsculas e acentos (\`ci\` = *case insensitive*, \`ai\` = *accent insensitive*).
-- **SQL Server**: depende da collation da instância; a mais comum é insensível a maiúsculas.
+- **SQL Server**: depende da collation (da instância, do banco ou da coluna); a padrão da instalação é insensível a maiúsculas.
 - **Oracle**: diferencia por padrão.
 - **SQLite**: \`=\` diferencia; \`LIKE\` não (para ASCII). Para \`=\` sem diferenciar, use \`COLLATE NOCASE\`.
 
@@ -2024,7 +2027,7 @@ Os índices de \`substr\` começam em **1**, não em 0. Isso vale para todos os 
 
 ### Exemplo: separando prefixo e nome
 
-Os produtos de livros têm o formato "Tipo: Título". Vamos separar:
+Os produtos da categoria Livros têm o formato "Tipo: Título". Vamos separar:
 
 \`\`\`sql:loja
 SELECT nome,
@@ -2172,7 +2175,7 @@ LIMIT 6;
 1. Os \`WHEN\` são avaliados **em ordem** e o primeiro verdadeiro vence. Por isso a faixa de porte acima funciona sem escrever \`peso_kg >= 3 AND peso_kg < 5\`.
 2. Sem \`ELSE\`, o que não casar vira **NULL**.
 3. NULL não casa com nada no CASE simples: \`CASE x WHEN NULL THEN ...\` nunca é verdadeiro. Use a forma pesquisada com \`WHEN x IS NULL\`.
-4. Todos os ramos devem devolver tipos compatíveis. Em PostgreSQL e SQL Server, misturar texto e número dá erro; o SQLite aceita, mas o resultado fica confuso.
+4. Todos os ramos devem devolver tipos compatíveis. Em PostgreSQL e SQL Server, misturar texto e número costuma dar erro; o SQLite aceita, mas o resultado fica confuso.
 
 \`\`\`sql:gatos
 SELECT nome,
@@ -2249,7 +2252,7 @@ FROM contas
 ORDER BY saldo;
 \`\`\`
 
-\`NULLIF(x, 0)\` é um atalho para \`CASE WHEN x = 0 THEN NULL ELSE x END\`. O SQLite devolve NULL ao dividir por zero, mas PostgreSQL, SQL Server e Oracle dão **erro**, então o hábito vale ouro.
+\`NULLIF(x, 0)\` é um atalho para \`CASE WHEN x = 0 THEN NULL ELSE x END\`. O SQLite (e o MySQL, por padrão) devolve NULL ao dividir por zero, mas PostgreSQL, SQL Server e Oracle dão **erro**, então o hábito vale ouro.
 
 ### CASE no WHERE (com moderação)
 
@@ -2306,7 +2309,8 @@ CASE devolve um valor; o primeiro WHEN verdadeiro vence; sem ELSE, vem NULL. Use
         "q": "Complete para contar só os gatos castrados.",
         "code": "SELECT COUNT(CASE WHEN castrado = 1 THEN 1 ___) FROM gatos;",
         "a": [
-          "END"
+          "END",
+          "ELSE NULL END"
         ],
         "exp": "Sem ELSE, as linhas não castradas viram NULL e o COUNT as ignora."
       },
@@ -2330,11 +2334,11 @@ CASE devolve um valor; o primeiro WHEN verdadeiro vence; sem ELSE, vem NULL. Use
     level: 3,
     mins: 14,
     summary: "Usuários ativos, aderência, retenção mês a mês, conversão e ticket médio: as métricas que todo time de produto pede.",
-    md: `Times de produto vivem de poucas perguntas: **quantas pessoas usam? elas voltam? elas pagam?** Neste tutorial você transforma essas perguntas em SQL usando o banco \`streaming\` (usuários assistindo títulos) e a \`loja\`.
+    md: `Times de produto vivem de poucas perguntas: **quantas pessoas usam? elas voltam? elas pagam?** Neste tutorial você transforma essas perguntas em SQL usando o banco \`streaming\` (usuários assistindo a títulos) e a \`loja\`.
 
 ### Antes de tudo: defina "ativo"
 
-Toda métrica de uso depende de uma definição. "Ativo" pode ser abrir o app, assistir um minuto, assistir um episódio inteiro. Aqui, **um usuário é ativo num período se tem pelo menos uma linha em \`visualizacoes\` nesse período**. Escreva a definição no topo da consulta, em comentário: quem ler depois vai agradecer.
+Toda métrica de uso depende de uma definição. "Ativo" pode ser abrir o app, assistir a um minuto de vídeo, assistir a um episódio inteiro. Aqui, **um usuário é ativo num período se tem pelo menos uma linha em \`visualizacoes\` nesse período**. Escreva a definição no topo da consulta, em comentário: quem ler depois vai agradecer.
 
 ### DAU, WAU e MAU
 
@@ -2382,7 +2386,7 @@ ORDER BY m.mes DESC
 LIMIT 6;
 \`\`\`
 
-Dividimos por 30 para simplificar; num relatório real, divida pelo número de dias do mês (ou gere um calendário com CTE recursiva). Repare que fazemos \`SUM(d.dau)\` e não \`COUNT\`: os dias sem nenhum uso não existem na tabela, mas contam como zero no denominador.
+Dividimos por 30 para simplificar; num relatório real, divida pelo número de dias do mês (ou gere um calendário com CTE recursiva). Repare que fazemos \`SUM(d.dau) / 30\` e não \`AVG(d.dau)\`: os dias sem nenhum uso não existem na tabela, e o \`AVG\` os ignoraria; dividindo a soma pelo número de dias, eles entram como zero.
 
 ### Retenção mês a mês
 
@@ -2416,14 +2420,14 @@ O último mês da série sempre parece péssimo: o "mês seguinte" ainda não ac
 
 ### Conversão
 
-Conversão é **quem fez a ação ÷ quem poderia ter feito**. A parte difícil é o denominador. Exemplo: dos usuários cadastrados, quantos avaliaram algum título?
+Conversão é **quem fez a ação ÷ quem poderia ter feito**. A parte difícil é o denominador. Exemplo: dos usuários cadastrados, quantos já deram nota máxima (5) a algum título?
 
 \`\`\`sql:streaming
 SELECT COUNT(*) AS usuarios,
-       COUNT(DISTINCT a.usuario_id) AS avaliaram,
+       COUNT(DISTINCT a.usuario_id) AS deram_nota_5,
        ROUND(100.0 * COUNT(DISTINCT a.usuario_id) / COUNT(DISTINCT u.id), 1) AS conversao_pct
 FROM usuarios u
-LEFT JOIN (SELECT DISTINCT usuario_id FROM avaliacoes) a ON a.usuario_id = u.id;
+LEFT JOIN (SELECT DISTINCT usuario_id FROM avaliacoes WHERE nota = 5) a ON a.usuario_id = u.id;
 \`\`\`
 
 E a distribuição por plano, útil para ver onde está a receita:
@@ -2570,7 +2574,7 @@ ORDER BY p.cliente_id, p.data_pedido
 LIMIT 8;
 \`\`\`
 
-Por que não usar \`julianday\` e dividir por 30? Porque meses têm tamanhos diferentes, e uma compra em 31/01 e outra em 01/02 ficariam no "mesmo mês" de distância quando estão em meses diferentes do calendário.
+Por que não usar \`julianday\` e dividir por 30? Porque meses têm tamanhos diferentes, e uma compra em 31/01 e outra em 01/02 ficariam a "0 mês" de distância, embora estejam em meses diferentes do calendário.
 
 ### Passo 3: montando a matriz
 
@@ -2640,7 +2644,7 @@ FROM matriz
 ORDER BY coorte;
 \`\`\`
 
-Aqui usamos coortes **anuais** e o ano-calendário seguinte, só para mostrar a variação. Escolha o grão (mês, trimestre, ano) conforme o ritmo do negócio: apps de uso diário olham semanas; lojas de móveis olham anos.
+Aqui usamos coortes **anuais** e o ano-calendário seguinte, só para mostrar a variação. A coorte de 2026 aparece com 0% porque o ano seguinte dela ainda não aconteceu: é o mesmo "buraco à direita" de antes. Escolha o grão (mês, trimestre, ano) conforme o ritmo do negócio: apps de uso diário olham semanas; lojas de móveis olham anos.
 
 ### Variações úteis
 
@@ -2783,6 +2787,8 @@ ORDER BY ordem;
 - \`pct_do_topo\`: conversão acumulada desde o início.
 - \`pct_da_anterior\`: taxa de passagem de cada degrau. **É aqui que se encontra o vazamento.**
 
+No banco de exemplo, o único vazamento está no primeiro degrau: dos 40 cadastrados, 37 fizeram pedido, e esses 37 também pagaram e receberam algum pedido.
+
 > A Frida tem um funil próprio: ouvir o pacote de sachê, correr para a cozinha, miar, receber. A taxa de passagem dela é de 100%, ela insiste.
 
 ### Funil de pedidos (estado atual)
@@ -2809,6 +2815,8 @@ SELECT COUNT(*) AS pedidos_com_pagamento,
 FROM pedidos p
 JOIN pagamentos pg ON pg.pedido_id = p.id;
 \`\`\`
+
+Nos dados de exemplo, os 103 pagamentos caíram dentro do prazo (todos no mesmo dia do pedido); em dados reais, é comum essa taxa revelar um atraso.
 
 ### Cuidados
 
@@ -3009,7 +3017,7 @@ WHERE email IS NULL OR trim(email) = '';
 ### Previna em vez de remediar
 
 - Restrições \`UNIQUE\` na chave de negócio (inclusive compostas).
-- Índices únicos sobre expressões normalizadas, como \`CREATE UNIQUE INDEX ux_email ON clientes(lower(email))\`, aceito por SQLite e PostgreSQL.
+- Índices únicos sobre expressões normalizadas, como \`CREATE UNIQUE INDEX ux_email ON clientes(lower(email))\`, aceito por SQLite, PostgreSQL e Oracle (no MySQL 8.0.13+ a expressão vai entre parênteses extras; no SQL Server, indexa-se uma coluna computada).
 - \`INSERT ... ON CONFLICT DO NOTHING\` (SQLite, PostgreSQL) ou \`INSERT IGNORE\` (MySQL) em cargas repetidas.
 - Normalizar texto na entrada (trim, minúsculas para e-mail).`,
     quiz: [
@@ -3150,7 +3158,7 @@ pivo AS (
 SELECT ano, pix, cartao, boleto, total FROM pivo ORDER BY ord, ano;
 \`\`\`
 
-PostgreSQL, MySQL, SQL Server e Oracle oferecem \`GROUP BY ROLLUP(...)\`, que gera subtotais automaticamente; o SQLite não tem \`ROLLUP\`, daí o \`UNION ALL\`.
+PostgreSQL, SQL Server e Oracle oferecem \`GROUP BY ROLLUP(...)\` (o MySQL usa \`GROUP BY ... WITH ROLLUP\` e, nas versões mais novas, como a 8.4, também aceita \`ROLLUP(...)\`), que gera subtotais automaticamente; o SQLite não tem \`ROLLUP\`, daí o \`UNION ALL\`.
 
 ### Despivotar com UNION ALL
 
@@ -3189,7 +3197,7 @@ ORDER BY l.ano, metodo;
 
 \`\`\`sql
 SELECT ano, [pix], [cartão], [boleto]
-FROM (SELECT YEAR(data) AS ano, metodo, valor FROM pagamentos) AS fonte
+FROM (SELECT YEAR(pago_em) AS ano, metodo, valor FROM pagamentos) AS fonte
 PIVOT (SUM(valor) FOR metodo IN ([pix], [cartão], [boleto])) AS p;
 \`\`\`
 
@@ -3251,16 +3259,16 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
     level: 3,
     mins: 15,
     summary: "De uma planilha bagunçada a um modelo limpo: anomalias, dependências e as três primeiras formas normais.",
-    md: `Normalizar é organizar tabelas para que **cada fato seja guardado uma única vez**. O objetivo não é burocracia: é evitar as *anomalias*, situações em que inserir, alterar ou apagar um dado deixa o banco contraditório. Vamos partir de uma planilha real de pedidos, do jeito que ela costuma chegar.
+    md: `Normalizar é organizar tabelas para que **cada fato seja guardado uma única vez**. O objetivo não é burocracia: é evitar as *anomalias*, situações em que inserir, alterar ou apagar um dado deixa o banco contraditório. Vamos partir de uma planilha de pedidos típica, do jeito que ela costuma chegar.
 
 ### A planilha bagunçada
 
 \`\`\`sql:loja
 WITH planilha(pedido, data, cliente, cidade_cliente, telefone, produtos, total) AS (
   VALUES
-    (101, '2025-03-02', 'Ana Souza',  'São Paulo',      '11 98877-1020', 'Ração Premium 3kg; Arranhador Torre', 389.80),
+    (101, '2025-03-02', 'Ana Souza',  'São Paulo',      '11 93456-7788', 'Ração Premium 3kg; Arranhador Torre', 389.80),
     (102, '2025-03-05', 'Bruno Lima', 'Rio de Janeiro', '21 97766-2233', 'Caneca Térmica',                       59.90),
-    (103, '2025-03-09', 'Ana Souza',  'Sao Paulo',      '11 98877-1020', 'Caixa de Areia; Fonte de Água Pet',    210.00)
+    (103, '2025-03-09', 'Ana Souza',  'Sao Paulo',      '11 93456-7788', 'Caixa de Areia; Fonte de Água Pet',    210.00)
 )
 SELECT * FROM planilha;
 \`\`\`
@@ -3506,7 +3514,7 @@ FROM dias;
 | Snapshot periódico | um período | saldo de cada conta no fim do mês |
 | Snapshot acumulado | um processo | um pedido, com datas de cada etapa |
 
-Exemplo de snapshot periódico no \`banco\`: o movimento líquido de cada conta por mês.
+Exemplo de snapshot periódico no \`banco\`: o movimento líquido de cada conta por mês (um snapshot completo guardaria também o saldo no fim do mês).
 
 \`\`\`sql:banco
 SELECT conta_id, strftime('%Y-%m', data) AS mes,
@@ -3602,7 +3610,7 @@ Data warehouses como BigQuery, Snowflake, Redshift, Azure Synapse e o próprio P
 
 ### Como funciona (B-tree)
 
-A estrutura mais comum é a **árvore B** (B-tree; no SQLite, uma variação chamada B+tree). Ela guarda os valores da coluna **em ordem**, junto com um ponteiro para a linha. Por estar ordenada, permite:
+A estrutura mais comum é a **árvore B** (B-tree; o SQLite usa B-trees nos índices e a variação B+tree nas tabelas). Ela guarda os valores da coluna **em ordem**, junto com um ponteiro para a linha. Por estar ordenada, permite:
 
 - **Busca por igualdade**: \`WHERE email = 'x'\`.
 - **Busca por intervalo**: \`WHERE data BETWEEN a AND b\`, \`WHERE preco > 100\`.
@@ -3706,7 +3714,7 @@ O SQL Server permite acrescentar colunas só para cobertura com \`INCLUDE (...)\
 
 ### O que impede o uso do índice
 
-- **Funções na coluna**: \`WHERE lower(email) = 'x'\` não usa o índice em \`email\`. Solução: índice de expressão (\`CREATE INDEX ... ON clientes (lower(email))\`, aceito por SQLite e PostgreSQL) ou normalizar o dado na gravação.
+- **Funções na coluna**: \`WHERE lower(email) = 'x'\` não usa o índice em \`email\`. Solução: índice de expressão (\`CREATE INDEX ... ON clientes (lower(email))\`, aceito por SQLite, PostgreSQL e Oracle, e pelo MySQL 8.0.13+ com parênteses extras) ou normalizar o dado na gravação.
 - **Curinga no começo**: \`LIKE '%gato'\`.
 - **Conversões implícitas** de tipo entre a coluna e o valor.
 - **Baixa seletividade**: se o filtro devolve metade da tabela, ler tudo sequencialmente pode ser mais barato, e o otimizador escolhe o \`SCAN\` de propósito.
@@ -4045,7 +4053,8 @@ O padrão define o mínimo; cada banco implementa do seu jeito:
 
 \`\`\`sql
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
--- SQL Server e MySQL: antes de iniciar a transação; PostgreSQL: logo depois do BEGIN
+-- SQL Server: vale para a sessão dali em diante; MySQL: vale para a próxima transação;
+-- PostgreSQL: logo depois do BEGIN (ou BEGIN ISOLATION LEVEL SERIALIZABLE)
 \`\`\`
 
 ### Como o SQLite lida com concorrência
@@ -4135,7 +4144,7 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
 - **MySQL**: código aberto (mantido pela Oracle; o MariaDB é um derivado da comunidade), muito popular na web, simples de operar. Desde a versão 8.0 tem CTEs e funções de janela.
 - **SQL Server**: da Microsoft, forte no mundo corporativo, integrado a ferramentas como SSMS, Power BI e Azure. O dialeto se chama **T-SQL**.
 - **Oracle Database**: veterano do mercado corporativo, presente em bancos, telecom e governo; dialeto com PL/SQL para procedimentos. As versões recentes se chamam 23ai e 26ai.
-- **SQLite**: uma biblioteca, não um servidor. O banco é um arquivo. Está em celulares, navegadores, carros e no próprio Frida. Ideal para apps e uso local; não foi feito para muitos escritores simultâneos.
+- **SQLite**: uma biblioteca, não um servidor. O banco é um arquivo. Está em celulares, navegadores, carros e no próprio app Frida. Ideal para apps e uso local; não foi feito para muitos escritores simultâneos.
 
 ### Tabela de diferenças de sintaxe
 
@@ -4144,7 +4153,7 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
 | Limitar linhas | \`LIMIT 10\` ou \`FETCH FIRST 10 ROWS ONLY\` | \`LIMIT 10\` | \`TOP (10)\` ou \`OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY\` | \`FETCH FIRST 10 ROWS ONLY\` (12c+) | \`LIMIT 10\` |
 | Pular linhas | \`OFFSET 20\` | \`LIMIT 20, 10\` ou \`OFFSET\` | \`OFFSET 20 ROWS\` | \`OFFSET 20 ROWS\` | \`OFFSET 20\` |
 | Autoincremento | \`GENERATED ALWAYS AS IDENTITY\` (ou \`SERIAL\`) | \`AUTO_INCREMENT\` | \`IDENTITY(1,1)\` | \`GENERATED AS IDENTITY\` (12c+) ou sequência | \`INTEGER PRIMARY KEY\` |
-| Concatenar | barras duplas, \`concat()\` | \`CONCAT(a, b)\` | \`a + b\`, \`CONCAT()\`; barras duplas no 2025 | barras duplas | barras duplas, \`concat()\` |
+| Concatenar | barras duplas, \`concat()\` | \`CONCAT(a, b)\` | \`a + b\`, \`CONCAT()\`; barras duplas a partir do 2025 | barras duplas | barras duplas, \`concat()\` |
 | Upsert | \`ON CONFLICT ... DO UPDATE\`; \`MERGE\` (15+) | \`ON DUPLICATE KEY UPDATE\` | \`MERGE\` | \`MERGE\` | \`ON CONFLICT ... DO UPDATE\` |
 | Juntar textos | \`string_agg(x, ',')\` | \`GROUP_CONCAT(x SEPARATOR ',')\` | \`STRING_AGG(x, ',')\` (2017+) | \`LISTAGG(x, ',') WITHIN GROUP (ORDER BY x)\` | \`group_concat(x, ',')\` |
 | Data e hora atual | \`now()\` | \`NOW()\` | \`SYSDATETIME()\`, \`GETDATE()\` | \`SYSTIMESTAMP\`, \`SYSDATE\` | \`datetime('now')\` (UTC) |
@@ -4156,9 +4165,9 @@ Na tabela, "barras duplas" é o operador \`||\` (\`a || b\`). Algumas notas que 
 
 - No MySQL, \`||\` é o **OU lógico**, a menos que o modo \`PIPES_AS_CONCAT\` esteja ligado.
 - No SQL Server, \`+\` com um NULL dá NULL; \`CONCAT()\` trata NULL como texto vazio.
-- No Oracle, \`''\` é NULL, então \`'a' || NULL\` dá \`'a'\` (diferente de todos os outros, onde dá NULL).
-- No SQL Server, \`TOP\` e \`OFFSET ... FETCH\` exigem \`ORDER BY\` para fazer sentido; \`OFFSET\` exige \`ORDER BY\` obrigatoriamente.
-- Para aspas em nomes: aspas duplas no padrão (PostgreSQL, Oracle, SQLite), crases no MySQL e colchetes no SQL Server.
+- No Oracle, \`''\` é NULL, então \`'a' || NULL\` dá \`'a'\` (nos outros bancos que usam \`||\` para concatenar, dá NULL).
+- No SQL Server, \`TOP\` sem \`ORDER BY\` devolve linhas quaisquer, e \`OFFSET ... FETCH\` só é aceito junto com \`ORDER BY\`.
+- Para aspas em nomes: aspas duplas no padrão (PostgreSQL, Oracle, SQLite), crases no MySQL e colchetes no SQL Server (que também aceita aspas duplas com a configuração padrão \`QUOTED_IDENTIFIER ON\`).
 
 ### Vendo os equivalentes no SQLite
 
@@ -4200,7 +4209,7 @@ INSERT INTO produtos (id, nome, categoria_id, preco)
 VALUES (1, 'Livro: SQL na Prática', 1, 39.90)
 ON CONFLICT (id) DO UPDATE SET preco = excluded.preco;
 
--- MySQL 8
+-- MySQL 8.0.19+
 INSERT INTO produtos (id, nome, categoria_id, preco)
 VALUES (1, 'Livro: SQL na Prática', 1, 39.90) AS novo
 ON DUPLICATE KEY UPDATE preco = novo.preco;
@@ -4351,7 +4360,7 @@ WITH fichas(id, doc) AS (
   VALUES (1, '{"nome":"Frida","brinquedos":["bolinha","varinha"]}'),
          (3, '{"nome":"Mia","brinquedos":["ratinho"]}')
 )
-SELECT f.doc ->> '$.nome' AS gata, b.value AS brinquedo
+SELECT f.doc ->> '$.nome' AS gato, b.value AS brinquedo
 FROM fichas f, json_each(f.doc, '$.brinquedos') AS b;
 \`\`\`
 
@@ -4630,7 +4639,7 @@ Nada convence mais que um projeto real: pegue um conjunto de dados público (dad
 
 ### Pergunta 1: o segundo maior salário
 
-Clássica. A versão ingênua quebra com empates; a robusta usa \`DENSE_RANK\`:
+Clássica. A versão ingênua (\`ORDER BY salario DESC LIMIT 1 OFFSET 1\`) quebra quando há empate no topo; a robusta usa \`DENSE_RANK\`:
 
 \`\`\`sql:rh
 WITH r AS (
@@ -4640,7 +4649,7 @@ WITH r AS (
 SELECT nome, salario FROM r WHERE pos = 2;
 \`\`\`
 
-Alternativa sem janela, também correta: \`SELECT MAX(salario) FROM funcionarios WHERE salario < (SELECT MAX(salario) FROM funcionarios)\`. Mencione as duas e explique a diferença no caso de empates.
+Alternativa sem janela, também correta (mas devolve só o valor, sem o nome): \`SELECT MAX(salario) FROM funcionarios WHERE salario < (SELECT MAX(salario) FROM funcionarios)\`. Mencione as duas e explique por que ambas resistem a empates no topo, ao contrário do \`LIMIT 1 OFFSET 1\`.
 
 ### Pergunta 2: top N por grupo
 
@@ -4701,7 +4710,7 @@ LIMIT 6;
 
 ### Pergunta 5: sequências consecutivas
 
-"Usuários que assistiram algo em 3 dias seguidos" é de nível avançado. O truque das **ilhas**: data menos o número da linha é constante dentro de uma sequência de dias consecutivos.
+"Usuários que assistiram a algo em 3 dias seguidos" é de nível avançado. O truque das **ilhas**: data menos o número da linha é constante dentro de uma sequência de dias consecutivos.
 
 \`\`\`sql:streaming
 WITH dias AS (
@@ -4832,7 +4841,7 @@ ORDER BY receita DESC
 LIMIT 5;
 \`\`\`
 
-Repare que, além da forma, a versão nova **corrigiu um bug**: \`count(*)\` contava itens, não pedidos. Código legível revela erros.
+Repare que, além da forma, a versão nova **corrigiu dois bugs**: \`count(*)\` contava itens, não pedidos, e agrupar só por \`c.nome\` juntaria clientes homônimos. Código legível revela erros.
 
 ### Regras de formatação
 
@@ -4920,7 +4929,7 @@ Ao revisar o SQL de alguém, passe por estas perguntas:
 
 ### Ferramentas
 
-Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras configuráveis por dialeto), os formatadores embutidos em DBeaver, DataGrip, Azure Data Studio e VS Code. Em projetos com dbt, o SQLFluff costuma rodar na integração contínua, recusando código fora do padrão. Combine as regras com a equipe uma vez e deixe a ferramenta cobrar.`,
+Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras configuráveis por dialeto), os formatadores embutidos em DBeaver e DataGrip e as extensões do VS Code. Em projetos com dbt, o SQLFluff costuma rodar na integração contínua, recusando código fora do padrão. Combine as regras com a equipe uma vez e deixe a ferramenta cobrar.`,
     quiz: [
       {
         "t": "mc",

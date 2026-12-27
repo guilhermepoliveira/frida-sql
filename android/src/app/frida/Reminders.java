@@ -93,12 +93,13 @@ public class Reminders {
         String hi = name.isEmpty() ? "" : name + ", ";
         String[] titles = { "A Frida está faminta… de SQL", "Que barulho foi esse?", "Mosca. Dois metros.", "Só mais um pouquinho", "Hora do seu SELECT diário" };
         String[] texts = {
-            hi + "uma lição rapidinha e ela fica satisfeita. Prometo que é menos que dez minutos.",
+            hi + "uma lição rapidinha e ela fica satisfeita. Prometo que leva menos de dez minutos.",
             "Era a Frida lembrando da sua prática de hoje. " + (streak > 0 ? "Sua ofensiva de " + streak + (streak == 1 ? " dia" : " dias") + " está esperando." : "Bora começar uma ofensiva?"),
             hi + "tem uma consulta esperando por você. A Frida já está em posição de caça.",
             "Uma lição hoje e a Frida derrete de orgulho." + (streak > 1 ? " Não deixe a ofensiva de " + streak + " dias escapar!" : ""),
-            hi + "5 minutos de SQL por dia fazem você chegar pronto ao trabalho com dados."
+            hi + "cinco minutos de SQL por dia e o trabalho com dados fica cada vez mais natural."
         };
+        for (int i = 0; i < texts.length; i++) texts[i] = texts[i].substring(0, 1).toUpperCase() + texts[i].substring(1);
         int k = new Random().nextInt(titles.length);
         if (streak >= 3 && new Random().nextBoolean()) k = 1;
 
