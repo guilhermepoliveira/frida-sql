@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/www/img/frida-sentada.png" width="140" alt="Frida, uma gata preta sentada">
+  <img src="app/www/img/frida-capa.png" width="200" alt="Frida, uma gata preta sentada">
 </p>
 
 <h1 align="center">Frida · SQL</h1>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.1)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.1.1)</b></a>
 </p>
 
 <p align="center">
@@ -79,6 +79,7 @@ app/www/              o app (index.html, css, js)
 android/              código Android (Java) e recursos
 scripts/build-apk.sh  gera o APK sem Gradle
 scripts/validate.js   roda cada solução no SQLite e confere o conteúdo
+scripts/recorte.py    recorta a arte da Frida do fundo sem deixar halo
 docs/                 telas e guia de escrita de conteúdo
 apk/frida.apk         APK pronto para instalar
 ```
@@ -95,7 +96,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=2 VNAME=1.1 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=3 VNAME=1.1.1 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.
