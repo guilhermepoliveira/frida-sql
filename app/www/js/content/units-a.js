@@ -1,0 +1,4161 @@
+// Frida — trilha principal, unidades 1 a 8 (fundamentos de SQL).
+// Gerado a partir de dados puros; somente objetos, arrays e strings.
+window.FR = window.FR || {};
+FR.units = (FR.units || []).concat([
+  {
+    id: 'u01',
+    n: 1,
+    title: 'Primeiros passos',
+    desc: 'O que são dados, bancos e tabelas — e o seu primeiro SELECT.',
+    color: 'pink',
+    mood: 'inocente',
+    lessons: [
+      {
+        id: 'u01l1',
+        title: 'Dados, bancos e SGBDs',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Tudo começa com dados',
+            md: `**Dado** é qualquer fato registrado: o nome de uma gata, o peso dela, a data da última vacina.
+
+Sozinho, um dado diz pouco. Organizado, ele vira **informação**: "a Frida pesa 4,2 kg e foi ao veterinário duas vezes".
+
+Um **banco de dados** é uma coleção organizada de dados, guardada de um jeito que facilita encontrar, juntar e atualizar tudo depois.
+
+> Eu registro tudo também: horário da ração, posição do sol no sofá, quem me deve carinho.`
+          },
+          {
+            t: 'card',
+            title: 'E o tal do SGBD?',
+            md: `Você não mexe nos arquivos do banco diretamente. Quem faz isso é o **SGBD** (Sistema Gerenciador de Banco de Dados): o programa que guarda os dados, controla quem acessa, evita que duas pessoas estraguem a mesma informação ao mesmo tempo e responde às suas perguntas.
+
+Exemplos de SGBDs famosos:
+
+- **PostgreSQL**, **MySQL**, **SQL Server**, **Oracle**
+- **SQLite** — leve, cabe dentro de um app. É ele que roda aqui no Frida, offline!
+
+Você conversa com todos eles usando a mesma língua: **SQL**.`
+          },
+          {
+            t: 'mc',
+            q: 'Qual destas opções é um **dado**?',
+            opts: ['O peso da Frida: 4,2 kg', 'O PostgreSQL', 'Uma tabela vazia', 'A linguagem SQL'],
+            a: 0,
+            exp: 'Um dado é um fato registrado, como um peso. PostgreSQL é um SGBD, SQL é uma linguagem e uma tabela é a estrutura que guarda os dados.'
+          },
+          {
+            t: 'mc',
+            q: 'O que faz um **SGBD**?',
+            opts: [
+              'Guarda os dados, controla o acesso e responde às consultas',
+              'Desenha gráficos bonitos para apresentações',
+              'É só um arquivo de planilha',
+              'Converte SQL em Python'
+            ],
+            a: 0,
+            exp: 'O SGBD é o software que administra o banco: armazenamento, segurança, consistência e execução das consultas. Planilha não é SGBD.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada termo ao seu significado.',
+            pairs: [
+              ['Dado', 'Fato registrado, como um nome ou um peso'],
+              ['Banco de dados', 'Coleção organizada de dados'],
+              ['SGBD', 'Programa que administra o banco'],
+              ['SQL', 'Linguagem para conversar com o banco']
+            ],
+            exp: 'Dado é a matéria-prima; o banco organiza; o SGBD administra; o SQL é como você pede as coisas.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual destes **não** é um SGBD?',
+            opts: ['Microsoft Excel', 'SQLite', 'PostgreSQL', 'Oracle Database'],
+            a: 0,
+            exp: 'O Excel é uma planilha: ótimo para cálculos rápidos, mas não oferece transações, controle de concorrência nem SQL como um SGBD.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que o Frida usa **SQLite**?',
+            opts: [
+              'Porque ele roda dentro do app, sem servidor e sem internet',
+              'Porque é o único banco que entende SQL',
+              'Porque não tem tabelas',
+              'Porque só funciona em computadores'
+            ],
+            a: 0,
+            exp: 'SQLite é um banco embutido: um arquivo e uma biblioteca, sem servidor separado. Por isso funciona offline no celular. Todos os SGBDs relacionais usam SQL.'
+          },
+          {
+            t: 'card',
+            title: 'Banco relacional',
+            md: `Os bancos que você vai usar aqui são **relacionais**: guardam os dados em **tabelas** que se relacionam entre si.
+
+No banco *gatos*, uma tabela guarda os **tutores** e outra guarda os **gatos**. Cada gato aponta para o seu tutor. Assim, o nome da Ana Souza aparece uma vez só, e não repetido em cada gato dela.
+
+> Relacionamento saudável: eu mando, a Ana obedece.`
+          },
+          {
+            t: 'mc',
+            q: 'Em um banco relacional, os dados ficam organizados em…',
+            opts: ['tabelas que se relacionam', 'uma única lista de textos', 'pastas de imagens', 'arquivos de áudio'],
+            a: 0,
+            exp: 'O modelo relacional organiza tudo em tabelas (relações), ligadas por colunas em comum, como tutor_id em gatos.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual a vantagem de guardar o tutor em uma tabela separada dos gatos?',
+            opts: [
+              'O nome do tutor fica em um lugar só, sem repetição',
+              'Os gatos ficam mais leves',
+              'O banco passa a não precisar de SQL',
+              'Fica impossível consultar os dois juntos'
+            ],
+            a: 0,
+            exp: 'Separar evita repetição: se o telefone da Ana mudar, você altera uma linha só. Depois é fácil juntar as tabelas com JOIN.'
+          }
+        ]
+      },
+      {
+        id: 'u01l2',
+        title: 'Tabelas, linhas e colunas',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Anatomia de uma tabela',
+            md: `Uma **tabela** parece uma planilha com regras:
+
+- cada **coluna** é um atributo, com nome e tipo (ex.: \`nome\`, \`peso_kg\`);
+- cada **linha** (ou *registro*) é um item: um gato.
+
+| id | nome | cor | peso_kg |
+|---|---|---|---|
+| 1 | Frida | preta | 4.2 |
+| 2 | Tom | cinza | 5.8 |
+
+A tabela \`gatos\` tem 25 linhas. Toda linha tem as mesmas colunas — se um valor não existe, ele fica **NULL** (vazio, desconhecido).`
+          },
+          {
+            t: 'card',
+            title: 'Chave primária',
+            md: `Duas gatas podem se chamar Luna. Como o banco diferencia? Pela **chave primária** (*primary key*): uma coluna (ou combinação) cujo valor é **único** e **nunca vazio** em cada linha.
+
+Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\` — e só ela.
+
+> Eu sou única. O banco só confirmou.`
+          },
+          {
+            t: 'mc',
+            q: 'Na tabela `gatos`, o que é **uma linha**?',
+            opts: ['Um gato, com todos os seus dados', 'Todos os pesos de todos os gatos', 'O nome da tabela', 'O tipo de uma coluna'],
+            a: 0,
+            exp: 'Uma linha é um registro: um gato. Todos os pesos juntos seriam uma coluna.'
+          },
+          {
+            t: 'mc',
+            q: 'E o que é **uma coluna**?',
+            opts: ['Um atributo de todos os registros, como `cor`', 'Um único gato', 'Um banco de dados inteiro', 'Uma consulta SQL'],
+            a: 0,
+            exp: 'A coluna descreve uma característica (cor, peso, nome) e existe em todas as linhas da tabela.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual coluna é a melhor candidata a **chave primária** da tabela `gatos`?',
+            opts: ['id', 'nome', 'cor', 'raca'],
+            a: 0,
+            exp: 'O id é único e obrigatório. Nomes, cores e raças se repetem (há várias gatas pretas e vários SRD).'
+          },
+          {
+            t: 'mc',
+            q: 'Uma chave primária pode ter valores repetidos?',
+            opts: ['Não: cada valor identifica uma única linha', 'Sim, desde que seja um número', 'Sim, se a tabela for pequena', 'Só se o valor for NULL'],
+            a: 0,
+            exp: 'Unicidade é a essência da chave primária. Em SQL padrão ela também não aceita NULL.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue as partes da tabela.',
+            pairs: [
+              ['Linha', 'Um registro (um gato)'],
+              ['Coluna', 'Um atributo (a cor)'],
+              ['Chave primária', 'Identificador único de cada linha'],
+              ['NULL', 'Valor ausente ou desconhecido']
+            ],
+            exp: 'Linha = registro, coluna = atributo, PK = identidade, NULL = ausência de valor.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas esta consulta mostra? (Dica: espie a tabela `tutores`.)',
+            db: 'gatos',
+            code: 'SELECT * FROM tutores;',
+            opts: ['12', '25', '5', '1'],
+            a: 0,
+            exp: 'SELECT * sem filtro devolve todas as linhas da tabela. A tabela tutores tem 12 tutores; 25 é o número de gatos.'
+          },
+          {
+            t: 'mc',
+            q: 'O gato Zeca tem `tutor_id` NULL. O que isso significa?',
+            opts: [
+              'Não sabemos ou não existe um tutor: é um gato de rua',
+              'O tutor dele tem id 0',
+              'O Zeca foi apagado do banco',
+              'O tutor dele se chama NULL'
+            ],
+            a: 0,
+            exp: 'NULL representa ausência de valor. Não é zero nem texto vazio: é "não há/desconhecido".'
+          },
+          {
+            t: 'mc',
+            q: 'Na tabela `consumo` (gato_id, petisco_id, data, quantidade) não existe coluna `id`. O que poderia identificar cada linha?',
+            opts: [
+              'Uma combinação de colunas, como gato_id + petisco_id + data',
+              'Só a coluna quantidade',
+              'Nada: tabelas sem id não funcionam',
+              'O nome da tabela'
+            ],
+            a: 0,
+            exp: 'Uma chave pode ser composta por várias colunas. A combinação gato + petisco + data identifica um registro de consumo.'
+          }
+        ]
+      },
+      {
+        id: 'u01l3',
+        title: 'SQL e os tipos de dados',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'SQL é declarativo',
+            md: `SQL (*Structured Query Language*, muita gente fala "síquel" ou "ésse-quê-éle") é uma linguagem **declarativa**: você diz **o que** quer, não **como** buscar.
+
+\`\`\`sql
+SELECT nome FROM gatos;
+\`\`\`
+
+Você não escreveu "abra o arquivo, leia linha por linha…". O SGBD decide o melhor caminho sozinho (isso se chama *plano de execução*).
+
+> É como pedir sachê: eu não explico onde fica o armário. Só miro e espero.`
+          },
+          {
+            t: 'card',
+            title: 'Tipos básicos',
+            md: `Cada coluna guarda um tipo de valor. Os essenciais:
+
+| Tipo | Exemplo | Como escrever |
+|---|---|---|
+| Texto | Frida | \`'Frida'\` (aspas simples) |
+| Inteiro | 25 | \`25\` |
+| Decimal | 4.2 | \`4.2\` (ponto, não vírgula!) |
+| Data | 14/06/2021 | \`'2021-06-14'\` |
+
+O SQLite não tem um tipo de data próprio: nos nossos bancos, datas ficam guardadas como texto no formato **AAAA-MM-DD**. Postgres, MySQL e outros têm o tipo \`DATE\`, mas o jeito de escrever a data é o mesmo.`
+          },
+          {
+            t: 'mc',
+            q: 'O que significa dizer que SQL é **declarativo**?',
+            opts: [
+              'Você descreve o resultado desejado e o banco decide como obtê-lo',
+              'Você precisa declarar cada passo do algoritmo',
+              'Só serve para declarar variáveis',
+              'Ele não aceita comandos'
+            ],
+            a: 0,
+            exp: 'Em SQL você declara o que quer. O otimizador do SGBD escolhe índices e a ordem das operações.'
+          },
+          {
+            t: 'mc',
+            q: 'Como escrever o texto **Frida** em SQL?',
+            opts: ['\'Frida\'', 'Frida', '"Frida" (sempre)', '(Frida)'],
+            a: 0,
+            exp: 'Textos (strings) vão entre aspas simples. Aspas duplas, no padrão SQL, são para nomes de colunas e tabelas.'
+          },
+          {
+            t: 'mc',
+            q: 'Como escrever o número quatro vírgula dois em SQL?',
+            opts: ['4.2', '4,2', '\'4,2\'', '4 2'],
+            a: 0,
+            exp: 'SQL usa ponto como separador decimal. A vírgula separa itens de uma lista, como colunas.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual o formato recomendado para escrever a data 14 de junho de 2021?',
+            opts: ['\'2021-06-14\'', '\'14/06/2021\'', '14062021', '\'junho 14 2021\''],
+            a: 0,
+            exp: 'O formato ISO AAAA-MM-DD é o que as funções de data do SQLite entendem e ainda ordena corretamente como texto.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada valor ao seu tipo.',
+            pairs: [['\'Siamês\'', 'Texto'], ['25', 'Inteiro'], ['5.8', 'Decimal (real)'], ['\'2024-02-14\'', 'Data (texto ISO no SQLite)']],
+            exp: 'Aspas simples indicam texto; números vão sem aspas; datas no SQLite são texto no formato ISO.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual frase sobre SQL é **verdadeira**?',
+            opts: [
+              'Palavras-chave como SELECT não diferenciam maiúsculas de minúsculas',
+              'SQL só funciona no SQLite',
+              'Toda consulta precisa terminar com um ponto',
+              'SQL é uma linguagem de programação de jogos'
+            ],
+            a: 0,
+            exp: 'SELECT, select e SeLeCt funcionam igual. Por convenção, escrevemos palavras-chave em maiúsculas para facilitar a leitura.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que datas em AAAA-MM-DD ordenam certo mesmo sendo texto?',
+            opts: [
+              'Porque o ano vem primeiro, depois o mês e o dia: a ordem alfabética coincide com a cronológica',
+              'Porque o SQLite converte tudo para número sozinho',
+              'Porque datas nunca são texto',
+              'Não ordenam certo'
+            ],
+            a: 0,
+            exp: 'Comparando caractere a caractere, \'2020-12-01\' < \'2021-01-15\'. Em DD/MM/AAAA isso quebraria: \'15/01/2021\' viria depois de \'01/12/2020\'.'
+          }
+        ]
+      },
+      {
+        id: 'u01l4',
+        title: 'Seu primeiro SELECT',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'SELECT * FROM',
+            md: `A consulta mais simples do mundo:
+
+\`\`\`sql:gatos
+SELECT * FROM gatos;
+\`\`\`
+
+- \`SELECT\` = "me mostre"
+- \`*\` = "todas as colunas"
+- \`FROM gatos\` = "da tabela gatos"
+- \`;\` = fim do comando
+
+Toque em **Executar** e veja os 25 gatos.`
+          },
+          {
+            t: 'card',
+            title: 'Escolhendo colunas',
+            md: `Quase nunca você precisa de tudo. Liste as colunas que quer, separadas por vírgula, na ordem em que devem aparecer:
+
+\`\`\`sql:gatos
+SELECT nome, cor FROM gatos;
+\`\`\`
+
+Em sistemas reais, evite \`SELECT *\`: ele traz dados que você não vai usar e quebra relatórios quando alguém adiciona uma coluna nova.
+
+> Eu também escolho: só sachê de atum, só o lado quente do sofá.`
+          },
+          {
+            t: 'fill',
+            q: 'Complete para mostrar **todas as colunas** da tabela `petiscos`.',
+            code: 'SELECT ___ FROM petiscos;',
+            a: ['*'],
+            exp: 'O asterisco significa "todas as colunas".'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para buscar da tabela certa.',
+            code: 'SELECT nome FROM ___;',
+            a: ['gatos', 'tutores', 'petiscos'],
+            exp: 'Depois de FROM vem o nome da tabela. Qualquer tabela com uma coluna nome funciona aqui: gatos, tutores ou petiscos.'
+          },
+          {
+            t: 'order',
+            q: 'Monte a consulta que mostra o nome e a raça de todos os gatos.',
+            tokens: ['SELECT', 'nome,', 'raca', 'FROM', 'gatos;'],
+            extra: ['WHERE', '*'],
+            exp: 'Ordem fixa: SELECT colunas FROM tabela. As colunas são separadas por vírgula.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre **todas as colunas** de todos os tutores.',
+            db: 'gatos',
+            sol: 'SELECT * FROM tutores;',
+            starter: 'SELECT ',
+            exp: 'SELECT * FROM tutores devolve as 12 linhas com todas as colunas.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `peso_kg` de todos os gatos (nessa ordem de colunas).',
+            db: 'gatos',
+            sol: 'SELECT nome, peso_kg FROM gatos;',
+            exp: 'A ordem das colunas no SELECT é a ordem em que elas aparecem no resultado.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `sabor` e `preco` de todos os petiscos.',
+            db: 'gatos',
+            sol: 'SELECT nome, sabor, preco FROM petiscos;',
+            exp: 'Três colunas, separadas por vírgulas, sem vírgula depois da última.'
+          },
+          {
+            t: 'mc',
+            q: 'O que há de errado nesta consulta?',
+            code: 'SELECT nome, cor, FROM gatos;',
+            opts: ['Sobrou uma vírgula antes do FROM', 'Faltou o asterisco', 'FROM deveria vir antes do SELECT', 'Não há nada de errado'],
+            a: 0,
+            exp: 'A vírgula separa colunas; depois da última coluna não vai vírgula. É um dos erros de sintaxe mais comuns.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas **colunas** o resultado terá?',
+            db: 'gatos',
+            code: 'SELECT nome, cidade, telefone FROM tutores;',
+            opts: ['3', '5', '12', '1'],
+            a: 0,
+            exp: 'O resultado tem exatamente as colunas pedidas: nome, cidade e telefone. Continua com 12 linhas.'
+          }
+        ]
+      },
+      {
+        id: 'u01l5',
+        title: 'Chefão: Primeiros passos',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Hora do Chefão!',
+            md: `Revisão rápida antes da batalha:
+
+- banco de dados guarda; SGBD administra; SQL conversa;
+- tabela = linhas (registros) × colunas (atributos);
+- chave primária identifica cada linha;
+- \`SELECT colunas FROM tabela;\`
+
+> Se errar, tudo bem. Eu também erro o pulo às vezes. Finjo que foi de propósito.`
+          },
+          {
+            t: 'match',
+            q: 'Ligue o pedaço da consulta ao que ele faz.',
+            pairs: [
+              ['SELECT', 'Escolhe as colunas do resultado'],
+              ['FROM', 'Diz de qual tabela buscar'],
+              ['*', 'Todas as colunas'],
+              [';', 'Termina o comando']
+            ],
+            exp: 'Esses quatro pedaços já formam uma consulta completa.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta mostra só a **cidade** de cada tutor?',
+            opts: ['SELECT cidade FROM tutores;', 'SELECT tutores FROM cidade;', 'FROM tutores SELECT cidade;', 'SELECT * cidade FROM tutores;'],
+            a: 0,
+            exp: 'SELECT coluna FROM tabela. Inverter coluna e tabela ou a ordem das cláusulas gera erro.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `nome` e `cor` de todos os gatos.',
+            db: 'gatos',
+            sol: 'SELECT id, nome, cor FROM gatos;',
+            exp: 'Você escolhe exatamente as colunas e a ordem delas.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre `nome` e `telefone` de todos os tutores. Repare quem não tem telefone.',
+            db: 'gatos',
+            sol: 'SELECT nome, telefone FROM tutores;',
+            exp: 'Três tutores aparecem com telefone NULL: o valor não foi informado.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `data`, `motivo` e `valor` de todas as consultas veterinárias (tabela `consultas`).',
+            db: 'gatos',
+            sol: 'SELECT data, motivo, valor FROM consultas;',
+            exp: 'São 60 consultas. A mesma ideia vale para qualquer tabela.'
+          },
+          {
+            t: 'predict',
+            q: 'O que acontece ao rodar esta consulta?',
+            db: 'gatos',
+            code: 'select NOME from GATOS;',
+            opts: [
+              'Funciona e mostra os nomes dos gatos',
+              'Erro: palavras-chave devem estar em maiúsculas',
+              'Erro: a tabela GATOS não existe',
+              'Mostra os nomes em maiúsculas'
+            ],
+            a: 0,
+            exp: 'No SQLite, palavras-chave e nomes de tabelas/colunas não diferenciam maiúsculas. Os valores aparecem como estão gravados. (Em alguns bancos, como Postgres com nomes entre aspas, o caso pode importar.)'
+          },
+          {
+            t: 'mc',
+            q: 'A tabela `gatos` tem 25 linhas. Quantas linhas `SELECT nome FROM gatos;` devolve?',
+            opts: ['25', '1', '8', 'Depende do nome'],
+            a: 0,
+            exp: 'Escolher colunas não reduz linhas. Para filtrar linhas você vai usar WHERE na unidade 3.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual afirmação sobre chave primária está **errada**?',
+            opts: [
+              'Ela pode se repetir se o nome for diferente',
+              'Ela identifica cada linha',
+              'Ela não pode ser vazia',
+              'Pode ser composta por mais de uma coluna'
+            ],
+            a: 0,
+            exp: 'A chave primária nunca se repete, não importa o valor das outras colunas.'
+          },
+          {
+            t: 'order',
+            q: 'Monte a consulta que mostra nome, cidade e desde de todos os tutores.',
+            tokens: ['SELECT', 'nome,', 'cidade,', 'desde', 'FROM', 'tutores'],
+            extra: ['gatos', 'ALL'],
+            exp: 'SELECT, a lista de colunas separada por vírgulas, FROM e a tabela.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u02',
+    n: 2,
+    title: 'SELECT sem medo',
+    desc: 'Colunas, apelidos, contas, DISTINCT e a ordem em que o SQL pensa.',
+    color: 'mustard',
+    mood: 'desconfiada',
+    lessons: [
+      {
+        id: 'u02l1',
+        title: 'Colunas e apelidos (AS)',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Dando apelidos com AS',
+            md: `O nome que aparece no topo de cada coluna do resultado pode ser trocado com **AS** (um *alias*, ou apelido):
+
+\`\`\`sql:gatos
+SELECT nome AS gata, peso_kg AS peso FROM gatos;
+\`\`\`
+
+O alias muda só o **resultado**: a tabela continua com as colunas originais.
+
+O \`AS\` é opcional (\`SELECT nome gata\` também funciona), mas escrever deixa a consulta mais legível.`
+          },
+          {
+            t: 'card',
+            title: 'Alias com espaço',
+            md: `Quer um apelido com espaço ou acento estranho? Use **aspas duplas**:
+
+\`\`\`sql:gatos
+SELECT nome AS "Nome do gato" FROM gatos;
+\`\`\`
+
+Regra de ouro do SQL padrão:
+
+- \`'aspas simples'\` → **valores** de texto
+- \`"aspas duplas"\` → **nomes** (colunas, tabelas, aliases)
+
+O MySQL também aceita crases (\`\`nome\`\`) e o SQL Server aceita colchetes (\`[nome]\`).
+
+> Eu tenho vários apelidos: Frida, Fridinha, "sai da mesa"…`
+          },
+          {
+            t: 'mc',
+            q: 'O que o `AS` faz em `SELECT nome AS gata FROM gatos`?',
+            opts: ['Muda o nome da coluna no resultado', 'Renomeia a coluna na tabela para sempre', 'Filtra os gatos chamados gata', 'Cria uma tabela nova'],
+            a: 0,
+            exp: 'O alias só vale para o resultado daquela consulta. Para renomear de verdade seria preciso ALTER TABLE.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para que a coluna `cidade` apareça como `local`.',
+            code: 'SELECT nome, cidade ___ local FROM tutores;',
+            a: ['AS'],
+            exp: 'AS dá o apelido. Também funcionaria sem o AS, mas aqui o espaço pede a palavra-chave.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual alias está escrito do jeito certo para ter um espaço no nome?',
+            opts: [
+              'SELECT peso_kg AS "Peso em kg" FROM gatos;',
+              'SELECT peso_kg AS \'Peso em kg\' FROM gatos;',
+              'SELECT peso_kg AS Peso em kg FROM gatos;',
+              'SELECT peso_kg AS (Peso em kg) FROM gatos;'
+            ],
+            a: 0,
+            exp: 'Aspas duplas delimitam identificadores. O SQLite até tolera aspas simples num alias, mas no padrão elas são para valores de texto.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos tutores com o apelido `tutor` e a `cidade` com o apelido `mora_em` (nessa ordem).',
+            db: 'gatos',
+            sol: 'SELECT nome AS tutor, cidade AS mora_em FROM tutores;',
+            exp: 'Os nomes das colunas não são corrigidos, mas criar o hábito do AS deixa seus relatórios bem mais claros.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre `nome` e `raca` de todos os gatos, chamando `raca` de `"Raça"`.',
+            db: 'gatos',
+            sol: 'SELECT nome, raca AS "Raça" FROM gatos;',
+            exp: 'Aspas duplas permitem acentos e espaços no apelido.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` dos petiscos, com os apelidos `petisco` e `preco_reais`.',
+            db: 'gatos',
+            sol: 'SELECT nome AS petisco, preco AS preco_reais FROM petiscos;',
+            exp: 'Um alias por coluna, cada um logo depois da sua expressão.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o nome da coluna no resultado?',
+            db: 'gatos',
+            code: 'SELECT cor tom FROM gatos;',
+            opts: ['tom', 'cor', 'cor tom', 'Dá erro'],
+            a: 0,
+            exp: 'Sem AS, um nome logo depois da coluna também vira alias. Por isso esquecer uma vírgula (cor tom em vez de cor, tom) não dá erro: só renomeia!'
+          },
+          {
+            t: 'mc',
+            q: '`SELECT nome cor FROM gatos;` — o que acontece?',
+            opts: ['Mostra uma coluna só, com os nomes, chamada cor', 'Mostra nome e cor', 'Erro de sintaxe', 'Mostra só a cor'],
+            a: 0,
+            exp: 'Faltou a vírgula, então cor virou apelido de nome. É um bug silencioso clássico.'
+          }
+        ]
+      },
+      {
+        id: 'u02l2',
+        title: 'Contas nas colunas',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'O SELECT faz contas',
+            md: `Uma coluna do resultado pode ser uma **expressão**: contas com \`+ - * /\` e \`%\` (resto da divisão).
+
+\`\`\`sql:loja
+SELECT nome, preco, estoque,
+       preco * estoque AS valor_em_estoque
+FROM produtos;
+\`\`\`
+
+A conta é feita **linha a linha**. A tabela não muda: o resultado é calculado na hora.`
+          },
+          {
+            t: 'card',
+            title: 'Literais e SELECT sem tabela',
+            md: `Você pode selecionar valores fixos (**literais**):
+
+\`\`\`sql:loja
+SELECT 'Frida' AS gata, 7 * 6 AS resposta, 10 % 3 AS resto;
+\`\`\`
+
+No SQLite, Postgres, MySQL e SQL Server dá para fazer \`SELECT\` sem \`FROM\`. No Oracle (antes da versão 23), é preciso usar a tabela fictícia \`dual\`: \`SELECT 7 * 6 FROM dual\`.
+
+> Atenção: no SQLite, \`7 / 2\` dá **3** (divisão de inteiros). Use \`7 / 2.0\` para ter 3.5. Voltaremos nisso.`
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'loja',
+            code: 'SELECT 10 + 5 * 2 AS conta;',
+            opts: ['20', '30', '25', '17'],
+            a: 0,
+            exp: 'Multiplicação vem antes da soma, como na matemática: 5 * 2 = 10, mais 10 = 20. Use parênteses para mudar a ordem: (10 + 5) * 2 = 30.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado no SQLite?',
+            db: 'loja',
+            code: 'SELECT 7 / 2 AS divisao;',
+            opts: ['3', '3.5', '4', 'Erro'],
+            a: 0,
+            exp: 'Inteiro dividido por inteiro dá inteiro (a parte decimal é descartada). Postgres e SQL Server fazem o mesmo; MySQL e Oracle dariam 3.5.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `preco` e o **preço com 20% de desconto** (`preco * 0.8`) de todos os produtos.',
+            db: 'loja',
+            sol: 'SELECT nome, preco, preco * 0.8 AS preco_desconto FROM produtos;',
+            alt: ['SELECT nome, preco, preco - preco * 0.2 FROM produtos;', 'SELECT nome, preco, preco * 80 / 100 FROM produtos;'],
+            exp: 'Multiplicar por 0.8 é o mesmo que tirar 20%. O resultado é comparado com 2 casas decimais.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada item de pedido, mostre `pedido_id`, `produto_id` e o **subtotal** (`quantidade * preco_unit`).',
+            db: 'loja',
+            sol: 'SELECT pedido_id, produto_id, quantidade * preco_unit AS subtotal FROM itens_pedido;',
+            exp: 'Cada linha de itens_pedido vira uma linha no resultado, com a conta feita ali mesmo.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre `nome` e o valor total em estoque (`preco * estoque`) de cada produto, nessa ordem.',
+            db: 'loja',
+            sol: 'SELECT nome, preco * estoque AS valor_estoque FROM produtos;',
+            exp: 'Produtos com estoque 0 aparecem com valor 0: a conta é feita em todas as linhas.'
+          },
+          {
+            t: 'query',
+            q: 'Sem usar tabela nenhuma, mostre em uma linha: o texto `\'SQL\'`, o número `2027` e a conta `365 * 24` (três colunas, nessa ordem).',
+            db: 'loja',
+            sol: 'SELECT \'SQL\', 2027, 365 * 24;',
+            exp: 'SELECT sem FROM devolve uma única linha com os literais e expressões.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para obter o **resto** da divisão de 17 por 5 (resultado: 2).',
+            code: 'SELECT 17 ___ 5;',
+            a: ['%'],
+            exp: 'O operador % devolve o resto da divisão inteira. Útil para saber se um número é par (n % 2 = 0).'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta dá **3.5**?',
+            opts: ['SELECT 7 / 2.0;', 'SELECT 7 / 2;', 'SELECT 7 % 2;', 'SELECT (7 / 2) * 1.0;'],
+            a: 0,
+            exp: 'Basta um dos lados ser decimal para a divisão ser decimal. Em (7 / 2) * 1.0 a divisão inteira já aconteceu antes e dá 3.0.'
+          }
+        ]
+      },
+      {
+        id: 'u02l3',
+        title: 'DISTINCT: sem repetição',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Removendo duplicatas',
+            md: `Quais cores de gato existem no banco? \`SELECT cor FROM gatos\` mostra 25 linhas, com "preta" várias vezes. Use **DISTINCT**:
+
+\`\`\`sql:gatos
+SELECT DISTINCT cor FROM gatos;
+\`\`\`
+
+O DISTINCT vem logo depois do SELECT e remove linhas **idênticas** do resultado.
+
+> 9 cores no banco, e a mais elegante é a preta. Fato científico.`
+          },
+          {
+            t: 'card',
+            title: 'DISTINCT em várias colunas',
+            md: `Com várias colunas, o DISTINCT olha a **combinação**:
+
+\`\`\`sql:gatos
+SELECT DISTINCT raca, cor FROM gatos;
+\`\`\`
+
+"SRD preta" e "SRD laranja" são combinações diferentes, então as duas aparecem.
+
+O **NULL** conta como um valor para o DISTINCT: todos os NULLs viram uma única linha.`
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas esta consulta devolve?',
+            db: 'gatos',
+            code: 'SELECT DISTINCT cor FROM gatos;',
+            opts: ['9', '25', '1', '11'],
+            a: 0,
+            exp: 'Existem 9 cores diferentes entre os 25 gatos. 11 é o número de raças diferentes.'
+          },
+          {
+            t: 'query',
+            q: 'Liste as **raças** diferentes de gato (uma coluna, `raca`, sem repetição).',
+            db: 'gatos',
+            sol: 'SELECT DISTINCT raca FROM gatos;',
+            exp: 'DISTINCT remove as repetições: 11 raças.'
+          },
+          {
+            t: 'query',
+            q: 'Liste as **cidades** dos tutores, sem repetição.',
+            db: 'gatos',
+            sol: 'SELECT DISTINCT cidade FROM tutores;',
+            exp: 'São Paulo e Curitiba se repetem na tabela, mas aparecem uma vez só.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: liste as combinações distintas de `cidade` e `estado` dos clientes.',
+            db: 'loja',
+            sol: 'SELECT DISTINCT cidade, estado FROM clientes;',
+            exp: 'O DISTINCT vale para a linha inteira do resultado: 13 combinações de cidade e estado.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: quais métodos de pagamento já foram usados? Mostre a coluna `metodo`, sem repetição.',
+            db: 'loja',
+            sol: 'SELECT DISTINCT metodo FROM pagamentos;',
+            exp: 'Três métodos: pix, cartão e boleto.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem? (Pense nos gatos sem tutor.)',
+            db: 'gatos',
+            code: 'SELECT DISTINCT tutor_id FROM gatos;',
+            opts: ['13', '12', '25', '2'],
+            a: 0,
+            exp: 'São 12 tutores diferentes mais uma linha com NULL (Zeca e Fumaça não têm tutor). DISTINCT agrupa os NULLs em uma linha só.'
+          },
+          {
+            t: 'mc',
+            q: 'Onde o DISTINCT deve ser escrito?',
+            opts: ['Logo depois de SELECT', 'Depois de FROM', 'No fim da consulta', 'Antes de cada coluna repetida'],
+            a: 0,
+            exp: 'SELECT DISTINCT col1, col2 … Ele se aplica à linha inteira, não a uma coluna só.'
+          },
+          {
+            t: 'mc',
+            q: '`SELECT DISTINCT raca, cor FROM gatos` remove linhas quando…',
+            opts: ['raça E cor são iguais às de outra linha', 'só a raça se repete', 'só a cor se repete', 'qualquer coluna é NULL'],
+            a: 0,
+            exp: 'A linha só é duplicata se todas as colunas do resultado coincidirem.'
+          }
+        ]
+      },
+      {
+        id: 'u02l4',
+        title: 'Comentários e a ordem do SQL',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Comentários e ponto e vírgula',
+            md: `Comentários são ignorados pelo banco e ajudam quem lê:
+
+\`\`\`sql:gatos
+-- comentário de uma linha
+SELECT nome, /* comentário no meio */ peso_kg
+FROM gatos;  -- até o fim da linha
+\`\`\`
+
+O \`;\` separa comandos. Em uma consulta sozinha ele é opcional em muitas ferramentas, mas com vários comandos seguidos ele é obrigatório. Termine sempre com \`;\`: é um bom hábito.`
+          },
+          {
+            t: 'card',
+            title: 'Ordem escrita x ordem lógica',
+            md: `Você **escreve** nesta ordem:
+
+\`SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT\`
+
+Mas o banco **pensa** em outra:
+
+1. \`FROM\` (de onde vêm os dados)
+2. \`WHERE\` (filtra linhas)
+3. \`GROUP BY\` / \`HAVING\` (agrupa)
+4. \`SELECT\` (calcula colunas e aliases, depois o \`DISTINCT\`)
+5. \`ORDER BY\` (ordena)
+6. \`LIMIT\` (corta)
+
+Por isso um alias criado no SELECT funciona no ORDER BY, mas no padrão SQL **não** funciona no WHERE. (O SQLite aceita como extensão, mas Postgres e SQL Server dão erro.)`
+          },
+          {
+            t: 'mc',
+            q: 'Qual linha é um comentário válido em SQL?',
+            opts: ['-- isto é um comentário', '// isto é um comentário', '# isto é um comentário (em todos os bancos)', '<!-- comentário -->'],
+            a: 0,
+            exp: 'Dois hífens são o comentário de linha do padrão SQL. O # funciona só no MySQL; // não é SQL.'
+          },
+          {
+            t: 'order',
+            q: 'Coloque as cláusulas na **ordem lógica** em que o banco as executa.',
+            tokens: ['FROM', 'WHERE', 'SELECT', 'ORDER BY', 'LIMIT'],
+            exp: 'Primeiro o banco descobre a tabela (FROM), filtra (WHERE), monta as colunas (SELECT), ordena e por último corta (LIMIT).'
+          },
+          {
+            t: 'mc',
+            q: 'Por que um alias do SELECT pode ser usado no ORDER BY?',
+            opts: [
+              'Porque o ORDER BY é executado depois do SELECT',
+              'Porque o ORDER BY vem antes do FROM',
+              'Porque aliases são salvos na tabela',
+              'Não pode'
+            ],
+            a: 0,
+            exp: 'Quando o banco chega ao ORDER BY, as colunas do SELECT (com seus apelidos) já existem.'
+          },
+          {
+            t: 'query',
+            q: 'Escreva uma consulta com pelo menos um comentário que mostre `nome` e `peso_kg` dos gatos.',
+            db: 'gatos',
+            sol: `-- pesos dos gatos
+SELECT nome, peso_kg FROM gatos;`,
+            exp: 'Comentários não mudam o resultado. Use-os para explicar o porquê de uma consulta.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre `nome` e o peso em **gramas** (`peso_kg * 1000`) de cada gato, nessa ordem.',
+            db: 'gatos',
+            sol: 'SELECT nome, peso_kg * 1000 AS gramas FROM gatos;',
+            exp: 'Expressão + alias: o resultado é calculado no SELECT, linha a linha.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre `nome`, `preco` e `estoque` dos petiscos e uma quarta coluna com o texto fixo `\'Frida aprova\'`.',
+            db: 'gatos',
+            sol: 'SELECT nome, preco, estoque, \'Frida aprova\' AS selo FROM petiscos;',
+            exp: 'Um literal no SELECT se repete em todas as linhas.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas colunas tem o resultado?',
+            db: 'gatos',
+            code: `SELECT nome, -- cor,
+       raca
+FROM gatos;`,
+            opts: ['2', '3', '1', 'Erro de sintaxe'],
+            a: 0,
+            exp: 'Tudo depois de -- na mesma linha é comentário, inclusive "cor,". Sobram nome e raca.'
+          },
+          {
+            t: 'mc',
+            q: 'Em qual cláusula o padrão SQL **não** permite usar um alias criado no SELECT?',
+            opts: ['WHERE', 'ORDER BY', 'Em nenhuma', 'Em todas'],
+            a: 0,
+            exp: 'O WHERE é avaliado antes do SELECT, então o alias ainda não existe. Repita a expressão no WHERE ou use uma subconsulta.'
+          }
+        ]
+      },
+      {
+        id: 'u02l5',
+        title: 'Chefão: SELECT sem medo',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 2',
+            md: `Você já sabe:
+
+- escolher e renomear colunas (\`AS\`);
+- fazer contas linha a linha;
+- tirar duplicatas com \`DISTINCT\`;
+- comentar e entender a ordem lógica.
+
+Agora no banco **loja**, com produtos, pedidos e clientes de verdade.
+
+> Respira. Se travar, olhe as tabelas. Eu olho a janela, funciona.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `nome` e `preco` dos produtos e uma coluna com o preço **mais 15% de imposto** (`preco * 1.15`).',
+            db: 'loja',
+            sol: 'SELECT id, nome, preco, preco * 1.15 AS com_imposto FROM produtos;',
+            exp: 'Somar 15% é multiplicar por 1.15.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os **status** de pedido existentes, sem repetição.',
+            db: 'loja',
+            sol: 'SELECT DISTINCT status FROM pedidos;',
+            exp: 'Cinco status: pendente, pago, enviado, entregue e cancelado.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os `estado`s dos clientes sem repetição.',
+            db: 'loja',
+            sol: 'SELECT DISTINCT estado FROM clientes;',
+            exp: 'São 11 estados diferentes.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada pedido, mostre `id`, `frete` e o frete em centavos (`frete * 100`).',
+            db: 'loja',
+            sol: 'SELECT id, frete, frete * 100 AS frete_centavos FROM pedidos;',
+            exp: 'Guardar dinheiro em centavos inteiros é uma prática comum para evitar erros de arredondamento.'
+          },
+          {
+            t: 'query',
+            q: 'Liste as combinações distintas de `categoria_id` e `ativo` dos produtos (duas colunas, nessa ordem).',
+            db: 'loja',
+            sol: 'SELECT DISTINCT categoria_id, ativo FROM produtos;',
+            exp: 'São 10 combinações: as 8 categorias com produtos ativos, mais Esportes e Papelaria, que também têm um produto inativo cada.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'loja',
+            code: 'SELECT (2 + 3) * 4 - 10 / 4 AS x;',
+            opts: ['18', '17.5', '15', '20'],
+            a: 0,
+            exp: '(2 + 3) * 4 = 20. 10 / 4 entre inteiros dá 2 no SQLite. 20 - 2 = 18.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta lista as categorias de produto que existem na tabela `produtos`, sem repetir?',
+            opts: [
+              'SELECT DISTINCT categoria_id FROM produtos;',
+              'SELECT categoria_id DISTINCT FROM produtos;',
+              'SELECT categoria_id FROM DISTINCT produtos;',
+              'DISTINCT SELECT categoria_id FROM produtos;'
+            ],
+            a: 0,
+            exp: 'DISTINCT vem sempre logo depois de SELECT.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para dar o apelido `"Valor unitário"` à coluna.',
+            code: 'SELECT preco_unit AS ___ FROM itens_pedido;',
+            a: ['"Valor unitário"'],
+            exp: 'Apelidos com espaço ou acento ficam entre aspas duplas.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada símbolo ao seu uso.',
+            pairs: [
+              ['\'texto\'', 'Valor de texto'],
+              ['"nome"', 'Identificador (coluna, alias)'],
+              ['--', 'Comentário de linha'],
+              [';', 'Fim de comando'],
+              ['%', 'Resto da divisão']
+            ],
+            exp: 'Aspas simples para valores, duplas para nomes. Trocar as duas é um erro comum.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: nome e preço vezes estoque (como total) dos produtos.',
+            tokens: ['SELECT', 'nome,', 'preco * estoque', 'AS', 'total', 'FROM', 'produtos;'],
+            extra: ['DISTINCT', 'WHERE'],
+            exp: 'SELECT coluna, expressão AS apelido FROM tabela.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u03',
+    n: 3,
+    title: 'Filtrando com WHERE',
+    desc: 'Comparações, AND/OR/NOT, IN, BETWEEN, LIKE e o misterioso NULL.',
+    color: 'lavender',
+    mood: 'cacadora',
+    lessons: [
+      {
+        id: 'u03l1',
+        title: 'WHERE e comparações',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Filtrando linhas',
+            md: `O \`WHERE\` fica depois do \`FROM\` e mantém só as linhas em que a condição é **verdadeira**:
+
+\`\`\`sql:gatos
+SELECT nome, peso_kg
+FROM gatos
+WHERE peso_kg > 5;
+\`\`\`
+
+Operadores de comparação:
+
+| Operador | Significa |
+|---|---|
+| \`=\` | igual |
+| \`<>\` ou \`!=\` | diferente |
+| \`>\`  \`<\` | maior, menor |
+| \`>=\`  \`<=\` | maior ou igual, menor ou igual |
+
+> Caçar a linha certa é comigo mesma.`
+          },
+          {
+            t: 'card',
+            title: 'Texto e datas no WHERE',
+            md: `Texto e datas vão entre **aspas simples**:
+
+\`\`\`sql:gatos
+SELECT nome FROM gatos WHERE cor = 'preta';
+SELECT nome, nascimento FROM gatos WHERE nascimento >= '2023-01-01';
+\`\`\`
+
+No SQLite, a comparação \`=\` de texto **diferencia maiúsculas**: \`'Preta'\` não é igual a \`'preta'\`. Datas no formato AAAA-MM-DD podem ser comparadas com \`<\` e \`>\` normalmente.`
+          },
+          {
+            t: 'fill',
+            q: 'Complete para listar os gatos com **menos** de 3 kg.',
+            code: 'SELECT nome FROM gatos WHERE peso_kg ___ 3;',
+            a: ['<'],
+            exp: 'O sinal < mantém só os pesos estritamente menores que 3: Pipoca, Biscoito e Lola.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual operador significa **diferente** no padrão SQL?',
+            opts: ['<>', '=!', '><', '=/='],
+            a: 0,
+            exp: '<> é o operador padrão. Quase todos os bancos também aceitam !=.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `peso_kg` dos gatos com **mais de 5 kg**.',
+            db: 'gatos',
+            sol: 'SELECT nome, peso_kg FROM gatos WHERE peso_kg > 5;',
+            exp: '8 gatos passam no filtro. Note que o Zeca, com exatamente 5 kg, fica de fora: > é estritamente maior.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` de todos os gatos de cor `preta`.',
+            db: 'gatos',
+            sol: 'SELECT nome FROM gatos WHERE cor = \'preta\';',
+            exp: 'Texto vai entre aspas simples e precisa estar escrito exatamente como no banco (\'preta\', em minúsculas).'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `nascimento` dos gatos nascidos a partir de **2023-01-01** (inclusive).',
+            db: 'gatos',
+            sol: 'SELECT nome, nascimento FROM gatos WHERE nascimento >= \'2023-01-01\';',
+            exp: 'Datas ISO comparam corretamente como texto. >= inclui o próprio dia.'
+          },
+          {
+            t: 'query',
+            q: 'Tabela `consultas`: liste `gato_id`, `motivo` e `valor` das consultas com valor **diferente de 150**.',
+            db: 'gatos',
+            sol: 'SELECT gato_id, motivo, valor FROM consultas WHERE valor <> 150;',
+            alt: ['SELECT gato_id, motivo, valor FROM consultas WHERE valor != 150;'],
+            exp: '<> e != funcionam igual. Juntar com o nome do gato é assunto da unidade 7.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'gatos',
+            code: 'SELECT nome FROM gatos WHERE cor = \'Preta\';',
+            opts: ['0', '5', '1', 'Erro'],
+            a: 0,
+            exp: 'No banco a cor está gravada como \'preta\'. A comparação com = diferencia maiúsculas no SQLite, então \'Preta\' não encontra nada.'
+          },
+          {
+            t: 'mc',
+            q: 'Onde fica o WHERE na consulta escrita?',
+            opts: ['Depois do FROM', 'Antes do SELECT', 'Entre SELECT e as colunas', 'Depois do ponto e vírgula'],
+            a: 0,
+            exp: 'SELECT … FROM … WHERE … — o filtro vem logo após a tabela.'
+          }
+        ]
+      },
+      {
+        id: 'u03l2',
+        title: 'AND, OR, NOT e parênteses',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Combinando condições',
+            md: `- \`A AND B\` → as **duas** precisam ser verdadeiras;
+- \`A OR B\` → basta **uma**;
+- \`NOT A\` → inverte.
+
+\`\`\`sql:gatos
+SELECT nome FROM gatos
+WHERE cor = 'preta' AND castrado = 1;
+\`\`\`
+
+Na tabela, \`castrado\` é 1 (sim) ou 0 (não). O SQLite não tem tipo booleano: usa inteiros.`
+          },
+          {
+            t: 'card',
+            title: 'Precedência: AND ganha do OR',
+            md: `O \`AND\` é avaliado **antes** do \`OR\`, como multiplicação antes da soma. Então:
+
+\`\`\`sql
+WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja'
+\`\`\`
+
+significa \`(SRD e preta) OU (qualquer laranja)\` — e traz até o Maine Coon laranja! Para dizer "SRD, preta ou laranja", use parênteses:
+
+\`\`\`sql:gatos
+SELECT nome, raca, cor FROM gatos
+WHERE raca = 'SRD' AND (cor = 'preta' OR cor = 'laranja');
+\`\`\`
+
+> Na dúvida, parênteses. Eles não custam nada, igual cochilo.`
+          },
+          {
+            t: 'predict',
+            q: 'Quantos gatos aparecem? (Sem parênteses!)',
+            db: 'gatos',
+            code: `SELECT nome, raca, cor FROM gatos
+WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja';`,
+            opts: ['7', '5', '3', '9'],
+            a: 0,
+            exp: 'O AND é feito antes: 3 SRD pretas + todos os 4 gatos laranja (inclusive Simba, Maine Coon, e Garfield, Exótico) = 7. Com parênteses seriam 5.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos gatos pretos **e** castrados (`castrado = 1`).',
+            db: 'gatos',
+            sol: 'SELECT nome FROM gatos WHERE cor = \'preta\' AND castrado = 1;',
+            exp: 'Frida, Luna e Salem. A Lola é preta, mas não é castrada.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `raca` e `cor` dos gatos **SRD** que sejam **pretos ou laranja**.',
+            db: 'gatos',
+            sol: 'SELECT nome, raca, cor FROM gatos WHERE raca = \'SRD\' AND (cor = \'preta\' OR cor = \'laranja\');',
+            alt: ['SELECT nome, raca, cor FROM gatos WHERE (raca = \'SRD\' AND cor = \'preta\') OR (raca = \'SRD\' AND cor = \'laranja\');'],
+            exp: 'Sem os parênteses o OR traria todos os gatos laranja, de qualquer raça.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `peso_kg` dos gatos com menos de 3 kg **ou** mais de 8 kg.',
+            db: 'gatos',
+            sol: 'SELECT nome, peso_kg FROM gatos WHERE peso_kg < 3 OR peso_kg > 8;',
+            exp: 'Os extremos: os filhotes leves e os grandalhões Simba e Thor.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos gatos que **não** são SRD e **não** são castrados.',
+            db: 'gatos',
+            sol: 'SELECT nome FROM gatos WHERE raca <> \'SRD\' AND castrado = 0;',
+            alt: [
+              'SELECT nome FROM gatos WHERE NOT raca = \'SRD\' AND NOT castrado = 1;',
+              'SELECT nome FROM gatos WHERE NOT (raca = \'SRD\' OR castrado = 1);'
+            ],
+            exp: 'Pipoca e Kiara. Pela lei de De Morgan, NOT (A OR B) é o mesmo que NOT A AND NOT B.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual expressão é equivalente a `NOT (cor = \'preta\' OR castrado = 1)`?',
+            opts: [
+              'cor <> \'preta\' AND castrado <> 1',
+              'cor <> \'preta\' OR castrado <> 1',
+              'cor = \'preta\' AND castrado = 1',
+              'NOT cor = \'preta\' OR castrado = 1'
+            ],
+            a: 0,
+            exp: 'De Morgan: negar um OR vira um AND com as duas partes negadas.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: gatos persas com mais de 5 kg.',
+            tokens: ['SELECT nome', 'FROM gatos', 'WHERE', 'raca = \'Persa\'', 'AND', 'peso_kg > 5'],
+            extra: ['OR', 'NOT'],
+            exp: 'As duas condições precisam valer ao mesmo tempo, por isso AND. Só o Tom passa.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual a ordem de avaliação dos operadores lógicos?',
+            opts: ['NOT, depois AND, depois OR', 'OR, depois AND, depois NOT', 'Da esquerda para a direita, sempre', 'AND e OR têm a mesma prioridade'],
+            a: 0,
+            exp: 'NOT tem a maior precedência, depois AND, depois OR. Parênteses mudam tudo isso.'
+          }
+        ]
+      },
+      {
+        id: 'u03l3',
+        title: 'IN, BETWEEN e LIKE',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'IN e BETWEEN',
+            md: `**IN** testa se o valor está numa lista (é um atalho para vários \`OR\`):
+
+\`\`\`sql:gatos
+SELECT nome, raca FROM gatos
+WHERE raca IN ('Persa', 'Siamês', 'Angorá');
+\`\`\`
+
+**BETWEEN** testa um intervalo **inclusivo** nas duas pontas:
+
+\`\`\`sql:gatos
+SELECT nome, peso_kg FROM gatos
+WHERE peso_kg BETWEEN 3 AND 4;
+\`\`\`
+
+É o mesmo que \`peso_kg >= 3 AND peso_kg <= 4\`. Ambos aceitam \`NOT\`: \`NOT IN\`, \`NOT BETWEEN\`.`
+          },
+          {
+            t: 'card',
+            title: 'LIKE: busca por padrão',
+            md: `O **LIKE** compara texto com um padrão:
+
+- \`%\` → qualquer sequência de caracteres (inclusive nenhuma)
+- \`_\` → exatamente **um** caractere
+
+\`\`\`sql:gatos
+SELECT nome FROM gatos WHERE nome LIKE '%a';   -- termina com a
+SELECT nome FROM gatos WHERE nome LIKE '_i%';  -- 2ª letra é i
+\`\`\`
+
+No SQLite, o LIKE **ignora maiúsculas** em letras sem acento (A–Z). No PostgreSQL o LIKE diferencia maiúsculas (existe o \`ILIKE\`); no MySQL depende da *collation*.`
+          },
+          {
+            t: 'fill',
+            q: 'Complete para pegar gatos com peso de 4 a 5 kg (inclusive).',
+            code: 'SELECT nome FROM gatos WHERE peso_kg ___ 4 AND 5;',
+            a: ['BETWEEN'],
+            exp: 'BETWEEN a AND b inclui as duas pontas.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `raca` dos gatos das raças **Persa, Siamês ou Angorá**.',
+            db: 'gatos',
+            sol: 'SELECT nome, raca FROM gatos WHERE raca IN (\'Persa\', \'Siamês\', \'Angorá\');',
+            alt: ['SELECT nome, raca FROM gatos WHERE raca = \'Persa\' OR raca = \'Siamês\' OR raca = \'Angorá\';'],
+            exp: 'IN deixa a consulta mais curta que três ORs.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste `data`, `motivo` e `valor` das consultas com valor **entre 200 e 300** (inclusive).',
+            db: 'gatos',
+            sol: 'SELECT data, motivo, valor FROM consultas WHERE valor BETWEEN 200 AND 300;',
+            alt: ['SELECT data, motivo, valor FROM consultas WHERE valor >= 200 AND valor <= 300;'],
+            exp: 'As consultas de exatamente 200 entram, porque BETWEEN é inclusivo.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos petiscos que começam com **Sachê**.',
+            db: 'gatos',
+            sol: 'SELECT nome FROM petiscos WHERE nome LIKE \'Sachê%\';',
+            exp: '\'Sachê%\' = começa com Sachê, seguido de qualquer coisa.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos gatos cuja **segunda letra** é `i`.',
+            db: 'gatos',
+            sol: 'SELECT nome FROM gatos WHERE nome LIKE \'_i%\';',
+            exp: 'O _ ocupa exatamente uma posição: Mia, Simba, Pipoca, Kiara, Biscoito e Nina.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `raca` dos gatos que **não** são SRD nem Persa (use NOT IN).',
+            db: 'gatos',
+            sol: 'SELECT nome, raca FROM gatos WHERE raca NOT IN (\'SRD\', \'Persa\');',
+            exp: 'NOT IN exclui os valores da lista. (Cuidado com NULL dentro da lista: veremos essa armadilha na unidade 8.)'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada padrão LIKE ao que ele encontra.',
+            pairs: [
+              ['\'F%\'', 'Começa com F'],
+              ['\'%a\'', 'Termina com a'],
+              ['\'%ol%\'', 'Contém ol em qualquer posição'],
+              ['\'____\'', 'Tem exatamente 4 caracteres']
+            ],
+            exp: '% é qualquer quantidade de caracteres; cada _ é exatamente um.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantos gatos aparecem?',
+            db: 'gatos',
+            code: 'SELECT nome FROM gatos WHERE nome LIKE \'frida\';',
+            opts: ['1', '0', 'Erro', '25'],
+            a: 0,
+            exp: 'No SQLite o LIKE ignora maiúsculas nas letras A–Z, então encontra Frida. Com = daria 0. No PostgreSQL o LIKE daria 0.'
+          },
+          {
+            t: 'mc',
+            q: '`WHERE peso_kg BETWEEN 5 AND 3` traz o quê?',
+            opts: ['Nada: o menor valor precisa vir primeiro', 'Os gatos de 3 a 5 kg', 'Todos os gatos', 'Dá erro'],
+            a: 0,
+            exp: 'BETWEEN a AND b vira valor >= a AND valor <= b. Com a > b nenhuma linha satisfaz.'
+          }
+        ]
+      },
+      {
+        id: 'u03l4',
+        title: 'NULL e a lógica de três valores',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'NULL não é zero',
+            md: `**NULL** significa "sem valor / desconhecido". Não é 0, nem texto vazio.
+
+Qualquer comparação com NULL dá **NULL** (desconhecido), e o WHERE só mantém o que é **verdadeiro**. Por isso isto **não funciona**:
+
+\`\`\`sql:gatos
+SELECT nome FROM tutores WHERE telefone = NULL;  -- 0 linhas!
+\`\`\`
+
+O jeito certo é \`IS NULL\` / \`IS NOT NULL\`:
+
+\`\`\`sql:gatos
+SELECT nome FROM tutores WHERE telefone IS NULL;
+\`\`\`
+
+> NULL é tipo eu na hora do banho: ninguém sabe onde estou.`
+          },
+          {
+            t: 'card',
+            title: 'Verdadeiro, falso e desconhecido',
+            md: `SQL usa lógica de **três valores**: TRUE, FALSE e UNKNOWN (NULL).
+
+| Expressão | Resultado |
+|---|---|
+| \`NULL = NULL\` | NULL |
+| \`TRUE AND NULL\` | NULL |
+| \`FALSE AND NULL\` | FALSE |
+| \`TRUE OR NULL\` | TRUE |
+| \`NOT NULL\` | NULL |
+
+Consequência traiçoeira: \`WHERE estoque < 50\` e \`WHERE NOT (estoque < 50)\` **juntos** não somam todas as linhas — quem tem estoque NULL some dos dois.`
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'gatos',
+            code: 'SELECT nome FROM tutores WHERE telefone = NULL;',
+            opts: ['0', '3', '12', '9'],
+            a: 0,
+            exp: 'telefone = NULL dá NULL (desconhecido) em todas as linhas, e o WHERE descarta o que não é verdadeiro. Use IS NULL.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos tutores **sem telefone** cadastrado.',
+            db: 'gatos',
+            sol: 'SELECT nome FROM tutores WHERE telefone IS NULL;',
+            exp: 'IS NULL é o único jeito confiável de testar ausência de valor: Carla, Felipe e João.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `tutor_id` dos gatos que **têm** tutor.',
+            db: 'gatos',
+            sol: 'SELECT nome, tutor_id FROM gatos WHERE tutor_id IS NOT NULL;',
+            exp: '23 gatos têm tutor; Zeca e Fumaça (gatos de rua) ficam de fora.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `estoque` dos petiscos com estoque **desconhecido** (NULL) **ou igual a zero**.',
+            db: 'gatos',
+            sol: 'SELECT nome, estoque FROM petiscos WHERE estoque IS NULL OR estoque = 0;',
+            exp: 'Zero e NULL são coisas diferentes: o Patê Carne tem 0, o Petisco Dental não tem valor. Para pegar os dois, é preciso testar os dois.'
+          },
+          {
+            t: 'predict',
+            q: 'São 8 petiscos. Quantos aparecem aqui?',
+            db: 'gatos',
+            code: 'SELECT nome FROM petiscos WHERE NOT (estoque > 50);',
+            opts: ['4', '5', '3', '8'],
+            a: 0,
+            exp: 'Os 3 com estoque acima de 50 saem, e o Petisco Dental (NULL) também sai: NOT (NULL > 50) continua NULL. Sobram 4.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual o resultado de `NULL = NULL` em SQL?',
+            opts: ['NULL (desconhecido)', 'TRUE', 'FALSE', 'Erro'],
+            a: 0,
+            exp: 'Dois valores desconhecidos não são necessariamente iguais, então o resultado é desconhecido. Para tratar NULLs como iguais, o SQLite tem o operador IS (e o padrão tem IS NOT DISTINCT FROM).'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada expressão ao seu resultado.',
+            pairs: [['TRUE AND NULL', 'NULL'], ['FALSE AND NULL', 'FALSE'], ['TRUE OR NULL', 'TRUE'], ['NULL IS NULL', 'TRUE']],
+            exp: 'Se o resultado já está decidido sem o NULL (FALSE AND …, TRUE OR …), ele não atrapalha. Caso contrário, vira NULL.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para achar gatos sem tutor.',
+            code: 'SELECT nome FROM gatos WHERE tutor_id ___;',
+            a: ['IS NULL'],
+            exp: 'IS NULL, nunca = NULL.'
+          }
+        ]
+      },
+      {
+        id: 'u03l5',
+        title: 'Chefão: Filtros',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 3',
+            md: `Agora na **loja**. Lembre:
+
+- texto e datas entre aspas simples;
+- AND antes de OR → use parênteses;
+- BETWEEN é inclusivo;
+- LIKE: \`%\` qualquer coisa, \`_\` um caractere;
+- NULL só com \`IS NULL\`.
+
+> Modo caçadora ligado. Nenhuma linha escapa.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `nome` e `preco` dos produtos **ativos** (`ativo = 1`) que custam **mais de 300**.',
+            db: 'loja',
+            sol: 'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND preco > 300;',
+            exp: 'Fone, teclado, smartwatch e caixa de som.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `nome` e `email` dos clientes **sem e-mail** cadastrado.',
+            db: 'loja',
+            sol: 'SELECT id, nome, email FROM clientes WHERE email IS NULL;',
+            exp: 'Três clientes: 7, 23 e 35.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `data_pedido` e `status` dos pedidos com status **pendente ou pago** feitos em **2026**.',
+            db: 'loja',
+            sol: 'SELECT id, data_pedido, status FROM pedidos WHERE status IN (\'pendente\', \'pago\') AND data_pedido BETWEEN \'2026-01-01\' AND \'2026-12-31\';',
+            alt: [
+              'SELECT id, data_pedido, status FROM pedidos WHERE (status = \'pendente\' OR status = \'pago\') AND data_pedido >= \'2026-01-01\' AND data_pedido < \'2027-01-01\';',
+              'SELECT id, data_pedido, status FROM pedidos WHERE status IN (\'pendente\', \'pago\') AND data_pedido LIKE \'2026%\';'
+            ],
+            exp: 'Com OR seriam necessários parênteses. IN resolve de forma limpa.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` dos produtos cujo nome começa com `Livro`.',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos WHERE nome LIKE \'Livro%\';',
+            exp: 'O padrão \'Livro%\' pega \'Livro: SQL na Prática\', \'Livro: Dados para Todos\' e \'Livro: Python Básico\'.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `cidade` e `estado` dos clientes de **SP ou RJ** que **não** moram na capital do estado (`São Paulo` / `Rio de Janeiro`).',
+            db: 'loja',
+            sol: 'SELECT nome, cidade, estado FROM clientes WHERE estado IN (\'SP\', \'RJ\') AND cidade NOT IN (\'São Paulo\', \'Rio de Janeiro\');',
+            exp: 'Sobram os clientes de Campinas e Niterói.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'loja',
+            code: `SELECT id FROM pedidos
+WHERE status = 'cancelado' OR status = 'pendente' AND frete > 100;`,
+            opts: ['12', '22', '0', '10'],
+            a: 0,
+            exp: 'O AND é avaliado antes: (pendente E frete > 100) não pega ninguém, mas os 12 cancelados entram pelo OR.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual filtro encontra e-mails do domínio `exemplo.com`?',
+            opts: ['email LIKE \'%@exemplo.com\'', 'email = \'%@exemplo.com\'', 'email LIKE \'@exemplo.com\'', 'email IN (\'exemplo.com\')'],
+            a: 0,
+            exp: 'Só o LIKE entende curingas, e o % na frente aceita qualquer nome antes do @.'
+          },
+          {
+            t: 'mc',
+            q: 'Um colega escreveu `WHERE email <> NULL` para achar quem tem e-mail. O que acontece?',
+            opts: ['Nenhuma linha volta: deveria ser IS NOT NULL', 'Funciona perfeitamente', 'Volta só quem não tem e-mail', 'Dá erro de sintaxe'],
+            a: 0,
+            exp: 'Comparar com NULL usando <> também dá NULL em todas as linhas. Use IS NOT NULL.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para pegar clientes cadastrados em 2025 (de 2025-01-01 a 2025-12-31).',
+            code: 'SELECT nome FROM clientes WHERE data_cadastro ___ \'2025-01-01\' AND \'2025-12-31\';',
+            a: ['BETWEEN'],
+            exp: 'BETWEEN com datas funciona bem em AAAA-MM-DD. Cuidado com colunas que têm hora: \'2025-12-31 10:00\' é maior que \'2025-12-31\'.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u04',
+    n: 4,
+    title: 'Ordenar e limitar',
+    desc: 'ORDER BY, NULLs na fila, LIMIT, OFFSET, paginação e top-N.',
+    color: 'mint',
+    mood: 'derretida',
+    lessons: [
+      {
+        id: 'u04l1',
+        title: 'ORDER BY: pondo ordem na casa',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'Sem ORDER BY, sem garantia',
+            md: `Uma tabela **não tem ordem garantida**. Se você não pedir, o banco devolve as linhas do jeito que for mais rápido — e isso pode mudar amanhã.
+
+Para ordenar, use \`ORDER BY\` no fim da consulta:
+
+\`\`\`sql:streaming
+SELECT titulo, duracao_min
+FROM titulos
+ORDER BY duracao_min;
+\`\`\`
+
+- \`ASC\` (padrão) → crescente: menor primeiro, A→Z, data mais antiga primeiro;
+- \`DESC\` → decrescente.`
+          },
+          {
+            t: 'card',
+            title: 'Ordenando por apelido ou expressão',
+            md: `Como o \`ORDER BY\` roda **depois** do \`SELECT\`, ele enxerga os aliases:
+
+\`\`\`sql:streaming
+SELECT titulo, duracao_min / 60.0 AS horas
+FROM titulos
+ORDER BY horas DESC;
+\`\`\`
+
+Também dá para ordenar por uma coluna que nem aparece no resultado, ou pela **posição** dela (\`ORDER BY 2\`). A posição funciona, mas quebra fácil quando alguém muda o SELECT.
+
+> Eu ordeno meus cochilos por duração. DESC, claro.`
+          },
+          {
+            t: 'fill',
+            q: 'Complete para listar do título **mais longo** para o mais curto.',
+            code: 'SELECT titulo FROM titulos ORDER BY duracao_min ___;',
+            a: ['DESC'],
+            exp: 'DESC inverte a ordem: maior primeiro.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo` e `ano` de todos os títulos, do **mais antigo** para o mais novo. Em caso de empate no ano, ordene por `titulo` (A→Z).',
+            db: 'streaming',
+            sol: 'SELECT titulo, ano FROM titulos ORDER BY ano, titulo;',
+            alt: ['SELECT titulo, ano FROM titulos ORDER BY ano ASC, titulo ASC;'],
+            ordered: true,
+            exp: 'ASC é o padrão, então ORDER BY ano já é crescente. O segundo critério desempata.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo` e `duracao_min` de todos os títulos, do **mais longo** para o mais curto.',
+            db: 'streaming',
+            sol: 'SELECT titulo, duracao_min FROM titulos ORDER BY duracao_min DESC;',
+            ordered: true,
+            exp: 'Normal Forma (130 min) no topo e Café com Dados (25 min) no fim.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `criado_em` dos usuários do plano `premium`, do cadastro **mais recente** para o mais antigo. Empates: por `nome` A→Z.',
+            db: 'streaming',
+            sol: 'SELECT nome, criado_em FROM usuarios WHERE plano = \'premium\' ORDER BY criado_em DESC, nome;',
+            ordered: true,
+            exp: 'WHERE filtra antes, ORDER BY organiza depois. Datas ISO ordenam corretamente.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo` e a duração em horas (`duracao_min / 60.0`) dos **filmes**, da maior para a menor duração.',
+            db: 'streaming',
+            sol: 'SELECT titulo, duracao_min / 60.0 AS horas FROM titulos WHERE tipo = \'filme\' ORDER BY horas DESC;',
+            alt: [
+              'SELECT titulo, duracao_min / 60.0 FROM titulos WHERE tipo = \'filme\' ORDER BY duracao_min DESC;',
+              'SELECT titulo, duracao_min / 60.0 FROM titulos WHERE tipo = \'filme\' ORDER BY 2 DESC;'
+            ],
+            ordered: true,
+            exp: 'Pode ordenar pelo alias, pela coluna original ou pela posição: o resultado é o mesmo.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: séries ordenadas pelo título.',
+            tokens: ['SELECT titulo', 'FROM titulos', 'WHERE tipo = \'série\'', 'ORDER BY', 'titulo'],
+            extra: ['LIMIT', 'GROUP BY'],
+            exp: 'A ordem escrita é SELECT, FROM, WHERE e só então ORDER BY.'
+          },
+          {
+            t: 'mc',
+            q: 'Uma consulta **sem ORDER BY** devolve as linhas…',
+            opts: ['em uma ordem qualquer, sem garantia', 'sempre ordenadas pela chave primária', 'sempre na ordem de inserção', 'em ordem alfabética'],
+            a: 0,
+            exp: 'Muitas vezes parece estar na ordem do id, mas isso é coincidência de implementação. Se a ordem importa, escreva ORDER BY.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual título aparece **primeiro**?',
+            db: 'streaming',
+            code: 'SELECT titulo FROM titulos ORDER BY ano DESC, duracao_min;',
+            opts: ['O Último Commit', 'Transação Interrompida', 'Normal Forma', 'Café com Dados'],
+            a: 0,
+            exp: 'Ano mais recente primeiro (2026). Entre os dois de 2026, a menor duração vem antes: O Último Commit (52 min) antes de Transação Interrompida (115).'
+          }
+        ]
+      },
+      {
+        id: 'u04l2',
+        title: 'Várias colunas e NULLs na fila',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'Critérios em cascata',
+            md: `Com várias colunas, a segunda só é usada para **desempatar** a primeira, a terceira desempata a segunda, e assim por diante. Cada coluna tem sua própria direção:
+
+\`\`\`sql:streaming
+SELECT titulo, genero, ano
+FROM titulos
+ORDER BY genero ASC, ano DESC;
+\`\`\`
+
+Lê-se: "agrupe visualmente por gênero (A→Z) e, dentro de cada gênero, do mais novo ao mais antigo".`
+          },
+          {
+            t: 'card',
+            title: 'Onde ficam os NULLs?',
+            md: `Depende do banco!
+
+| Banco | NULL no ASC |
+|---|---|
+| SQLite, MySQL, SQL Server | primeiro |
+| PostgreSQL, Oracle | por último |
+
+No SQLite (desde 3.30), Postgres e Oracle você pode escolher: \`NULLS FIRST\` ou \`NULLS LAST\`.
+
+\`\`\`sql:rh
+SELECT nome, fim FROM projetos
+ORDER BY fim NULLS LAST;
+\`\`\`
+
+> Texto também tem pegadinha: o SQLite compara texto byte a byte, então \`'Índice'\` vai depois de \`'Zebra'\` e \`'ação'\` depois de \`'aventura'\`.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo`, `genero` e `ano` de todos os títulos, ordenados por `genero` (A→Z) e, dentro do gênero, do **mais novo** para o mais antigo.',
+            db: 'streaming',
+            sol: 'SELECT titulo, genero, ano FROM titulos ORDER BY genero, ano DESC;',
+            ordered: true,
+            exp: 'Cada coluna do ORDER BY tem sua direção. Repare que "ação" aparece depois de "aventura": o ç tem código maior que o v.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `pais` e `plano` de todos os usuários, ordenados por `pais` A→Z, depois `plano` A→Z, depois `nome` A→Z.',
+            db: 'streaming',
+            sol: 'SELECT nome, pais, plano FROM usuarios ORDER BY pais, plano, nome;',
+            ordered: true,
+            exp: 'Três níveis de critério: o último só decide quando os dois primeiros empatam.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `rh`: liste `nome` e `fim` dos projetos, com os projetos **ainda sem data de fim (NULL) por último**; os demais do fim mais antigo para o mais recente. Empates (como os vários NULLs): por `nome` A→Z.',
+            db: 'rh',
+            sol: 'SELECT nome, fim FROM projetos ORDER BY fim NULLS LAST, nome;',
+            alt: ['SELECT nome, fim FROM projetos ORDER BY fim IS NULL, fim, nome;'],
+            ordered: true,
+            exp: 'NULLS LAST joga os NULLs para o fim. Truque que funciona em qualquer banco: ORDER BY fim IS NULL, fim (a expressão vale 0 para quem tem data e 1 para NULL).'
+          },
+          {
+            t: 'predict',
+            q: 'No SQLite, quem aparece **primeiro**?',
+            db: 'gatos',
+            code: 'SELECT nome, telefone FROM tutores ORDER BY telefone;',
+            opts: ['Um tutor sem telefone (NULL)', 'Ana Souza', 'O telefone com DDD 11', 'Dá erro por causa dos NULLs'],
+            a: 0,
+            exp: 'No SQLite o NULL é considerado menor que qualquer valor, então aparece primeiro no ASC. No PostgreSQL apareceria por último.'
+          },
+          {
+            t: 'mc',
+            q: 'Em `ORDER BY genero, ano DESC`, o DESC vale para…',
+            opts: ['só a coluna ano', 'as duas colunas', 'só a coluna genero', 'a consulta inteira'],
+            a: 0,
+            exp: 'A direção se aplica a cada coluna individualmente. genero continua ASC (o padrão).'
+          },
+          {
+            t: 'mc',
+            q: 'Em qual banco o NULL aparece **por último** num `ORDER BY coluna ASC`, por padrão?',
+            opts: ['PostgreSQL', 'SQLite', 'MySQL', 'SQL Server'],
+            a: 0,
+            exp: 'Postgres e Oracle tratam NULL como maior que tudo. SQLite, MySQL e SQL Server o colocam primeiro.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `rh`: liste `nome`, `departamento_id` e `salario` dos funcionários, por departamento (crescente) e, dentro de cada um, do **maior salário** para o menor.',
+            db: 'rh',
+            sol: 'SELECT nome, departamento_id, salario FROM funcionarios ORDER BY departamento_id, salario DESC, nome;',
+            alt: ['SELECT nome, departamento_id, salario FROM funcionarios ORDER BY departamento_id, salario DESC;'],
+            ordered: true,
+            exp: 'Um relatório clássico: agrupado por área e ranqueado dentro dela.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual gênero aparece **por último**?',
+            db: 'streaming',
+            code: 'SELECT DISTINCT genero FROM titulos ORDER BY genero;',
+            opts: ['terror', 'ação', 'suspense', 'animação'],
+            a: 0,
+            exp: 'Em ordem de bytes: animação, aventura, ação, comédia, … suspense, terror. \'ação\' não vai para o fim porque começa com \'a\'; o ç só pesa na segunda letra.'
+          }
+        ]
+      },
+      {
+        id: 'u04l3',
+        title: 'LIMIT, OFFSET e paginação',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'LIMIT: só as primeiras',
+            md: `\`LIMIT n\` corta o resultado nas \`n\` primeiras linhas. É sempre o **último** passo da consulta:
+
+\`\`\`sql:loja
+SELECT nome, preco FROM produtos
+ORDER BY preco DESC
+LIMIT 3;
+\`\`\`
+
+Isto é um **top-N**: os 3 mais caros. Sem ORDER BY, LIMIT pega 3 linhas quaisquer!
+
+> LIMIT 1 sachê? Isso deveria ser crime.`
+          },
+          {
+            t: 'card',
+            title: 'OFFSET e páginas',
+            md: `\`OFFSET k\` pula as \`k\` primeiras linhas. Para mostrar a página \`p\` com \`t\` itens por página:
+
+\`\`\`sql
+LIMIT t OFFSET (p - 1) * t
+\`\`\`
+
+Página 3 com 10 itens → \`LIMIT 10 OFFSET 20\`.
+
+\`\`\`sql:loja
+SELECT id, nome FROM clientes
+ORDER BY id
+LIMIT 10 OFFSET 20;
+\`\`\`
+
+O SQLite e o MySQL também aceitam \`LIMIT 20, 10\` — atenção: aí o **offset vem primeiro**. Em tabelas enormes, OFFSET fica lento (o banco precisa contar as linhas puladas); a alternativa é paginar por chave: \`WHERE id > último_id_visto\`.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` dos **5 produtos mais caros**, do mais caro para o mais barato.',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 5;',
+            ordered: true,
+            exp: 'ORDER BY DESC + LIMIT é a receita do top-N.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` dos **3 produtos ativos mais baratos**, do mais barato para o mais caro.',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos WHERE ativo = 1 ORDER BY preco LIMIT 3;',
+            ordered: true,
+            exp: 'A Agenda 2027 (15.73) é mais barata, mas está inativa: o WHERE a tira antes do ORDER BY e do LIMIT.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre a **página 2** da lista de clientes, com **10 clientes por página**, ordenados por `id`. Colunas: `id`, `nome`.',
+            db: 'loja',
+            sol: 'SELECT id, nome FROM clientes ORDER BY id LIMIT 10 OFFSET 10;',
+            alt: ['SELECT id, nome FROM clientes ORDER BY id LIMIT 10, 10;', 'SELECT id, nome FROM clientes WHERE id > 10 ORDER BY id LIMIT 10;'],
+            ordered: true,
+            exp: 'Página 2 pula os 10 primeiros: OFFSET (2 - 1) * 10 = 10. Resultado: ids 11 a 20.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `data_pedido` e `status` dos **5 pedidos mais recentes**, do mais novo para o mais antigo (empate: maior `id` primeiro).',
+            db: 'loja',
+            sol: 'SELECT id, data_pedido, status FROM pedidos ORDER BY data_pedido DESC, id DESC LIMIT 5;',
+            ordered: true,
+            exp: 'Para "os mais recentes", ordene a data em DESC e corte com LIMIT.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para pular os 20 primeiros e mostrar os 10 seguintes.',
+            code: 'SELECT id FROM clientes ORDER BY id LIMIT 10 ___ 20;',
+            a: ['OFFSET'],
+            exp: 'LIMIT 10 OFFSET 20 → linhas 21 a 30.'
+          },
+          {
+            t: 'mc',
+            q: 'No SQLite, `LIMIT 5, 10` significa…',
+            opts: ['pule 5 e mostre 10', 'mostre 5 e pule 10', 'mostre da linha 5 à 10', 'erro de sintaxe'],
+            a: 0,
+            exp: 'Na forma com vírgula o primeiro número é o OFFSET. É fácil confundir, por isso prefira LIMIT 10 OFFSET 5.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual produto aparece?',
+            db: 'loja',
+            code: 'SELECT nome FROM produtos ORDER BY preco DESC LIMIT 1 OFFSET 1;',
+            opts: ['Teclado Mecânico', 'Smartwatch Fit', 'Fone Bluetooth', 'Post-its Neon'],
+            a: 0,
+            exp: 'Pula o 1º mais caro (Smartwatch, 899) e mostra o próximo: Teclado Mecânico (459.90). É o "segundo mais caro".'
+          },
+          {
+            t: 'mc',
+            q: 'Página 4, com 25 itens por página. Qual o OFFSET?',
+            opts: ['75', '100', '4', '25'],
+            a: 0,
+            exp: '(4 - 1) * 25 = 75. A página 1 tem offset 0.'
+          }
+        ]
+      },
+      {
+        id: 'u04l4',
+        title: 'Top-N, empates e outros bancos',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'Cuidado com empates',
+            md: `Se o critério de ordenação empata bem na "linha de corte" do LIMIT, quem entra é sorte:
+
+\`\`\`sql:streaming
+SELECT usuario_id, nota FROM avaliacoes
+ORDER BY nota DESC
+LIMIT 5;   -- 40 avaliações com nota 5: quais 5?
+\`\`\`
+
+Sempre que a ordem importa, adicione um **desempate único** (como o id): \`ORDER BY nota DESC, usuario_id, titulo_id\`.
+
+> Empate na tigela? Eu desempato rapidinho.`
+          },
+          {
+            t: 'card',
+            title: 'Cada banco, um jeito',
+            md: `Limitar linhas não era padronizado por muito tempo:
+
+| Banco | Top 5 |
+|---|---|
+| SQLite, PostgreSQL, MySQL | \`LIMIT 5\` |
+| SQL Server | \`SELECT TOP 5 …\` |
+| Padrão SQL, Oracle 12c+, Postgres, SQL Server* | \`FETCH FIRST 5 ROWS ONLY\` |
+
+*No SQL Server, \`OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY\`, que exige ORDER BY.
+
+O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo` e `duracao_min` das **3 séries mais curtas**, da mais curta para a mais longa.',
+            db: 'streaming',
+            sol: 'SELECT titulo, duracao_min FROM titulos WHERE tipo = \'série\' ORDER BY duracao_min LIMIT 3;',
+            ordered: true,
+            exp: 'Café com Dados, Agregados Anônimos e Cidade dos Gatos.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `usuario_id` e `minutos` das **5 visualizações mais longas**, da maior para a menor (empate: menor `id` primeiro).',
+            db: 'streaming',
+            sol: 'SELECT id, usuario_id, minutos FROM visualizacoes ORDER BY minutos DESC, id LIMIT 5;',
+            ordered: true,
+            exp: 'Sessões de mais de 2 horas lideram o ranking.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `usuario_id`, `titulo_id` e `data` das **10 avaliações mais recentes** com nota 5, da mais nova para a mais antiga (empate: `usuario_id`, depois `titulo_id`, crescentes).',
+            db: 'streaming',
+            sol: 'SELECT usuario_id, titulo_id, data FROM avaliacoes WHERE nota = 5 ORDER BY data DESC, usuario_id, titulo_id LIMIT 10;',
+            ordered: true,
+            exp: 'Filtrar, ordenar com desempate e cortar: o top-N bem feito.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada banco ao jeito de pegar as 10 primeiras linhas.',
+            pairs: [['SQLite', 'LIMIT 10'], ['SQL Server', 'SELECT TOP 10 …'], ['Oracle 12c+', 'FETCH FIRST 10 ROWS ONLY'], ['MySQL', 'LIMIT 10']],
+            exp: 'O padrão SQL é FETCH FIRST; LIMIT é o mais popular; TOP é do SQL Server.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que `ORDER BY nota DESC LIMIT 5` pode dar resultados diferentes em execuções diferentes?',
+            opts: [
+              'Porque há muitas notas iguais e o banco escolhe qualquer uma entre os empatados',
+              'Porque o LIMIT é aleatório',
+              'Porque DESC não funciona com números',
+              'Nunca dá resultados diferentes'
+            ],
+            a: 0,
+            exp: 'Linhas empatadas não têm ordem definida entre si. Um desempate único torna o resultado determinístico.'
+          },
+          {
+            t: 'fill',
+            q: 'No SQL Server, complete para pegar os 3 mais caros.',
+            code: 'SELECT ___ 3 nome, preco FROM produtos ORDER BY preco DESC;',
+            a: ['TOP'],
+            exp: 'O SQL Server usa TOP logo depois do SELECT. (Isso não roda no SQLite, que usa LIMIT.)'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o último título da lista?',
+            db: 'streaming',
+            code: `SELECT titulo FROM titulos
+WHERE tipo = 'filme'
+ORDER BY ano DESC, titulo
+LIMIT 3;`,
+            opts: ['Consulta Fatal', 'Rollback', 'Transação Interrompida', 'Normal Forma'],
+            a: 0,
+            exp: 'Filmes mais recentes: Transação Interrompida (2026); depois os de 2025 em ordem alfabética: Consulta Fatal, Rollback. O LIMIT 3 para em Consulta Fatal.'
+          }
+        ]
+      },
+      {
+        id: 'u04l5',
+        title: 'Chefão: Ordem e limite',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 4',
+            md: `Ordem lógica até aqui:
+
+\`FROM → WHERE → SELECT → ORDER BY → LIMIT/OFFSET\`
+
+- filtre antes, ordene depois, corte por último;
+- sempre desempate quando a ordem importar;
+- lembre onde o NULL fica no seu banco.
+
+> Vou ficar aqui derretida no sofá torcendo por você.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `cidade` e `data_cadastro` dos **3 clientes mais antigos** (cadastro mais antigo primeiro).',
+            db: 'loja',
+            sol: 'SELECT nome, cidade, data_cadastro FROM clientes ORDER BY data_cadastro LIMIT 3;',
+            ordered: true,
+            exp: 'Data crescente + LIMIT 3.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `preco` e `estoque` dos produtos **com estoque zerado**, do mais caro para o mais barato.',
+            db: 'loja',
+            sol: 'SELECT nome, preco, estoque FROM produtos WHERE estoque = 0 ORDER BY preco DESC;',
+            ordered: true,
+            exp: 'Uma lista de prioridades para repor estoque.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `cliente_id` e `frete` dos pedidos **entregues** com os **4 maiores fretes**, do maior para o menor (empate: menor `id` primeiro).',
+            db: 'loja',
+            sol: 'SELECT id, cliente_id, frete FROM pedidos WHERE status = \'entregue\' ORDER BY frete DESC, id LIMIT 4;',
+            ordered: true,
+            exp: 'Fretes se repetem bastante, então o desempate por id é essencial.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre o **6º ao 10º** produto mais caro: colunas `nome` e `preco`, do mais caro para o mais barato.',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 5 OFFSET 5;',
+            alt: ['SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 5, 5;'],
+            ordered: true,
+            exp: 'Pula os 5 primeiros e pega 5: posições 6 a 10.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `email` dos clientes ordenados por `email` com os **sem e-mail por último**; desempate por `nome`.',
+            db: 'loja',
+            sol: 'SELECT nome, email FROM clientes ORDER BY email NULLS LAST, nome;',
+            alt: ['SELECT nome, email FROM clientes ORDER BY email IS NULL, email, nome;'],
+            ordered: true,
+            exp: 'No SQLite os NULLs viriam primeiro; NULLS LAST muda isso.'
+          },
+          {
+            t: 'order',
+            q: 'Monte o top 3 de produtos ativos mais caros.',
+            tokens: ['SELECT nome', 'FROM produtos', 'WHERE ativo = 1', 'ORDER BY preco DESC', 'LIMIT 3'],
+            extra: ['OFFSET', 'ASC'],
+            exp: 'WHERE, depois ORDER BY, depois LIMIT. Essa ordem escrita é obrigatória.'
+          },
+          {
+            t: 'mc',
+            q: 'O que há de errado? `SELECT nome FROM produtos LIMIT 3 ORDER BY preco;`',
+            opts: ['O LIMIT precisa vir depois do ORDER BY', 'Falta DESC', 'Não se pode ordenar por coluna que não está no SELECT', 'Nada'],
+            a: 0,
+            exp: 'Na ordem escrita, ORDER BY vem antes de LIMIT. Essa consulta dá erro de sintaxe.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas voltam?',
+            db: 'loja',
+            code: `SELECT id FROM pedidos
+WHERE status = 'pago'
+ORDER BY id
+LIMIT 20;`,
+            opts: ['9', '20', '0', '120'],
+            a: 0,
+            exp: 'Só existem 9 pedidos pagos. LIMIT é um máximo, não uma quantidade garantida.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u05',
+    n: 5,
+    title: 'Funções e transformações',
+    desc: 'Texto, números, datas, CASE e os salva-vidas do NULL.',
+    color: 'orange',
+    mood: 'faminta',
+    lessons: [
+      {
+        id: 'u05l1',
+        title: 'Funções de texto',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Mexendo em textos',
+            md: `Funções recebem valores e devolvem um novo valor, linha a linha:
+
+| Função | Exemplo | Resultado |
+|---|---|---|
+| \`UPPER(x)\` / \`LOWER(x)\` | \`UPPER('frida')\` | FRIDA |
+| \`LENGTH(x)\` | \`LENGTH('Frida')\` | 5 |
+| \`SUBSTR(x, início, qtd)\` | \`SUBSTR('Frida', 2, 3)\` | rid |
+| \`TRIM(x)\` | \`TRIM('  oi  ')\` | oi |
+| \`REPLACE(x, de, para)\` | \`REPLACE('a-b', '-', '/')\` | a/b |
+| \`INSTR(x, busca)\` | \`INSTR('Frida', 'd')\` | 4 |
+
+Em SQL as posições começam em **1**, não em 0.
+
+> Atenção: no SQLite, \`UPPER\` e \`LOWER\` só convertem letras sem acento: \`UPPER('Paçoca')\` dá \`PAçOCA\`.`
+          },
+          {
+            t: 'card',
+            title: 'Concatenando com ||',
+            md: `Para juntar textos, o padrão SQL usa \`||\`:
+
+\`\`\`sql:gatos
+SELECT nome || ' (' || cor || ')' AS descricao FROM gatos;
+\`\`\`
+
+Cuidado: \`'texto' || NULL\` dá **NULL**. Postgres e Oracle também usam \`||\`; o MySQL usa \`CONCAT()\` (lá \`||\` significa OR!) e o SQL Server usa \`+\` ou \`CONCAT()\`.`
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'gatos',
+            code: 'SELECT SUBSTR(\'Frida\', 1, 3) AS x;',
+            opts: ['Fri', 'rid', 'Frid', 'ida'],
+            a: 0,
+            exp: 'Começa na posição 1 e pega 3 caracteres: F, r, i.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos gatos em **maiúsculas** e o tamanho do nome (`LENGTH`), nessa ordem.',
+            db: 'gatos',
+            sol: 'SELECT UPPER(nome), LENGTH(nome) FROM gatos;',
+            exp: 'Funções podem aparecer lado a lado no SELECT, cada uma na sua coluna.'
+          },
+          {
+            t: 'query',
+            q: 'Monte uma coluna única no formato `Frida - preta` (nome, espaço, hífen, espaço, cor) para todos os gatos.',
+            db: 'gatos',
+            sol: 'SELECT nome || \' - \' || cor FROM gatos;',
+            exp: 'O || junta os pedaços. Como nenhum gato tem cor NULL, nenhuma linha vira NULL.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e as **3 primeiras letras** do nome de cada tutor.',
+            db: 'gatos',
+            sol: 'SELECT nome, SUBSTR(nome, 1, 3) FROM tutores;',
+            exp: 'SUBSTR(texto, 1, 3). No SQL Server a função se chama SUBSTRING.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e o **primeiro nome** de cada tutor (tudo antes do primeiro espaço).',
+            db: 'gatos',
+            sol: 'SELECT nome, SUBSTR(nome, 1, INSTR(nome, \' \') - 1) FROM tutores;',
+            hint: 'INSTR(nome, \' \') dá a posição do espaço.',
+            exp: 'INSTR acha a posição do espaço; pegamos do 1 até uma posição antes dele.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e o `telefone` **só com dígitos**: remova os parênteses, o espaço e o hífen com `REPLACE`.',
+            db: 'gatos',
+            sol: 'SELECT nome, REPLACE(REPLACE(REPLACE(REPLACE(telefone, \'(\', \'\'), \')\', \'\'), \' \', \'\'), \'-\', \'\') FROM tutores;',
+            exp: 'Funções podem ser aninhadas: cada REPLACE remove um símbolo. Telefones NULL continuam NULL.'
+          },
+          {
+            t: 'predict',
+            q: 'O que aparece para a tutora Carla Mendes (telefone NULL)?',
+            db: 'gatos',
+            code: 'SELECT nome || \': \' || telefone AS contato FROM tutores WHERE id = 3;',
+            opts: ['NULL', 'Carla Mendes: ', 'Carla Mendes: NULL', 'Erro'],
+            a: 0,
+            exp: 'Concatenar com NULL contamina tudo: o resultado é NULL. Use COALESCE(telefone, \'sem telefone\') para evitar.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada função ao que ela faz.',
+            pairs: [
+              ['TRIM', 'Remove espaços das pontas'],
+              ['LENGTH', 'Conta caracteres'],
+              ['REPLACE', 'Troca um trecho por outro'],
+              ['INSTR', 'Diz a posição de um trecho'],
+              ['LOWER', 'Converte para minúsculas']
+            ],
+            exp: 'Essas cinco resolvem a maior parte da limpeza de textos do dia a dia.'
+          }
+        ]
+      },
+      {
+        id: 'u05l2',
+        title: 'Números e conversões',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Arredondando',
+            md: `| Função | Exemplo | Resultado |
+|---|---|---|
+| \`ROUND(x)\` | \`ROUND(2.5)\` | 3.0 |
+| \`ROUND(x, casas)\` | \`ROUND(3.14159, 2)\` | 3.14 |
+| \`ABS(x)\` | \`ABS(-7)\` | 7 |
+| \`x % y\` | \`17 % 5\` | 2 |
+
+O SQLite também traz \`CEIL\`, \`FLOOR\`, \`POWER\`, \`SQRT\` e outras funções matemáticas.
+
+> ROUND no SQLite sempre devolve um número real: \`ROUND(36)\` vira \`36.0\`.`
+          },
+          {
+            t: 'card',
+            title: 'Divisão inteira e CAST',
+            md: `No SQLite (e em Postgres e SQL Server), **inteiro / inteiro = inteiro**:
+
+\`\`\`sql:loja
+SELECT 7 / 2 AS inteira,
+       7 / 2.0 AS real1,
+       CAST(7 AS REAL) / 2 AS real2;
+\`\`\`
+
+\`CAST(valor AS tipo)\` converte: \`CAST('42' AS INTEGER)\` vira o número 42; \`CAST(4.9 AS INTEGER)\` **corta** para 4 (não arredonda).
+
+Esse é um dos bugs mais comuns em relatórios: calcular porcentagem com dois inteiros e receber 0.`
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado no SQLite?',
+            db: 'loja',
+            code: 'SELECT 3 / 4 * 100 AS pct;',
+            opts: ['0', '75', '75.0', '0.75'],
+            a: 0,
+            exp: '3 / 4 entre inteiros dá 0, e 0 * 100 = 0. Escreva 3 * 100.0 / 4 ou CAST(3 AS REAL) / 4 * 100.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `preco` e o preço **arredondado para inteiro** (`ROUND(preco)`) dos produtos da categoria 2.',
+            db: 'loja',
+            sol: 'SELECT nome, preco, ROUND(preco) FROM produtos WHERE categoria_id = 2;',
+            exp: 'ROUND sem casas arredonda para o inteiro mais próximo; 0.5 sobe.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `preco` e o preço com 7% de aumento **arredondado a 1 casa decimal**.',
+            db: 'loja',
+            sol: 'SELECT nome, preco, ROUND(preco * 1.07, 1) FROM produtos;',
+            exp: 'Primeiro a conta, depois o ROUND com o número de casas.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e a **parte inteira** do preço (cortando os centavos, sem arredondar) de cada produto. Use CAST.',
+            db: 'loja',
+            sol: 'SELECT nome, CAST(preco AS INTEGER) FROM produtos;',
+            exp: 'CAST para INTEGER trunca: 35.75 vira 35. ROUND daria 36.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada produto, mostre `nome`, `estoque` e quantas **caixas completas de 12 unidades** dá para montar com o estoque (divisão inteira).',
+            db: 'loja',
+            sol: 'SELECT nome, estoque, estoque / 12 FROM produtos;',
+            exp: 'Aqui a divisão inteira é exatamente o que queremos: 60 / 12 = 5 caixas, 22 / 12 = 1 caixa.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada produto, mostre `nome`, `estoque` e quantas unidades **sobram** depois de montar as caixas de 12.',
+            db: 'loja',
+            sol: 'SELECT nome, estoque, estoque % 12 FROM produtos;',
+            exp: 'O resto da divisão (%) mostra o que não fecha uma caixa.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'loja',
+            code: 'SELECT CAST(9.99 AS INTEGER) AS x;',
+            opts: ['9', '10', '9.99', '10.0'],
+            a: 0,
+            exp: 'CAST para inteiro descarta a parte decimal (trunca em direção ao zero).'
+          },
+          {
+            t: 'mc',
+            q: 'Qual expressão dá **37.5** no SQLite?',
+            opts: ['3 * 100.0 / 8', '3 / 8 * 100', '(3 / 8) * 100.0', 'CAST(3 / 8 AS REAL) * 100'],
+            a: 0,
+            exp: 'O decimal precisa entrar antes da divisão acontecer. Nas outras, 3 / 8 já virou 0.'
+          }
+        ]
+      },
+      {
+        id: 'u05l3',
+        title: 'Datas e horas',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Datas no SQLite',
+            md: `O SQLite guarda datas como texto ISO (\`'2024-02-14'\` ou \`'2024-02-14 18:30:00'\`) e tem funções para mexer nelas:
+
+| Função | Exemplo | Resultado |
+|---|---|---|
+| \`date(x, mod)\` | \`date('2024-01-31', '+7 days')\` | 2024-02-07 |
+| \`strftime(fmt, x)\` | \`strftime('%Y', '2024-05-06')\` | 2024 |
+| \`julianday(x)\` | dias desde uma data muito antiga | número real |
+
+Formatos úteis do \`strftime\`: \`%Y\` ano, \`%m\` mês, \`%d\` dia, \`%H\` hora, \`%w\` dia da semana (0 = domingo). Atenção: o resultado do \`strftime\` é **texto**: \`strftime('%m', data) = '05'\`, com zero à esquerda.`
+          },
+          {
+            t: 'card',
+            title: 'Diferença entre datas',
+            md: `Para saber quantos dias separam duas datas, subtraia os \`julianday\`:
+
+\`\`\`sql:gatos
+SELECT nome, nascimento,
+  CAST(julianday('2026-12-27') - julianday(nascimento) AS INTEGER) AS dias_de_vida
+FROM gatos;
+\`\`\`
+
+Outros bancos têm funções próprias: \`DATEDIFF\` no MySQL e SQL Server, subtração direta de datas no Postgres (\`data2 - data1\`) e no Oracle.
+
+> \`date('now')\` dá a data de hoje. Nos exercícios usamos datas fixas para o resultado não mudar com o tempo.`
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'gatos',
+            code: 'SELECT date(\'2024-02-25\', \'+7 days\') AS d;',
+            opts: ['2024-03-03', '2024-03-04', '2024-02-32', '2024-03-02'],
+            a: 0,
+            exp: '2024 é bissexto: fevereiro tem 29 dias. 25 + 7 = 32 → 3 de março.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e o **ano de nascimento** (como texto, com `strftime(\'%Y\', ...)`) de cada gato.',
+            db: 'gatos',
+            sol: 'SELECT nome, strftime(\'%Y\', nascimento) FROM gatos;',
+            alt: ['SELECT nome, SUBSTR(nascimento, 1, 4) FROM gatos;'],
+            exp: 'strftime extrai partes de uma data. Como o formato é ISO, SUBSTR(nascimento, 1, 4) também funciona.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `data`, `motivo` e `valor` das consultas feitas no **mês de março** de qualquer ano.',
+            db: 'gatos',
+            sol: 'SELECT data, motivo, valor FROM consultas WHERE strftime(\'%m\', data) = \'03\';',
+            alt: ['SELECT data, motivo, valor FROM consultas WHERE SUBSTR(data, 6, 2) = \'03\';'],
+            exp: 'strftime devolve texto com zero à esquerda: compare com \'03\', não com 3.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `nascimento` e a **idade em dias** de cada gato em **2026-12-27** (número inteiro).',
+            db: 'gatos',
+            sol: 'SELECT nome, nascimento, CAST(julianday(\'2026-12-27\') - julianday(nascimento) AS INTEGER) FROM gatos;',
+            exp: 'A diferença de julianday é em dias. O CAST tira a fração (aqui não há horas, então é exata).'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `data` e a data de **retorno** de cada consulta, 30 dias depois (`date(data, \'+30 days\')`).',
+            db: 'gatos',
+            sol: 'SELECT id, data, date(data, \'+30 days\') FROM consultas;',
+            exp: 'Modificadores como \'+30 days\', \'-1 month\', \'start of month\' fazem a aritmética de calendário.'
+          },
+          {
+            t: 'mc',
+            q: '`strftime(\'%m\', \'2026-05-20\')` devolve…',
+            opts: ['o texto \'05\'', 'o número 5', 'o texto \'maio\'', 'o texto \'5\''],
+            a: 0,
+            exp: 'Sempre texto e com dois dígitos. Comparar com o número 5 não funciona do jeito esperado.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'gatos',
+            code: 'SELECT date(\'2026-12-27\', \'start of month\') AS d;',
+            opts: ['2026-12-01', '2026-01-01', '2026-12-31', '2026-11-27'],
+            a: 0,
+            exp: '\'start of month\' volta para o dia 1 do mesmo mês. Útil para agrupar por mês.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue o formato do strftime ao que ele extrai.',
+            pairs: [['%Y', 'Ano com 4 dígitos'], ['%m', 'Mês (01–12)'], ['%d', 'Dia do mês'], ['%H', 'Hora (00–23)'], ['%w', 'Dia da semana (0 = domingo)']],
+            exp: 'Combine à vontade: strftime(\'%Y-%m\', data) dá o ano-mês.'
+          }
+        ]
+      },
+      {
+        id: 'u05l4',
+        title: 'CASE, COALESCE, NULLIF e IIF',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'CASE: o "se" do SQL',
+            md: `\`CASE\` cria valores condicionais. As condições são testadas **em ordem** e a primeira verdadeira vence:
+
+\`\`\`sql:streaming
+SELECT titulo, duracao_min,
+  CASE
+    WHEN duracao_min < 60  THEN 'curto'
+    WHEN duracao_min < 110 THEN 'médio'
+    ELSE 'longo'
+  END AS tamanho
+FROM titulos;
+\`\`\`
+
+Sem \`ELSE\`, quem não cai em nenhum \`WHEN\` recebe **NULL**. O SQLite também tem \`IIF(cond, se_sim, se_não)\`, atalho para um CASE de dois caminhos (o SQL Server também tem IIF).`
+          },
+          {
+            t: 'card',
+            title: 'Salva-vidas do NULL',
+            md: `- \`COALESCE(a, b, c)\` → devolve o **primeiro não NULL**. Ótimo para valores padrão: \`COALESCE(telefone, 'sem telefone')\`.
+- \`NULLIF(a, b)\` → devolve **NULL se a = b**, senão \`a\`. O truque clássico: evitar divisão por zero com \`x / NULLIF(y, 0)\`.
+
+\`\`\`sql:gatos
+SELECT nome, COALESCE(telefone, 'sem telefone') AS contato
+FROM tutores;
+\`\`\`
+
+> No SQLite, dividir por zero dá NULL; no Postgres e SQL Server dá erro. NULLIF protege nos dois casos.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `titulo`, `duracao_min` e uma coluna que diga `curto` (menos de 60 min), `médio` (60 a 109) ou `longo` (110 ou mais).',
+            db: 'streaming',
+            sol: 'SELECT titulo, duracao_min, CASE WHEN duracao_min < 60 THEN \'curto\' WHEN duracao_min < 110 THEN \'médio\' ELSE \'longo\' END FROM titulos;',
+            alt: [
+              'SELECT titulo, duracao_min, CASE WHEN duracao_min >= 110 THEN \'longo\' WHEN duracao_min >= 60 THEN \'médio\' ELSE \'curto\' END FROM titulos;'
+            ],
+            exp: 'Como a primeira condição verdadeira vence, o segundo WHEN não precisa repetir ">= 60".'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `plano` e uma coluna `pagante` que vale `\'sim\'` para os planos padrão e premium e `\'não\'` para o básico (use IIF ou CASE).',
+            db: 'streaming',
+            sol: 'SELECT nome, plano, IIF(plano = \'básico\', \'não\', \'sim\') FROM usuarios;',
+            alt: ['SELECT nome, plano, CASE WHEN plano = \'básico\' THEN \'não\' ELSE \'sim\' END FROM usuarios;'],
+            exp: 'IIF é um CASE de dois caminhos. CASE funciona em qualquer banco.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste `nome` e o telefone dos tutores, mostrando `\'sem telefone\'` quando ele for NULL.',
+            db: 'gatos',
+            sol: 'SELECT nome, COALESCE(telefone, \'sem telefone\') FROM tutores;',
+            alt: ['SELECT nome, IFNULL(telefone, \'sem telefone\') FROM tutores;'],
+            exp: 'COALESCE troca o NULL por um valor padrão. IFNULL (SQLite, MySQL) e ISNULL (SQL Server) fazem o mesmo com dois argumentos.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste `nome` dos gatos e uma coluna com `\'castrado\'` ou `\'não castrado\'` conforme a coluna `castrado` (1/0).',
+            db: 'gatos',
+            sol: 'SELECT nome, CASE castrado WHEN 1 THEN \'castrado\' ELSE \'não castrado\' END FROM gatos;',
+            alt: ['SELECT nome, IIF(castrado = 1, \'castrado\', \'não castrado\') FROM gatos;'],
+            exp: 'CASE coluna WHEN valor é a forma "simples" do CASE, para comparar igualdade.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'streaming',
+            code: 'SELECT COALESCE(NULL, NULL, 7, 9) AS x;',
+            opts: ['7', '9', 'NULL', '16'],
+            a: 0,
+            exp: 'COALESCE devolve o primeiro argumento que não é NULL.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado no SQLite?',
+            db: 'streaming',
+            code: 'SELECT 100 / NULLIF(0, 0) AS x;',
+            opts: ['NULL', '0', '100', 'Erro de divisão por zero'],
+            a: 0,
+            exp: 'NULLIF(0, 0) vira NULL, e qualquer conta com NULL dá NULL. No Postgres, sem o NULLIF, 100 / 0 daria erro.'
+          },
+          {
+            t: 'predict',
+            q: 'Que valor aparece para um título de 45 minutos?',
+            db: 'streaming',
+            code: `SELECT titulo, CASE WHEN duracao_min > 30 THEN 'A'
+                    WHEN duracao_min > 40 THEN 'B' END AS c
+FROM titulos WHERE duracao_min = 45;`,
+            opts: ['A', 'B', 'NULL', 'A e B'],
+            a: 0,
+            exp: 'O CASE para no primeiro WHEN verdadeiro: 45 > 30 já é verdade, então o segundo nunca é testado.'
+          },
+          {
+            t: 'mc',
+            q: 'Um CASE sem ELSE, quando nenhum WHEN é verdadeiro, devolve…',
+            opts: ['NULL', 'texto vazio \'\'', '0', 'um erro'],
+            a: 0,
+            exp: 'O ELSE implícito é NULL. Se isso não for o desejado, escreva o ELSE.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para mostrar 0 quando o estoque for NULL.',
+            code: 'SELECT nome, ___(estoque, 0) FROM petiscos;',
+            a: ['COALESCE', 'IFNULL'],
+            exp: 'COALESCE(estoque, 0) é o padrão; IFNULL também funciona no SQLite.'
+          }
+        ]
+      },
+      {
+        id: 'u05l5',
+        title: 'Chefão: Transformações',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 5',
+            md: `Use tudo junto: funções de texto, números, datas, \`CASE\` e \`COALESCE\`. Funções podem ser **aninhadas** (uma dentro da outra) e combinadas com \`WHERE\` e \`ORDER BY\`.
+
+\`\`\`sql:loja
+SELECT UPPER(SUBSTR(nome, 1, 1)) || '.' AS inicial,
+       ROUND(preco * 0.9, 2) AS promo
+FROM produtos
+WHERE preco > 300;
+\`\`\`
+
+> Tô com fome de acerto. E de sachê.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e o **domínio do e-mail** (tudo depois do `@`) dos clientes que têm e-mail.',
+            db: 'loja',
+            sol: 'SELECT nome, SUBSTR(email, INSTR(email, \'@\') + 1) FROM clientes WHERE email IS NOT NULL;',
+            exp: 'SUBSTR sem o terceiro argumento vai até o fim do texto.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `data_pedido` e o **ano-mês** do pedido no formato `AAAA-MM`, só dos pedidos de **2026**, ordenados por `id`.',
+            db: 'loja',
+            sol: 'SELECT id, data_pedido, strftime(\'%Y-%m\', data_pedido) FROM pedidos WHERE strftime(\'%Y\', data_pedido) = \'2026\' ORDER BY id;',
+            alt: ['SELECT id, data_pedido, SUBSTR(data_pedido, 1, 7) FROM pedidos WHERE data_pedido LIKE \'2026%\' ORDER BY id;'],
+            ordered: true,
+            exp: 'strftime(\'%Y-%m\', …) é a base de todo relatório mensal.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `estoque` e uma coluna de situação: `\'esgotado\'` (0), `\'baixo\'` (1 a 10) ou `\'ok\'` (acima de 10).',
+            db: 'loja',
+            sol: 'SELECT nome, estoque, CASE WHEN estoque = 0 THEN \'esgotado\' WHEN estoque <= 10 THEN \'baixo\' ELSE \'ok\' END FROM produtos;',
+            exp: 'Classificação com CASE, testada em ordem.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `cidade` e o e-mail dos clientes, trocando e-mail NULL por `\'(sem e-mail)\'`, só para clientes de `PE`.',
+            db: 'loja',
+            sol: 'SELECT nome, cidade, COALESCE(email, \'(sem e-mail)\') FROM clientes WHERE estado = \'PE\';',
+            exp: 'Dois dos três clientes de Pernambuco não têm e-mail.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: para cada pagamento, mostre `id`, `pago_em` e a **hora** do pagamento como número inteiro (ex.: 21).',
+            db: 'loja',
+            sol: 'SELECT id, pago_em, CAST(strftime(\'%H\', pago_em) AS INTEGER) FROM pagamentos;',
+            exp: 'strftime(\'%H\') dá texto \'21\'; o CAST transforma em número para poder comparar e somar.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'loja',
+            code: 'SELECT LENGTH(TRIM(\'  gato preto  \')) AS n;',
+            opts: ['10', '14', '9', '12'],
+            a: 0,
+            exp: 'TRIM tira os espaços das pontas (o do meio fica): \'gato preto\' tem 10 caracteres.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta evita erro (ou NULL inesperado) ao calcular `preco / estoque`?',
+            opts: [
+              'SELECT preco / NULLIF(estoque, 0) FROM produtos;',
+              'SELECT preco / COALESCE(estoque, 0) FROM produtos;',
+              'SELECT NULLIF(preco / estoque, 0) FROM produtos;',
+              'SELECT preco / (estoque = 0) FROM produtos;'
+            ],
+            a: 0,
+            exp: 'NULLIF(estoque, 0) transforma o zero em NULL antes da divisão. COALESCE(estoque, 0) faria o contrário, criando zeros.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para juntar nome e estado assim: `Alice Alves/SC`.',
+            code: 'SELECT nome ___ \'/\' || estado FROM clientes;',
+            a: ['||'],
+            exp: 'O operador || concatena textos no SQLite, Postgres e Oracle.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u06',
+    n: 6,
+    title: 'Resumindo dados',
+    desc: 'COUNT, SUM, AVG, GROUP BY, HAVING e a ordem de execução de verdade.',
+    color: 'red',
+    mood: 'desconfiada',
+    lessons: [
+      {
+        id: 'u06l1',
+        title: 'Funções de agregação',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'De muitas linhas para uma',
+            md: `Funções de **agregação** resumem várias linhas em um valor:
+
+| Função | Faz |
+|---|---|
+| \`COUNT(*)\` | conta linhas |
+| \`SUM(col)\` | soma |
+| \`AVG(col)\` | média |
+| \`MIN(col)\` / \`MAX(col)\` | menor / maior |
+
+\`\`\`sql:gatos
+SELECT COUNT(*) AS gatos, AVG(peso_kg) AS peso_medio,
+       MIN(peso_kg) AS mais_leve, MAX(peso_kg) AS mais_pesado
+FROM gatos;
+\`\`\`
+
+Sem GROUP BY, a tabela inteira vira **uma linha** de resultado.`
+          },
+          {
+            t: 'card',
+            title: 'COUNT(*) x COUNT(col) x COUNT(DISTINCT)',
+            md: `- \`COUNT(*)\` → conta **linhas**, com ou sem NULL;
+- \`COUNT(coluna)\` → conta valores **não NULL** daquela coluna;
+- \`COUNT(DISTINCT coluna)\` → conta valores **diferentes** não NULL.
+
+\`\`\`sql:gatos
+SELECT COUNT(*), COUNT(telefone), COUNT(DISTINCT cidade)
+FROM tutores;
+\`\`\`
+
+Resultado: 12 tutores, 9 com telefone, 9 cidades diferentes. Todas as agregações (menos \`COUNT(*)\`) **ignoram NULL**: \`AVG(estoque)\` divide só pelos petiscos que têm estoque informado.
+
+> Eu conto sachês com COUNT(*). Todos contam, até os vazios.`
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'gatos',
+            code: 'SELECT COUNT(*), COUNT(estoque) FROM petiscos;',
+            opts: ['8 e 7', '8 e 8', '7 e 7', '8 e 6'],
+            a: 0,
+            exp: 'São 8 linhas, mas o Petisco Dental tem estoque NULL, e COUNT(coluna) ignora NULL. O Patê Carne tem 0, que conta normalmente.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre em uma linha: o **número de gatos**, o **peso médio**, o **menor** e o **maior** peso (4 colunas, nessa ordem).',
+            db: 'gatos',
+            sol: 'SELECT COUNT(*), AVG(peso_kg), MIN(peso_kg), MAX(peso_kg) FROM gatos;',
+            exp: 'Quatro agregações, uma linha só. O resultado é comparado com 2 casas decimais.'
+          },
+          {
+            t: 'query',
+            q: 'Quanto foi gasto **no total** em consultas veterinárias? Mostre uma coluna com a soma de `valor`.',
+            db: 'gatos',
+            sol: 'SELECT SUM(valor) FROM consultas;',
+            exp: 'SUM soma a coluna inteira: 12.740 reais em consultas.'
+          },
+          {
+            t: 'query',
+            q: 'Quantos gatos **têm tutor**? Responda com uma coluna, usando COUNT na coluna `tutor_id`.',
+            db: 'gatos',
+            sol: 'SELECT COUNT(tutor_id) FROM gatos;',
+            alt: ['SELECT COUNT(*) FROM gatos WHERE tutor_id IS NOT NULL;'],
+            exp: 'COUNT(tutor_id) ignora os NULLs: 23. COUNT(*) daria 25.'
+          },
+          {
+            t: 'query',
+            q: 'Em quantas **raças diferentes** estão os gatos? (uma coluna)',
+            db: 'gatos',
+            sol: 'SELECT COUNT(DISTINCT raca) FROM gatos;',
+            exp: 'COUNT(DISTINCT raca) = 11.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre a **média de preço** dos petiscos de sabor `frango` e a **soma do estoque** deles (2 colunas).',
+            db: 'gatos',
+            sol: 'SELECT AVG(preco), SUM(estoque) FROM petiscos WHERE sabor = \'frango\';',
+            exp: 'O WHERE filtra antes da agregação. Repare que SUM ignora o estoque NULL do Petisco Dental: o resultado é 200.'
+          },
+          {
+            t: 'mc',
+            q: 'A tabela tem os estoques 10, 20 e NULL. Quanto dá `AVG(estoque)`?',
+            opts: ['15', '10', 'NULL', '30'],
+            a: 0,
+            exp: 'O NULL é ignorado: (10 + 20) / 2 = 15. Se você quiser tratá-lo como 0, use AVG(COALESCE(estoque, 0)), que daria 10.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada expressão ao que ela conta.',
+            pairs: [
+              ['COUNT(*)', 'Todas as linhas'],
+              ['COUNT(telefone)', 'Linhas com telefone preenchido'],
+              ['COUNT(DISTINCT cidade)', 'Cidades diferentes'],
+              ['SUM(valor)', 'Total somado']
+            ],
+            exp: 'A diferença entre COUNT(*) e COUNT(col) é o NULL.'
+          }
+        ]
+      },
+      {
+        id: 'u06l2',
+        title: 'GROUP BY',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Um resumo por grupo',
+            md: `\`GROUP BY\` separa as linhas em grupos com o mesmo valor e calcula as agregações **para cada grupo**:
+
+\`\`\`sql:loja
+SELECT status, COUNT(*) AS pedidos
+FROM pedidos
+GROUP BY status;
+\`\`\`
+
+Uma linha por status. Você pode agrupar por várias colunas: \`GROUP BY ano, status\` cria um grupo para cada **combinação**.`
+          },
+          {
+            t: 'card',
+            title: 'A regra de ouro do GROUP BY',
+            md: `Toda coluna do SELECT precisa estar **no GROUP BY** ou **dentro de uma agregação**.
+
+\`\`\`sql
+SELECT status, cliente_id, COUNT(*)   -- cliente_id de qual pedido?
+FROM pedidos
+GROUP BY status;
+\`\`\`
+
+Postgres, SQL Server e Oracle dão erro. O SQLite (e o MySQL sem o modo \`ONLY_FULL_GROUP_BY\`) aceitam e devolvem um valor **qualquer** do grupo. Não confie nisso!
+
+> GROUP BY é como separar a ração por gato. Uma tigela por cabeça.`
+          },
+          {
+            t: 'query',
+            q: 'Quantos pedidos há em cada `status`? Colunas: `status`, quantidade.',
+            db: 'loja',
+            sol: 'SELECT status, COUNT(*) FROM pedidos GROUP BY status;',
+            exp: 'Uma linha por status: 73 entregues, 16 enviados, 12 cancelados, 10 pendentes, 9 pagos.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada `categoria_id` de produto, mostre a quantidade de produtos e o **preço médio**.',
+            db: 'loja',
+            sol: 'SELECT categoria_id, COUNT(*), AVG(preco) FROM produtos GROUP BY categoria_id;',
+            exp: 'Eletrônicos (categoria 2) tem o maior preço médio.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada `metodo` de pagamento, mostre a quantidade de pagamentos e o **valor total** pago.',
+            db: 'loja',
+            sol: 'SELECT metodo, COUNT(*), SUM(valor) FROM pagamentos GROUP BY metodo;',
+            exp: 'Cartão lidera em quantidade e em valor.'
+          },
+          {
+            t: 'query',
+            q: 'Quantos clientes há em cada `estado`? Mostre `estado` e a quantidade, do estado **com mais clientes** para o com menos (empate: `estado` A→Z).',
+            db: 'loja',
+            sol: 'SELECT estado, COUNT(*) AS n FROM clientes GROUP BY estado ORDER BY n DESC, estado;',
+            alt: ['SELECT estado, COUNT(*) FROM clientes GROUP BY estado ORDER BY COUNT(*) DESC, estado;'],
+            ordered: true,
+            exp: 'ORDER BY pode usar a agregação ou o alias dela.'
+          },
+          {
+            t: 'query',
+            q: 'Quantos pedidos houve por **ano** e por `status`? Colunas: ano (`strftime(\'%Y\', data_pedido)`), `status`, quantidade.',
+            db: 'loja',
+            sol: 'SELECT strftime(\'%Y\', data_pedido) AS ano, status, COUNT(*) FROM pedidos GROUP BY ano, status;',
+            alt: ['SELECT SUBSTR(data_pedido, 1, 4), status, COUNT(*) FROM pedidos GROUP BY 1, 2;'],
+            exp: 'Agrupar por duas colunas cria um grupo para cada combinação de ano e status: 10 grupos.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que esta consulta dá erro no PostgreSQL?',
+            code: 'SELECT categoria_id, nome, COUNT(*) FROM produtos GROUP BY categoria_id;',
+            opts: [
+              'nome não está no GROUP BY nem em uma agregação',
+              'COUNT(*) não pode ser usado com GROUP BY',
+              'Faltou ORDER BY',
+              'categoria_id não pode ser agrupado'
+            ],
+            a: 0,
+            exp: 'Cada categoria tem vários nomes. O banco não sabe qual mostrar. O SQLite escolheria um qualquer, sem avisar.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas o resultado tem?',
+            db: 'loja',
+            code: 'SELECT estado, cidade, COUNT(*) FROM clientes GROUP BY estado, cidade;',
+            opts: ['13', '11', '40', '1'],
+            a: 0,
+            exp: 'Um grupo por combinação estado + cidade: 13 combinações. Agrupar só por estado daria 11.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: total de frete por status.',
+            tokens: ['SELECT status,', 'SUM(frete)', 'FROM pedidos', 'GROUP BY', 'status'],
+            extra: ['HAVING', 'WHERE'],
+            exp: 'SELECT, FROM e por último GROUP BY com a coluna do grupo.'
+          }
+        ]
+      },
+      {
+        id: 'u06l3',
+        title: 'HAVING e a ordem de execução',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'WHERE filtra linhas, HAVING filtra grupos',
+            md: `- \`WHERE\` roda **antes** de agrupar: descarta linhas individuais;
+- \`HAVING\` roda **depois** de agrupar: descarta grupos inteiros e pode usar agregações.
+
+\`\`\`sql:loja
+SELECT cliente_id, COUNT(*) AS pedidos
+FROM pedidos
+WHERE status <> 'cancelado'     -- linhas
+GROUP BY cliente_id
+HAVING COUNT(*) >= 4;           -- grupos
+\`\`\`
+
+\`WHERE COUNT(*) > 3\` é **erro**: quando o WHERE roda, os grupos ainda não existem.`
+          },
+          {
+            t: 'card',
+            title: 'A ordem que o banco segue',
+            md: `1. \`FROM\` — junta as tabelas
+2. \`WHERE\` — filtra linhas
+3. \`GROUP BY\` — forma grupos
+4. \`HAVING\` — filtra grupos
+5. \`SELECT\` — calcula colunas, aliases e \`DISTINCT\`
+6. \`ORDER BY\` — ordena
+7. \`LIMIT\` / \`OFFSET\` — corta
+
+Decorar isso resolve metade das dúvidas de SQL. Ex.: dá para filtrar com \`WHERE\` uma coluna que não está no SELECT? Sim — o SELECT só vem depois.
+
+> Eu também sigo uma ordem: comer, cochilar, derrubar algo, cochilar.`
+          },
+          {
+            t: 'order',
+            q: 'Coloque na **ordem lógica de execução**.',
+            tokens: ['FROM', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT', 'ORDER BY', 'LIMIT'],
+            exp: 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os clientes com **5 ou mais pedidos**: colunas `cliente_id` e a quantidade de pedidos.',
+            db: 'loja',
+            sol: 'SELECT cliente_id, COUNT(*) FROM pedidos GROUP BY cliente_id HAVING COUNT(*) >= 5;',
+            exp: 'O filtro depende de uma contagem, então vai no HAVING.'
+          },
+          {
+            t: 'query',
+            q: 'Considerando só pedidos **não cancelados**, liste `cliente_id` e a quantidade de pedidos dos clientes com **mais de 3** pedidos.',
+            db: 'loja',
+            sol: 'SELECT cliente_id, COUNT(*) FROM pedidos WHERE status <> \'cancelado\' GROUP BY cliente_id HAVING COUNT(*) > 3;',
+            exp: 'WHERE tira os cancelados antes de contar; HAVING filtra os grupos depois.'
+          },
+          {
+            t: 'query',
+            q: 'Liste as categorias (`categoria_id`) cujo **preço médio** dos produtos passa de **100**, com o preço médio arredondado a 2 casas.',
+            db: 'loja',
+            sol: 'SELECT categoria_id, ROUND(AVG(preco), 2) FROM produtos GROUP BY categoria_id HAVING AVG(preco) > 100;',
+            exp: 'Eletrônicos, Pet e Brinquedos. HAVING pode usar uma agregação que nem está no SELECT.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste as raças com **mais de um gato**, mostrando `raca`, a quantidade e o peso médio, da raça com mais gatos para a com menos (empate: `raca` A→Z).',
+            db: 'gatos',
+            sol: 'SELECT raca, COUNT(*) AS n, AVG(peso_kg) FROM gatos GROUP BY raca HAVING COUNT(*) > 1 ORDER BY n DESC, raca;',
+            ordered: true,
+            exp: 'GROUP BY, HAVING e ORDER BY juntos. SRD lidera com 11 gatos.'
+          },
+          {
+            t: 'mc',
+            q: 'Onde vai o filtro "apenas pedidos de 2026" numa consulta que conta pedidos por cliente?',
+            opts: ['No WHERE, porque filtra linhas antes de agrupar', 'No HAVING, sempre', 'No ORDER BY', 'No SELECT'],
+            a: 0,
+            exp: 'Filtros sobre colunas comuns vão no WHERE: é mais claro e mais eficiente, pois menos linhas chegam ao agrupamento.'
+          },
+          {
+            t: 'predict',
+            q: 'O que acontece?',
+            db: 'loja',
+            code: `SELECT status, COUNT(*) AS n
+FROM pedidos
+GROUP BY status
+HAVING n > 10;`,
+            opts: [
+              'Funciona no SQLite: mostra cancelado (12), entregue (73) e enviado (16)',
+              'Erro: aliases nunca podem ser usados no HAVING',
+              'Mostra todos os 5 status',
+              'Mostra só entregue'
+            ],
+            a: 0,
+            exp: 'O SQLite (e o MySQL) aceitam o alias no HAVING como extensão. No Postgres e no SQL Server, escreva HAVING COUNT(*) > 10.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta está **errada** em qualquer banco?',
+            opts: [
+              'SELECT status FROM pedidos WHERE COUNT(*) > 5 GROUP BY status;',
+              'SELECT status FROM pedidos GROUP BY status HAVING COUNT(*) > 5;',
+              'SELECT status, COUNT(*) FROM pedidos WHERE frete > 0 GROUP BY status;',
+              'SELECT COUNT(*) FROM pedidos;'
+            ],
+            a: 0,
+            exp: 'Agregação no WHERE é proibida: o WHERE roda antes dos grupos existirem.'
+          }
+        ]
+      },
+      {
+        id: 'u06l4',
+        title: 'Agregação condicional',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'SUM(CASE …): várias contas de uma vez',
+            md: `Quer contar coisas diferentes na mesma linha? Coloque um \`CASE\` **dentro** da agregação:
+
+\`\`\`sql:streaming
+SELECT plano,
+  COUNT(*) AS usuarios,
+  SUM(CASE WHEN pais = 'Brasil' THEN 1 ELSE 0 END) AS brasileiros
+FROM usuarios
+GROUP BY plano;
+\`\`\`
+
+Cada linha contribui 1 ou 0 para a soma. É a base das **tabelas dinâmicas** (*pivot*) em SQL.`
+          },
+          {
+            t: 'card',
+            title: 'Médias de 0 e 1 = porcentagem',
+            md: `A média de uma coluna de 0s e 1s é a **proporção** de 1s:
+
+\`\`\`sql:streaming
+SELECT ROUND(100.0 * AVG(CASE WHEN nota >= 4 THEN 1 ELSE 0 END), 1)
+       AS pct_notas_altas
+FROM avaliacoes;
+\`\`\`
+
+Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é contado). O Postgres tem ainda o elegante \`COUNT(*) FILTER (WHERE …)\` — o SQLite também aceita \`FILTER\` desde a versão 3.30.
+
+> No SQLite, uma comparação já vale 1 ou 0: \`SUM(nota = 5)\` funciona. Mas não é portátil.`
+          },
+          {
+            t: 'query',
+            q: 'Para cada `plano`, mostre: o plano, o total de usuários e quantos são do `Brasil`.',
+            db: 'streaming',
+            sol: 'SELECT plano, COUNT(*), SUM(CASE WHEN pais = \'Brasil\' THEN 1 ELSE 0 END) FROM usuarios GROUP BY plano;',
+            alt: [
+              'SELECT plano, COUNT(*), COUNT(CASE WHEN pais = \'Brasil\' THEN 1 END) FROM usuarios GROUP BY plano;',
+              'SELECT plano, COUNT(*), SUM(pais = \'Brasil\') FROM usuarios GROUP BY plano;'
+            ],
+            exp: 'O CASE transforma cada linha em 1 ou 0, e o SUM conta os 1s.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada `titulo_id`, mostre a quantidade de avaliações, quantas têm **nota 5** e quantas têm **nota 1 ou 2**.',
+            db: 'streaming',
+            sol: 'SELECT titulo_id, COUNT(*), SUM(CASE WHEN nota = 5 THEN 1 ELSE 0 END), SUM(CASE WHEN nota <= 2 THEN 1 ELSE 0 END) FROM avaliacoes GROUP BY titulo_id;',
+            exp: 'Vários CASE dentro de SUM fazem um painel completo em uma consulta.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada `tipo` de título (filme/série), mostre o tipo, a quantidade de títulos e quantos foram lançados **a partir de 2024**.',
+            db: 'streaming',
+            sol: 'SELECT tipo, COUNT(*), SUM(CASE WHEN ano >= 2024 THEN 1 ELSE 0 END) FROM titulos GROUP BY tipo;',
+            exp: 'Agregação condicional compara grupos lado a lado.'
+          },
+          {
+            t: 'query',
+            q: 'Qual a **porcentagem** de avaliações com nota 4 ou 5? Uma coluna, de 0 a 100 (use `100.0` para evitar divisão inteira).',
+            db: 'streaming',
+            sol: 'SELECT 100.0 * SUM(CASE WHEN nota >= 4 THEN 1 ELSE 0 END) / COUNT(*) FROM avaliacoes;',
+            alt: ['SELECT 100.0 * AVG(CASE WHEN nota >= 4 THEN 1 ELSE 0 END) FROM avaliacoes;'],
+            exp: '77 de 130 avaliações: cerca de 59,23%. Sem o 100.0 a divisão inteira daria 0.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'streaming',
+            code: 'SELECT COUNT(CASE WHEN plano = \'básico\' THEN 1 END) AS n FROM usuarios;',
+            opts: ['4', '30', '0', 'NULL'],
+            a: 0,
+            exp: 'Sem ELSE, o CASE dá NULL para quem não é básico, e COUNT ignora NULL. Restam os 4 usuários do plano básico.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que `COUNT(CASE WHEN nota = 5 THEN 1 ELSE 0 END)` está errado para contar notas 5?',
+            opts: [
+              'Porque COUNT conta o 0 também: o resultado é o total de linhas',
+              'Porque CASE não pode ficar dentro de COUNT',
+              'Porque deveria ser THEN 5',
+              'Não está errado'
+            ],
+            a: 0,
+            exp: 'COUNT conta valores não NULL, e 0 não é NULL. Use SUM com ELSE 0 ou COUNT sem ELSE.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para contar avaliações nota 5 por título.',
+            code: 'SELECT titulo_id, ___(CASE WHEN nota = 5 THEN 1 ELSE 0 END) FROM avaliacoes GROUP BY titulo_id;',
+            a: ['SUM'],
+            exp: 'Com ELSE 0, é SUM que soma os 1s.'
+          }
+        ]
+      },
+      {
+        id: 'u06l5',
+        title: 'Chefão: Resumindo dados',
+        db: 'rh',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 6',
+            md: `Agora no banco **rh**. Checklist:
+
+- coluna no SELECT → está no GROUP BY ou numa agregação?
+- filtro de linha → WHERE; filtro de grupo → HAVING;
+- COUNT(*) ou COUNT(coluna)? Pense no NULL;
+- precisa de proporção? Cuidado com a divisão inteira.
+
+> Estou desconfiada desse HAVING. Prove que ele está certo.`
+          },
+          {
+            t: 'query',
+            q: 'Para cada `departamento_id`, mostre a quantidade de funcionários, o **salário médio** e o **maior salário**.',
+            db: 'rh',
+            sol: 'SELECT departamento_id, COUNT(*), AVG(salario), MAX(salario) FROM funcionarios GROUP BY departamento_id;',
+            exp: 'Seis departamentos têm funcionários; o 7 (Pesquisa) não aparece porque não há linhas para ele em funcionarios.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os departamentos (`departamento_id`) com **folha salarial** (soma dos salários) acima de **60000**, com a soma, da maior para a menor.',
+            db: 'rh',
+            sol: 'SELECT departamento_id, SUM(salario) AS folha FROM funcionarios GROUP BY departamento_id HAVING SUM(salario) > 60000 ORDER BY folha DESC;',
+            ordered: true,
+            exp: 'HAVING com SUM e depois ORDER BY pelo alias.'
+          },
+          {
+            t: 'query',
+            q: 'Quantos funcionários foram admitidos **por ano**? Colunas: ano (`strftime(\'%Y\', data_admissao)`) e quantidade, do ano mais antigo ao mais recente.',
+            db: 'rh',
+            sol: 'SELECT strftime(\'%Y\', data_admissao) AS ano, COUNT(*) FROM funcionarios GROUP BY ano ORDER BY ano;',
+            ordered: true,
+            exp: 'Agrupar por uma expressão é muito comum em relatórios por período.'
+          },
+          {
+            t: 'query',
+            q: 'Mostre em uma linha: total de funcionários, quantos têm e-mail e quantos **não** têm (3 colunas).',
+            db: 'rh',
+            sol: 'SELECT COUNT(*), COUNT(email), COUNT(*) - COUNT(email) FROM funcionarios;',
+            alt: ['SELECT COUNT(*), COUNT(email), SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END) FROM funcionarios;'],
+            exp: 'COUNT(*) - COUNT(email) é um jeito rápido de contar NULLs.'
+          },
+          {
+            t: 'query',
+            q: 'Tabela `alocacoes`: para cada `projeto_id`, mostre o número de pessoas alocadas e o total de `horas`, só dos projetos com **pelo menos 300 horas**.',
+            db: 'rh',
+            sol: 'SELECT projeto_id, COUNT(*), SUM(horas) FROM alocacoes GROUP BY projeto_id HAVING SUM(horas) >= 300;',
+            exp: 'Agregação + HAVING em uma tabela de ligação.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada `departamento_id`, mostre quantos funcionários ganham **10000 ou mais** e quantos ganham **menos de 10000** (3 colunas).',
+            db: 'rh',
+            sol: 'SELECT departamento_id, SUM(CASE WHEN salario >= 10000 THEN 1 ELSE 0 END), SUM(CASE WHEN salario < 10000 THEN 1 ELSE 0 END) FROM funcionarios GROUP BY departamento_id;',
+            exp: 'Agregação condicional: duas contagens lado a lado.'
+          },
+          {
+            t: 'predict',
+            q: 'Qual o resultado?',
+            db: 'rh',
+            code: 'SELECT COUNT(DISTINCT gerente_id) FROM funcionarios;',
+            opts: ['11', '12', '25', '24'],
+            a: 0,
+            exp: 'Há 11 gerentes diferentes. O NULL do CEO não entra no COUNT(DISTINCT).'
+          },
+          {
+            t: 'mc',
+            q: 'Qual a forma correta de pegar departamentos com mais de 3 funcionários **contratados depois de 2020**?',
+            opts: [
+              'WHERE data_admissao > \'2020-12-31\' … GROUP BY departamento_id HAVING COUNT(*) > 3',
+              'WHERE COUNT(*) > 3 AND data_admissao > \'2020-12-31\' … GROUP BY departamento_id',
+              'GROUP BY departamento_id HAVING data_admissao > \'2020-12-31\'',
+              'HAVING COUNT(*) > 3 … WHERE data_admissao > \'2020-12-31\''
+            ],
+            a: 0,
+            exp: 'Data é filtro de linha (WHERE), contagem é filtro de grupo (HAVING), e o WHERE vem antes na escrita.'
+          },
+          {
+            t: 'mc',
+            q: 'Uma consulta com agregação **sem GROUP BY** numa tabela vazia devolve…',
+            opts: ['uma linha (COUNT dá 0; SUM, AVG, MIN e MAX dão NULL)', 'nenhuma linha', 'um erro', 'uma linha com zeros em tudo'],
+            a: 0,
+            exp: 'Agregação sem GROUP BY sempre devolve exatamente uma linha. Com GROUP BY e nenhuma linha, aí sim o resultado é vazio.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u07',
+    n: 7,
+    title: 'Juntando tabelas',
+    desc: 'Chaves estrangeiras, INNER, LEFT, RIGHT, FULL, CROSS e self join.',
+    color: 'lavender',
+    mood: 'cacadora',
+    lessons: [
+      {
+        id: 'u07l1',
+        title: 'Chave estrangeira e INNER JOIN',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'Por que separar tabelas?',
+            md: `Imagine guardar o nome e o telefone do tutor **em cada gato**. A Ana tem três gatos: o telefone dela ficaria repetido três vezes e, se mudasse, você teria que corrigir em três lugares (e alguém sempre esquece um).
+
+Por isso a tabela \`gatos\` guarda só \`tutor_id\`, uma **chave estrangeira** (*foreign key*): uma coluna que aponta para a chave primária de outra tabela (\`tutores.id\`).
+
+Separar dados assim chama-se **normalização**. Para juntar de novo na consulta, usamos \`JOIN\`.
+
+> Eu também tenho chave estrangeira: aponto para a Ana sempre que a tigela esvazia.`
+          },
+          {
+            t: 'card',
+            title: 'INNER JOIN',
+            md: `\`\`\`sql:gatos
+SELECT g.nome AS gato, t.nome AS tutor
+FROM gatos AS g
+JOIN tutores AS t ON t.id = g.tutor_id;
+\`\`\`
+
+- \`g\` e \`t\` são **apelidos de tabela**: deixam tudo mais curto;
+- \`ON\` diz como as linhas casam;
+- \`JOIN\` = \`INNER JOIN\`: só ficam as linhas que **têm par** nas duas tabelas.
+
+Zeca e Fumaça (sem tutor) somem do resultado: 23 linhas, não 25. Quando as duas tabelas têm uma coluna com o mesmo nome (\`nome\`, \`id\`), é **obrigatório** dizer de qual tabela ela é: \`g.nome\`.`
+          },
+          {
+            t: 'mc',
+            q: 'O que é uma **chave estrangeira**?',
+            opts: [
+              'Uma coluna que referencia a chave primária de outra tabela',
+              'Uma chave primária com valores repetidos',
+              'Uma senha para acessar outra tabela',
+              'Uma coluna que só aceita texto'
+            ],
+            a: 0,
+            exp: 'gatos.tutor_id é chave estrangeira para tutores.id. O banco pode até impedir que você aponte para um tutor que não existe.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'gatos',
+            code: `SELECT g.nome, t.nome
+FROM gatos g
+JOIN tutores t ON t.id = g.tutor_id;`,
+            opts: ['23', '25', '12', '300'],
+            a: 0,
+            exp: 'INNER JOIN descarta os gatos sem par: os 2 gatos de rua (tutor_id NULL) ficam de fora. 25 - 2 = 23.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o nome de cada gato e o nome do seu tutor (colunas: nome do gato, nome do tutor). Só gatos que têm tutor.',
+            db: 'gatos',
+            sol: 'SELECT g.nome, t.nome FROM gatos g JOIN tutores t ON t.id = g.tutor_id;',
+            alt: ['SELECT gatos.nome, tutores.nome FROM gatos INNER JOIN tutores ON gatos.tutor_id = tutores.id;'],
+            exp: 'A ordem dentro do ON não importa: t.id = g.tutor_id ou g.tutor_id = t.id.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` do gato e `cidade` do tutor para os gatos cujos tutores moram em **São Paulo**.',
+            db: 'gatos',
+            sol: 'SELECT g.nome, t.cidade FROM gatos g JOIN tutores t ON t.id = g.tutor_id WHERE t.cidade = \'São Paulo\';',
+            exp: 'Depois do JOIN, o WHERE pode usar colunas das duas tabelas.'
+          },
+          {
+            t: 'query',
+            q: 'Liste a `data`, o `motivo` e o **nome do gato** de cada consulta veterinária com valor acima de 250.',
+            db: 'gatos',
+            sol: 'SELECT c.data, c.motivo, g.nome FROM consultas c JOIN gatos g ON g.id = c.gato_id WHERE c.valor > 250;',
+            exp: 'consultas.gato_id → gatos.id: o mesmo padrão de chave estrangeira.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada tutor, mostre o `nome` do tutor e **quantos gatos** ele tem, do que tem mais para o que tem menos (empate: nome do tutor A→Z).',
+            db: 'gatos',
+            sol: 'SELECT t.nome, COUNT(*) AS n FROM tutores t JOIN gatos g ON g.tutor_id = t.id GROUP BY t.id, t.nome ORDER BY n DESC, t.nome;',
+            alt: ['SELECT t.nome, COUNT(g.id) FROM tutores t JOIN gatos g ON g.tutor_id = t.id GROUP BY t.nome ORDER BY 2 DESC, 1;'],
+            ordered: true,
+            exp: 'JOIN + GROUP BY: a Ana lidera com 3 gatos. Agrupar por t.id evita juntar dois tutores homônimos.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que `SELECT nome FROM gatos JOIN tutores ON tutores.id = gatos.tutor_id` dá erro?',
+            opts: [
+              'nome existe nas duas tabelas: a coluna é ambígua',
+              'Faltou a palavra INNER',
+              'O ON está invertido',
+              'Não se pode juntar gatos com tutores'
+            ],
+            a: 0,
+            exp: 'Com duas colunas nome, o banco não sabe qual você quer. Qualifique: gatos.nome ou tutores.nome.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete a condição de junção.',
+            code: 'SELECT g.nome, t.nome FROM gatos g JOIN tutores t ___ t.id = g.tutor_id;',
+            a: ['ON'],
+            exp: 'ON define a regra de casamento das linhas.'
+          }
+        ]
+      },
+      {
+        id: 'u07l2',
+        title: 'LEFT JOIN: quem ficou sozinho',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'LEFT JOIN mantém todo mundo da esquerda',
+            md: `\`LEFT JOIN\` mantém **todas** as linhas da tabela da esquerda. Quando não há par na direita, as colunas da direita vêm **NULL**.
+
+\`\`\`sql:loja
+SELECT c.id, c.nome, p.id AS pedido
+FROM clientes c
+LEFT JOIN pedidos p ON p.cliente_id = c.id
+WHERE p.id IS NULL;
+\`\`\`
+
+Esse é o padrão "**anti-join**": achar quem **não tem** correspondência. Aqui: os clientes que nunca compraram.`
+          },
+          {
+            t: 'card',
+            title: 'Armadilha: filtro no ON x no WHERE',
+            md: `Com LEFT JOIN, **onde** você filtra a tabela da direita muda tudo:
+
+\`\`\`sql
+-- A) filtro no ON: todos os clientes; pedido só se for cancelado
+LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado'
+
+-- B) filtro no WHERE: só clientes com pedido cancelado
+LEFT JOIN pedidos p ON p.cliente_id = c.id
+WHERE p.status = 'cancelado'
+\`\`\`
+
+Em B, os NULLs da direita não passam em \`p.status = 'cancelado'\`, e o LEFT JOIN vira, na prática, um INNER JOIN.
+
+> Filtro no lugar errado é tipo arranhador no lugar errado: ninguém usa como você queria.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `id` e `nome` dos clientes que **nunca fizeram pedido**.',
+            db: 'loja',
+            sol: 'SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL;',
+            alt: [
+              'SELECT id, nome FROM clientes WHERE id NOT IN (SELECT cliente_id FROM pedidos);',
+              'SELECT c.id, c.nome FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);'
+            ],
+            exp: 'LEFT JOIN + IS NULL na chave da direita: três clientes (12, 28 e 29).'
+          },
+          {
+            t: 'query',
+            q: 'Para **cada** cliente (inclusive quem nunca comprou), mostre `nome` e o número de pedidos. Use LEFT JOIN.',
+            db: 'loja',
+            sol: 'SELECT c.nome, COUNT(p.id) FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id, c.nome;',
+            exp: 'COUNT(p.id) dá 0 para quem não tem pedido. COUNT(*) daria 1, porque a linha com NULLs existe!'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste o `nome` dos gatos que **nunca comeram petisco** (não aparecem em `consumo`).',
+            db: 'gatos',
+            sol: 'SELECT g.nome FROM gatos g LEFT JOIN consumo c ON c.gato_id = g.id WHERE c.gato_id IS NULL;',
+            alt: ['SELECT nome FROM gatos WHERE id NOT IN (SELECT gato_id FROM consumo);'],
+            exp: 'Tom, Nala, Bolinha, Thor, Oliver e Princesa. A Frida, claro, está fora dessa lista.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `rh`: liste o `nome` dos departamentos **sem nenhum funcionário**.',
+            db: 'rh',
+            sol: 'SELECT d.nome FROM departamentos d LEFT JOIN funcionarios f ON f.departamento_id = d.id WHERE f.id IS NULL;',
+            exp: 'Só o departamento de Pesquisa.'
+          },
+          {
+            t: 'query',
+            q: 'Liste **todos** os clientes (`nome`) e o número de pedidos **cancelados** de cada um (0 para quem não tem).',
+            db: 'loja',
+            sol: 'SELECT c.nome, COUNT(p.id) FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = \'cancelado\' GROUP BY c.id, c.nome;',
+            alt: [
+              'SELECT c.nome, SUM(CASE WHEN p.status = \'cancelado\' THEN 1 ELSE 0 END) FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id, c.nome;'
+            ],
+            exp: 'O filtro de status vai no ON. Se fosse no WHERE, só sobrariam os 12 clientes com cancelamento.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem? (Há 40 clientes e 12 pedidos cancelados, de 12 clientes diferentes.)',
+            db: 'loja',
+            code: `SELECT c.nome, p.id
+FROM clientes c
+LEFT JOIN pedidos p ON p.cliente_id = c.id
+WHERE p.status = 'cancelado';`,
+            opts: ['12', '40', '52', '0'],
+            a: 0,
+            exp: 'O WHERE descarta as linhas em que p.status é NULL, então o LEFT JOIN vira INNER. Com o filtro no ON, seriam 40 linhas.'
+          },
+          {
+            t: 'mc',
+            q: 'No anti-join `LEFT JOIN pedidos p … WHERE ??? IS NULL`, qual coluna é a escolha mais segura para o teste?',
+            opts: ['p.id (a chave da tabela da direita, que nunca é NULL numa linha real)', 'p.frete', 'c.id', 'Qualquer coluna de c'],
+            a: 0,
+            exp: 'Uma coluna NOT NULL da direita só é NULL quando não houve par. Uma coluna que aceita NULL poderia dar falso positivo.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que `COUNT(*)` com LEFT JOIN conta 1 para quem não tem pedido?',
+            opts: [
+              'Porque a linha do cliente existe, só com NULLs do lado direito',
+              'Porque o LEFT JOIN inventa um pedido',
+              'Porque COUNT(*) ignora NULL',
+              'Não conta: dá 0'
+            ],
+            a: 0,
+            exp: 'COUNT(*) conta linhas. Para contar pedidos de verdade, use COUNT(p.id), que ignora o NULL.'
+          }
+        ]
+      },
+      {
+        id: 'u07l3',
+        title: 'RIGHT, FULL e CROSS JOIN',
+        db: 'rh',
+        items: [
+          {
+            t: 'card',
+            title: 'RIGHT e FULL OUTER JOIN',
+            md: `- \`RIGHT JOIN\` é o espelho do LEFT: mantém tudo da tabela da **direita**. \`A RIGHT JOIN B\` = \`B LEFT JOIN A\`. Na prática quase todo mundo prefere LEFT.
+- \`FULL OUTER JOIN\` mantém **tudo dos dois lados**: o que casa vem junto, e o que sobra de cada lado vem com NULLs.
+
+\`\`\`sql:rh
+SELECT d.nome AS departamento, f.nome AS funcionario
+FROM funcionarios f
+FULL OUTER JOIN departamentos d ON d.id = f.departamento_id;
+\`\`\`
+
+O SQLite suporta RIGHT e FULL desde a versão 3.39 (2022). O **MySQL não tem FULL JOIN**: lá se simula com LEFT JOIN + UNION + RIGHT JOIN.`
+          },
+          {
+            t: 'card',
+            title: 'CROSS JOIN: todas as combinações',
+            md: `\`CROSS JOIN\` combina **cada linha de A com cada linha de B** (produto cartesiano). 12 tutores × 8 petiscos = 96 linhas.
+
+\`\`\`sql:gatos
+SELECT t.nome, p.nome
+FROM tutores t
+CROSS JOIN petiscos p;
+\`\`\`
+
+Útil para gerar grades (todos os produtos × todos os meses), mas perigoso por acidente: um JOIN sem condição em tabelas grandes explode. \`FROM a, b\` sem WHERE também é um CROSS JOIN.
+
+> 96 combinações de tutor e petisco. Eu aceito todas.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` do departamento e `nome` do funcionário para **todos os departamentos**, mesmo os sem funcionários, usando **RIGHT JOIN** a partir de `funcionarios`.',
+            db: 'rh',
+            sol: 'SELECT d.nome, f.nome FROM funcionarios f RIGHT JOIN departamentos d ON d.id = f.departamento_id;',
+            alt: ['SELECT d.nome, f.nome FROM departamentos d LEFT JOIN funcionarios f ON f.departamento_id = d.id;'],
+            exp: 'RIGHT JOIN mantém todos os departamentos. Pesquisa aparece com funcionário NULL. O mesmo resultado sai com LEFT JOIN invertendo as tabelas.'
+          },
+          {
+            t: 'query',
+            q: 'Uma consultora nova (Vera Lins) ainda **não tem departamento**. Liste `nome` do funcionário e `nome` do departamento mostrando **todo mundo dos dois lados**: funcionários sem departamento e departamentos sem funcionários.',
+            db: 'rh',
+            setup: 'INSERT INTO funcionarios (id, nome, cargo, departamento_id, gerente_id, salario, data_admissao) VALUES (26, \'Vera Lins\', \'Consultora\', NULL, 1, 9000, \'2026-05-01\');',
+            sol: 'SELECT f.nome, d.nome FROM funcionarios f FULL OUTER JOIN departamentos d ON d.id = f.departamento_id;',
+            alt: [
+              'SELECT f.nome, d.nome FROM funcionarios f LEFT JOIN departamentos d ON d.id = f.departamento_id UNION ALL SELECT NULL, d.nome FROM departamentos d WHERE d.id NOT IN (SELECT departamento_id FROM funcionarios WHERE departamento_id IS NOT NULL);'
+            ],
+            exp: 'FULL OUTER JOIN traz Vera (departamento NULL) e Pesquisa (funcionário NULL), além de todos os pares. 27 linhas.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `streaming`: gere **todas as combinações** de `plano` distinto e `tipo` distinto de título (colunas: plano, tipo).',
+            db: 'streaming',
+            sol: 'SELECT p.plano, t.tipo FROM (SELECT DISTINCT plano FROM usuarios) p CROSS JOIN (SELECT DISTINCT tipo FROM titulos) t;',
+            exp: '3 planos × 2 tipos = 6 combinações. Uma subconsulta no FROM funciona como uma tabela (mais sobre isso na unidade 8).'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'gatos',
+            code: 'SELECT t.nome, p.nome FROM tutores t CROSS JOIN petiscos p;',
+            opts: ['96', '20', '12', '8'],
+            a: 0,
+            exp: 'Produto cartesiano: 12 × 8 = 96.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'rh',
+            code: `SELECT d.nome, f.nome
+FROM funcionarios f
+RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
+            opts: ['26', '25', '7', '32'],
+            a: 0,
+            exp: 'Os 25 funcionários casam com seus departamentos, e o RIGHT JOIN acrescenta a Pesquisa, que não tem ninguém: 26.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada JOIN ao que ele mantém.',
+            pairs: [
+              ['INNER JOIN', 'Só as linhas com par nos dois lados'],
+              ['LEFT JOIN', 'Tudo da esquerda + pares da direita'],
+              ['RIGHT JOIN', 'Tudo da direita + pares da esquerda'],
+              ['FULL OUTER JOIN', 'Tudo dos dois lados'],
+              ['CROSS JOIN', 'Todas as combinações possíveis']
+            ],
+            exp: 'Pense em diagramas de Venn para os quatro primeiros e em uma tabela de multiplicação para o CROSS.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual banco popular **não** tem `FULL OUTER JOIN`?',
+            opts: ['MySQL', 'PostgreSQL', 'SQL Server', 'Oracle'],
+            a: 0,
+            exp: 'No MySQL, simula-se com um LEFT JOIN unido (UNION) a um RIGHT JOIN.'
+          },
+          {
+            t: 'mc',
+            q: '`FROM gatos, tutores` (sem WHERE) produz…',
+            opts: ['um CROSS JOIN: 25 × 12 = 300 linhas', 'um INNER JOIN automático pelo tutor_id', 'erro de sintaxe', '25 linhas'],
+            a: 0,
+            exp: 'A vírgula no FROM é a sintaxe antiga de junção. Sem condição, vira produto cartesiano. Prefira JOIN … ON, que deixa a condição explícita.'
+          }
+        ]
+      },
+      {
+        id: 'u07l4',
+        title: 'Self join, 3+ tabelas e duplicatas',
+        db: 'rh',
+        items: [
+          {
+            t: 'card',
+            title: 'Self join: a tabela com ela mesma',
+            md: `Na tabela \`funcionarios\`, \`gerente_id\` aponta para **outro funcionário**. Para mostrar o nome do gerente, junte a tabela com ela mesma usando dois apelidos:
+
+\`\`\`sql:rh
+SELECT f.nome AS funcionario, g.nome AS gerente
+FROM funcionarios f
+LEFT JOIN funcionarios g ON g.id = f.gerente_id;
+\`\`\`
+
+O LEFT JOIN mantém a CEO, que não tem gerente.`
+          },
+          {
+            t: 'card',
+            title: 'Três tabelas e a explosão de linhas',
+            md: `Para ligar funcionários a projetos, há uma **tabela de ligação** (\`alocacoes\`). Encadeie os JOINs:
+
+\`\`\`sql:rh
+SELECT f.nome, p.nome AS projeto, a.horas
+FROM alocacoes a
+JOIN funcionarios f ON f.id = a.funcionario_id
+JOIN projetos p ON p.id = a.projeto_id;
+\`\`\`
+
+**Armadilha:** quando um lado tem várias linhas por chave, o JOIN **repete** o outro lado. No banco loja, \`SUM(p.frete)\` depois de juntar pedidos com itens_pedido dá **3222.70**, mas o frete real é **1402.80**: cada pedido foi somado uma vez por item!
+
+> Somar duas vezes o mesmo sachê não aumenta o sachê. Infelizmente.`
+          },
+          {
+            t: 'query',
+            q: 'Liste o nome de cada funcionário e o nome do seu gerente (colunas: funcionário, gerente), incluindo a CEO com gerente NULL.',
+            db: 'rh',
+            sol: 'SELECT f.nome, g.nome FROM funcionarios f LEFT JOIN funcionarios g ON g.id = f.gerente_id;',
+            exp: 'Self join com LEFT para não perder quem está no topo da hierarquia.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada gerente, mostre o `nome` e **quantos subordinados diretos** ele tem, do que tem mais para o que tem menos (empate: nome A→Z).',
+            db: 'rh',
+            sol: 'SELECT g.nome, COUNT(*) AS n FROM funcionarios f JOIN funcionarios g ON g.id = f.gerente_id GROUP BY g.id, g.nome ORDER BY n DESC, g.nome;',
+            ordered: true,
+            exp: 'A Marina (CEO) tem 5 subordinados diretos; Lucas e Paula têm 3.'
+          },
+          {
+            t: 'query',
+            q: 'Liste nome do funcionário, nome do projeto e `horas` de todas as alocações no projeto **CRM Novo**.',
+            db: 'rh',
+            sol: 'SELECT f.nome, p.nome, a.horas FROM alocacoes a JOIN funcionarios f ON f.id = a.funcionario_id JOIN projetos p ON p.id = a.projeto_id WHERE p.nome = \'CRM Novo\';',
+            exp: 'Três tabelas, dois JOINs. O CRM Novo tem 7 pessoas de vários departamentos.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada projeto, mostre o `nome` do projeto, o `nome` do departamento dono e o **total de horas** alocadas.',
+            db: 'rh',
+            sol: 'SELECT p.nome, d.nome, SUM(a.horas) FROM projetos p JOIN departamentos d ON d.id = p.departamento_id JOIN alocacoes a ON a.projeto_id = p.id GROUP BY p.id, p.nome, d.nome;',
+            exp: 'Encadear joins e depois agrupar é o pão de cada dia em relatórios.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: calcule o **frete total** de todos os pedidos que têm pelo menos um item, **sem** a duplicação causada pelo join com `itens_pedido` (uma coluna).',
+            db: 'loja',
+            sol: 'SELECT SUM(frete) FROM pedidos WHERE id IN (SELECT pedido_id FROM itens_pedido);',
+            alt: [
+              'SELECT SUM(frete) FROM (SELECT DISTINCT p.id, p.frete FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id);',
+              'SELECT SUM(p.frete) FROM pedidos p WHERE EXISTS (SELECT 1 FROM itens_pedido i WHERE i.pedido_id = p.id);'
+            ],
+            exp: 'Some no nível certo: um frete por pedido. Filtrar com IN/EXISTS em vez de JOIN evita repetir os pedidos.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem? (A Marina é a única sem gerente.)',
+            db: 'rh',
+            code: `SELECT f.nome, g.nome
+FROM funcionarios f
+JOIN funcionarios g ON g.id = f.gerente_id;`,
+            opts: ['24', '25', '11', '5'],
+            a: 0,
+            exp: 'INNER JOIN descarta a Marina, que tem gerente_id NULL: 24 linhas. Com LEFT JOIN seriam 25.'
+          },
+          {
+            t: 'mc',
+            q: 'Um pedido tem 3 itens e 1 pagamento. Juntando `pedidos`, `itens_pedido` e `pagamentos`, quantas vezes o valor do pagamento aparece?',
+            opts: ['3 vezes', '1 vez', '4 vezes', 'Nenhuma'],
+            a: 0,
+            exp: 'Cada item gera uma linha, e o pagamento se repete em todas. SUM(valor) sairia triplicado: agregue cada tabela antes de juntar.'
+          },
+          {
+            t: 'mc',
+            q: 'No self join, por que os apelidos `f` e `g` são obrigatórios?',
+            opts: [
+              'Porque a mesma tabela aparece duas vezes e é preciso diferenciar os papéis',
+              'Porque o SQLite exige apelidos sempre',
+              'Para a consulta ficar mais rápida',
+              'Não são obrigatórios'
+            ],
+            a: 0,
+            exp: 'Sem apelidos, funcionarios.nome seria ambíguo: do funcionário ou do gerente?'
+          }
+        ]
+      },
+      {
+        id: 'u07l5',
+        title: 'Chefão: Joins',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Chefão da unidade 7',
+            md: `Mapa do banco **loja**:
+
+- \`pedidos.cliente_id\` → \`clientes.id\`
+- \`itens_pedido.pedido_id\` → \`pedidos.id\`
+- \`itens_pedido.produto_id\` → \`produtos.id\`
+- \`produtos.categoria_id\` → \`categorias.id\`
+- \`pagamentos.pedido_id\` → \`pedidos.id\`
+
+Antes de escrever, pergunte: preciso de **todos** de um lado (LEFT) ou só dos pares (INNER)? Estou somando no nível certo?
+
+> Siga as chaves. Eu sigo o barulho do pacote de ração.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `id` do pedido, `data_pedido` e `nome` do cliente dos pedidos **pendentes**, do pedido mais antigo ao mais recente (empate: `id`).',
+            db: 'loja',
+            sol: 'SELECT p.id, p.data_pedido, c.nome FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE p.status = \'pendente\' ORDER BY p.data_pedido, p.id;',
+            ordered: true,
+            exp: 'INNER JOIN simples + filtro + ordenação.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada **categoria** (nome), mostre o **faturamento** (soma de `quantidade * preco_unit`) dos pedidos **não cancelados**, do maior para o menor.',
+            db: 'loja',
+            sol: 'SELECT cat.nome, SUM(i.quantidade * i.preco_unit) AS fat FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id JOIN produtos pr ON pr.id = i.produto_id JOIN categorias cat ON cat.id = pr.categoria_id WHERE p.status <> \'cancelado\' GROUP BY cat.id, cat.nome ORDER BY fat DESC;',
+            ordered: true,
+            exp: 'Quatro tabelas: itens → pedidos (status), itens → produtos → categorias. Eletrônicos lidera com folga.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` de cada produto e quantas **unidades** foram vendidas no total (soma de `quantidade`), incluindo produtos sem venda com 0. Ordene da maior quantidade para a menor (empate: nome A→Z) e mostre só os **5 primeiros**.',
+            db: 'loja',
+            sol: 'SELECT pr.nome, COALESCE(SUM(i.quantidade), 0) AS un FROM produtos pr LEFT JOIN itens_pedido i ON i.produto_id = pr.id GROUP BY pr.id, pr.nome ORDER BY un DESC, pr.nome LIMIT 5;',
+            ordered: true,
+            exp: 'LEFT JOIN + COALESCE para quem não vendeu. SUM de nenhuma linha dá NULL, não 0.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` do cliente e o **valor total pago** (soma de `pagamentos.valor`) por cliente, só para quem pagou mais de **4000**, do maior para o menor.',
+            db: 'loja',
+            sol: 'SELECT c.nome, SUM(g.valor) AS total FROM clientes c JOIN pedidos p ON p.cliente_id = c.id JOIN pagamentos g ON g.pedido_id = p.id GROUP BY c.id, c.nome HAVING SUM(g.valor) > 4000 ORDER BY total DESC;',
+            ordered: true,
+            exp: 'Cada pedido tem no máximo um pagamento aqui, então não há duplicação. HAVING filtra os grupos.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id` e `status` dos pedidos que **não têm pagamento** registrado.',
+            db: 'loja',
+            sol: 'SELECT p.id, p.status FROM pedidos p LEFT JOIN pagamentos g ON g.pedido_id = p.id WHERE g.id IS NULL;',
+            alt: ['SELECT id, status FROM pedidos WHERE id NOT IN (SELECT pedido_id FROM pagamentos);'],
+            exp: '17 pedidos, todos pendentes ou cancelados — faz sentido para o negócio.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'loja',
+            code: `SELECT c.nome, p.id
+FROM clientes c
+LEFT JOIN pedidos p ON p.cliente_id = c.id;`,
+            opts: ['123', '120', '40', '160'],
+            a: 0,
+            exp: '120 pedidos casam com seus clientes, e os 3 clientes sem pedido entram uma vez cada com NULL: 123.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: nome do produto e da categoria.',
+            tokens: ['SELECT pr.nome, c.nome', 'FROM produtos pr', 'JOIN categorias c', 'ON', 'c.id = pr.categoria_id'],
+            extra: ['WHERE', 'GROUP BY'],
+            exp: 'FROM tabela, JOIN outra tabela, ON condição.'
+          },
+          {
+            t: 'mc',
+            q: 'Você quer **todos** os produtos e, quando houver, a quantidade vendida. Qual JOIN usar a partir de `produtos`?',
+            opts: ['LEFT JOIN itens_pedido', 'INNER JOIN itens_pedido', 'CROSS JOIN itens_pedido', 'RIGHT JOIN categorias'],
+            a: 0,
+            exp: '"Todos de um lado, e o outro quando existir" é a definição do LEFT JOIN.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'u08',
+    n: 8,
+    title: 'Subconsultas e conjuntos',
+    desc: 'Consultas dentro de consultas, EXISTS, tabelas derivadas, UNION, INTERSECT e EXCEPT.',
+    color: 'pink',
+    mood: 'ofendida',
+    lessons: [
+      {
+        id: 'u08l1',
+        title: 'Subconsulta escalar e IN',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'Uma consulta dentro da outra',
+            md: `Uma **subconsulta** é um SELECT entre parênteses usado dentro de outro comando.
+
+Quando ela devolve **um único valor** (uma linha, uma coluna), é **escalar** e pode ser usada como um número qualquer:
+
+\`\`\`sql:loja
+SELECT nome, preco
+FROM produtos
+WHERE preco > (SELECT AVG(preco) FROM produtos);
+\`\`\`
+
+O banco calcula a média uma vez e compara cada produto com ela. Repare que \`WHERE preco > AVG(preco)\` **não** funciona: agregação não pode ir direto no WHERE.`
+          },
+          {
+            t: 'card',
+            title: 'IN com subconsulta',
+            md: `Quando a subconsulta devolve **uma coluna com várias linhas**, use \`IN\`:
+
+\`\`\`sql:loja
+SELECT nome, cidade
+FROM clientes
+WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado');
+\`\`\`
+
+Diferente do JOIN, o IN **não duplica** linhas: um cliente com dois pedidos cancelados aparece uma vez só.
+
+> Subconsulta é como eu dentro da caixa de papelão: uma coisa dentro da outra, e as duas perfeitas.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` dos produtos **mais caros que a média** de preço de todos os produtos.',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos WHERE preco > (SELECT AVG(preco) FROM produtos);',
+            exp: 'A subconsulta escalar calcula a média (cerca de 144) e o WHERE compara cada linha com ela.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `preco` do(s) produto(s) com o **maior preço** (use uma subconsulta com MAX).',
+            db: 'loja',
+            sol: 'SELECT nome, preco FROM produtos WHERE preco = (SELECT MAX(preco) FROM produtos);',
+            alt: ['SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 1;'],
+            exp: 'Com a subconsulta, se dois produtos empatassem no topo, os dois apareceriam. LIMIT 1 mostraria só um.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` e `cidade` dos clientes que têm **algum pedido cancelado** (sem repetir clientes).',
+            db: 'loja',
+            sol: 'SELECT nome, cidade FROM clientes WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = \'cancelado\');',
+            exp: 'IN com subconsulta: 12 clientes.'
+          },
+          {
+            t: 'query',
+            q: 'Para cada produto da categoria 2, mostre `nome`, `preco` e a **diferença** entre o preço e a média geral de preço de todos os produtos.',
+            db: 'loja',
+            sol: 'SELECT nome, preco, preco - (SELECT AVG(preco) FROM produtos) FROM produtos WHERE categoria_id = 2;',
+            exp: 'Subconsultas escalares também funcionam no SELECT, como se fossem uma constante.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id` e `nome` dos produtos que aparecem em algum pedido **cancelado** (sem repetição).',
+            db: 'loja',
+            sol: 'SELECT id, nome FROM produtos WHERE id IN (SELECT i.produto_id FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE p.status = \'cancelado\');',
+            alt: [
+              'SELECT DISTINCT pr.id, pr.nome FROM produtos pr JOIN itens_pedido i ON i.produto_id = pr.id JOIN pedidos p ON p.id = i.pedido_id WHERE p.status = \'cancelado\';'
+            ],
+            exp: 'A subconsulta pode ter seus próprios JOINs e filtros: 22 produtos. Com JOIN direto, seria preciso DISTINCT para não repetir.'
+          },
+          {
+            t: 'predict',
+            q: 'O que acontece?',
+            db: 'loja',
+            code: `SELECT nome FROM produtos
+WHERE preco = (SELECT preco FROM produtos WHERE categoria_id = 1);`,
+            opts: [
+              'No SQLite, compara só com o primeiro valor da subconsulta, sem erro',
+              'Erro em qualquer banco',
+              'Mostra os 5 livros',
+              'Mostra todos os produtos'
+            ],
+            a: 0,
+            exp: 'A subconsulta devolve 5 preços. O SQLite usa silenciosamente o primeiro; Postgres e SQL Server dariam erro ("mais de uma linha"). Use IN quando puder vir mais de um valor.'
+          },
+          {
+            t: 'mc',
+            q: 'Por que `WHERE preco > AVG(preco)` dá erro?',
+            opts: [
+              'Agregações não podem ser usadas no WHERE; use uma subconsulta',
+              'Porque AVG só funciona com inteiros',
+              'Porque faltou GROUP BY preco',
+              'Não dá erro'
+            ],
+            a: 0,
+            exp: 'O WHERE avalia linha por linha antes de qualquer agregação. A subconsulta calcula a média à parte.'
+          },
+          {
+            t: 'fill',
+            q: 'Complete para pegar clientes que já fizeram pedido.',
+            code: 'SELECT nome FROM clientes WHERE id ___ (SELECT cliente_id FROM pedidos);',
+            a: ['IN'],
+            exp: 'IN testa se o id está na lista devolvida pela subconsulta.'
+          }
+        ]
+      },
+      {
+        id: 'u08l2',
+        title: 'EXISTS e a armadilha do NOT IN',
+        db: 'gatos',
+        items: [
+          {
+            t: 'card',
+            title: 'EXISTS: existe pelo menos um?',
+            md: `\`EXISTS (subconsulta)\` é verdadeiro se a subconsulta devolve **pelo menos uma linha**. O que ela seleciona não importa (por isso o \`SELECT 1\`):
+
+\`\`\`sql:gatos
+SELECT t.nome
+FROM tutores t
+WHERE EXISTS (SELECT 1 FROM gatos g
+              WHERE g.tutor_id = t.id AND g.cor = 'preta');
+\`\`\`
+
+\`NOT EXISTS\` faz o contrário: "não existe nenhum". É o jeito mais seguro de escrever um anti-join.`
+          },
+          {
+            t: 'card',
+            title: 'NOT IN + NULL = 0 linhas',
+            md: `Se a lista do \`NOT IN\` contém **um único NULL**, nada passa:
+
+\`\`\`sql:gatos
+-- tutores sem gatos não castrados... certo?
+SELECT nome FROM tutores
+WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0);
+\`\`\`
+
+O Zeca não é castrado e tem \`tutor_id\` NULL. \`5 NOT IN (1, 8, NULL)\` vira \`5 <> 1 AND 5 <> 8 AND 5 <> NULL\` → \`TRUE AND TRUE AND NULL\` → **NULL**. Resultado: 0 linhas.
+
+Soluções: \`NOT EXISTS\`, ou filtrar \`WHERE tutor_id IS NOT NULL\` dentro da subconsulta.
+
+> Isso me ofende profundamente. Um NULL estragando tudo.`
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'gatos',
+            code: `SELECT nome FROM tutores
+WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0);`,
+            opts: ['0', '7', '5', '12'],
+            a: 0,
+            exp: 'A subconsulta inclui o NULL do Zeca. Qualquer NOT IN com NULL na lista nunca é verdadeiro. O resultado esperado (7) só sai com NOT EXISTS ou filtrando o NULL.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos tutores que **não têm nenhum gato não castrado**. (Cuidado com o gato de rua Zeca!)',
+            db: 'gatos',
+            sol: 'SELECT t.nome FROM tutores t WHERE NOT EXISTS (SELECT 1 FROM gatos g WHERE g.tutor_id = t.id AND g.castrado = 0);',
+            alt: ['SELECT nome FROM tutores WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0 AND tutor_id IS NOT NULL);'],
+            exp: 'NOT EXISTS não sofre com NULL: 7 tutores.'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos tutores que têm **pelo menos um gato preto** (use EXISTS).',
+            db: 'gatos',
+            sol: 'SELECT t.nome FROM tutores t WHERE EXISTS (SELECT 1 FROM gatos g WHERE g.tutor_id = t.id AND g.cor = \'preta\');',
+            alt: ['SELECT nome FROM tutores WHERE id IN (SELECT tutor_id FROM gatos WHERE cor = \'preta\');'],
+            exp: 'Ana Souza (Frida, Luna e Lola) e Isabela Nunes (Salem).'
+          },
+          {
+            t: 'query',
+            q: 'Liste o `nome` dos gatos que **nunca foram ao veterinário** (não aparecem em `consultas`). Use NOT EXISTS.',
+            db: 'gatos',
+            sol: 'SELECT g.nome FROM gatos g WHERE NOT EXISTS (SELECT 1 FROM consultas c WHERE c.gato_id = g.id);',
+            alt: ['SELECT nome FROM gatos WHERE id NOT IN (SELECT gato_id FROM consultas);'],
+            exp: 'Só o Biscoito. Aqui NOT IN também funciona porque consultas.gato_id é NOT NULL.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `rh`: quantos funcionários **não são gerentes** de ninguém? Uma coluna. (A CEO tem `gerente_id` NULL…)',
+            db: 'rh',
+            sol: 'SELECT COUNT(*) FROM funcionarios f WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id);',
+            alt: ['SELECT COUNT(*) FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios WHERE gerente_id IS NOT NULL);'],
+            exp: '14 funcionários. Com NOT IN sem filtrar o NULL da CEO, a resposta seria 0.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual o resultado de `3 NOT IN (1, 2, NULL)`?',
+            opts: ['NULL', 'TRUE', 'FALSE', 'Erro'],
+            a: 0,
+            exp: '3 <> NULL é desconhecido, então o AND inteiro fica desconhecido. Já 1 NOT IN (1, 2, NULL) é FALSE, porque 1 <> 1 é falso.'
+          },
+          {
+            t: 'mc',
+            q: 'Em `EXISTS (SELECT 1 FROM …)`, por que `SELECT 1`?',
+            opts: [
+              'Porque EXISTS só verifica se há linhas; o valor selecionado é irrelevante',
+              'Porque EXISTS só aceita o número 1',
+              'Para limitar a uma linha',
+              'Porque é mais rápido que SELECT * em todos os bancos'
+            ],
+            a: 0,
+            exp: 'SELECT 1, SELECT * ou SELECT coluna dão o mesmo resultado em EXISTS. O 1 é só uma convenção que deixa a intenção clara.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue cada técnica ao seu uso.',
+            pairs: [
+              ['IN (subconsulta)', 'Valor está na lista devolvida'],
+              ['EXISTS', 'Existe pelo menos uma linha relacionada'],
+              ['NOT EXISTS', 'Não existe nenhuma linha relacionada (seguro com NULL)'],
+              ['NOT IN (subconsulta)', 'Fora da lista — falha se houver NULL']
+            ],
+            exp: 'Para "não tem", prefira NOT EXISTS ou LEFT JOIN … IS NULL.'
+          }
+        ]
+      },
+      {
+        id: 'u08l3',
+        title: 'Correlacionadas e tabelas derivadas',
+        db: 'rh',
+        items: [
+          {
+            t: 'card',
+            title: 'Subconsulta correlacionada',
+            md: `Uma subconsulta **correlacionada** usa uma coluna da consulta de fora. Ela é (conceitualmente) recalculada **para cada linha**:
+
+\`\`\`sql:rh
+SELECT f.nome, f.departamento_id, f.salario
+FROM funcionarios f
+WHERE f.salario > (SELECT AVG(f2.salario)
+                   FROM funcionarios f2
+                   WHERE f2.departamento_id = f.departamento_id);
+\`\`\`
+
+"Quem ganha mais que a média **do próprio departamento**?" A média muda conforme o departamento da linha de fora. Os apelidos \`f\` e \`f2\` são essenciais.`
+          },
+          {
+            t: 'card',
+            title: 'Subconsulta no FROM',
+            md: `Um SELECT entre parênteses no \`FROM\` vira uma **tabela derivada** — precisa de apelido:
+
+\`\`\`sql:loja
+SELECT AVG(n) AS media_pedidos_por_cliente
+FROM (SELECT cliente_id, COUNT(*) AS n
+      FROM pedidos
+      GROUP BY cliente_id) AS t;
+\`\`\`
+
+É como agregar em duas etapas: primeiro por cliente, depois a média dos clientes. A mesma ideia, mais legível, é a **CTE**: \`WITH t AS (…) SELECT … FROM t\` — você vai vê-la a fundo mais adiante.
+
+> Média de médias, contagem de contagens… eu só conto cochilos.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `departamento_id` e `salario` dos funcionários que ganham **mais que a média do seu departamento**.',
+            db: 'rh',
+            sol: 'SELECT f.nome, f.departamento_id, f.salario FROM funcionarios f WHERE f.salario > (SELECT AVG(f2.salario) FROM funcionarios f2 WHERE f2.departamento_id = f.departamento_id);',
+            exp: 'A subconsulta correlacionada recalcula a média para o departamento de cada funcionário.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `gatos`: liste `nome`, `raca` e `peso_kg` dos gatos **mais pesados que a média da sua raça**.',
+            db: 'gatos',
+            sol: 'SELECT g.nome, g.raca, g.peso_kg FROM gatos g WHERE g.peso_kg > (SELECT AVG(g2.peso_kg) FROM gatos g2 WHERE g2.raca = g.raca);',
+            exp: 'Raças com um único gato nunca aparecem: ninguém é mais pesado que a própria média. A Frida está acima da média SRD (3,77 kg).'
+          },
+          {
+            t: 'query',
+            q: 'Para cada funcionário, mostre `nome` e o **número de projetos** em que está alocado, usando uma subconsulta no SELECT (0 para quem não tem).',
+            db: 'rh',
+            sol: 'SELECT f.nome, (SELECT COUNT(*) FROM alocacoes a WHERE a.funcionario_id = f.id) FROM funcionarios f;',
+            alt: ['SELECT f.nome, COUNT(a.projeto_id) FROM funcionarios f LEFT JOIN alocacoes a ON a.funcionario_id = f.id GROUP BY f.id, f.nome;'],
+            exp: 'Subconsulta escalar correlacionada no SELECT. COUNT de nenhuma linha dá 0, então não precisa de COALESCE.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: qual a **média de pedidos por cliente** (considerando só clientes que fizeram pedidos)? Use uma tabela derivada. Uma coluna.',
+            db: 'loja',
+            sol: 'SELECT AVG(n) FROM (SELECT cliente_id, COUNT(*) AS n FROM pedidos GROUP BY cliente_id) AS t;',
+            alt: [
+              'SELECT COUNT(*) * 1.0 / COUNT(DISTINCT cliente_id) FROM pedidos;',
+              'WITH t AS (SELECT cliente_id, COUNT(*) AS n FROM pedidos GROUP BY cliente_id) SELECT AVG(n) FROM t;'
+            ],
+            exp: '120 pedidos / 37 clientes ≈ 3,24. Primeiro agrega por cliente, depois tira a média.'
+          },
+          {
+            t: 'query',
+            q: 'Banco `streaming`: para cada `pais`, mostre a **média de visualizações por usuário** do país. Use uma tabela derivada que conte as visualizações de cada usuário.',
+            db: 'streaming',
+            sol: 'SELECT pais, AVG(n) FROM (SELECT u.id, u.pais, COUNT(v.id) AS n FROM usuarios u LEFT JOIN visualizacoes v ON v.usuario_id = u.id GROUP BY u.id, u.pais) AS t GROUP BY pais;',
+            alt: [
+              'SELECT pais, AVG(n) FROM (SELECT u.pais, (SELECT COUNT(*) FROM visualizacoes v WHERE v.usuario_id = u.id) AS n FROM usuarios u) GROUP BY pais;'
+            ],
+            exp: 'Agregação em dois níveis: por usuário e depois por país. O México lidera com 12 por usuário.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'rh',
+            code: `SELECT departamento_id, MAX(salario)
+FROM (SELECT * FROM funcionarios WHERE salario < 20000) AS t
+GROUP BY departamento_id;`,
+            opts: ['5', '6', '7', '25'],
+            a: 0,
+            exp: 'Tirando quem ganha 20000 ou mais, o departamento 1 (só a CEO, 42000) desaparece. Sobram 5 departamentos.'
+          },
+          {
+            t: 'mc',
+            q: 'O que torna uma subconsulta **correlacionada**?',
+            opts: ['Ela usa uma coluna da consulta externa', 'Ela fica no FROM', 'Ela tem GROUP BY', 'Ela devolve várias colunas'],
+            a: 0,
+            exp: 'A referência à linha de fora (f.departamento_id) é o que a liga à consulta externa.'
+          },
+          {
+            t: 'mc',
+            q: 'No SQLite, uma subconsulta no FROM precisa de apelido?',
+            opts: [
+              'É opcional no SQLite, mas Postgres (até a versão 15), MySQL e SQL Server exigem: sempre dê um nome',
+              'Sim, sempre, em todos os bancos',
+              'Não, e nenhum banco exige',
+              'Só se tiver GROUP BY'
+            ],
+            a: 0,
+            exp: 'O SQLite aceita sem apelido. Como vários outros bancos dão erro, o hábito saudável é sempre nomear: (…) AS t.'
+          }
+        ]
+      },
+      {
+        id: 'u08l4',
+        title: 'UNION, INTERSECT e EXCEPT',
+        db: 'streaming',
+        items: [
+          {
+            t: 'card',
+            title: 'Somando resultados',
+            md: `Operadores de conjunto combinam os resultados de dois SELECTs **com o mesmo número de colunas** (e tipos compatíveis):
+
+- \`UNION\` → junta e **remove duplicatas**;
+- \`UNION ALL\` → junta **tudo**, com repetições (e é mais rápido: não precisa comparar).
+
+\`\`\`sql:streaming
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6
+UNION
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;
+\`\`\`
+
+Os nomes das colunas vêm do **primeiro** SELECT, e um \`ORDER BY\` no final ordena o resultado combinado.`
+          },
+          {
+            t: 'card',
+            title: 'Interseção e diferença',
+            md: `- \`INTERSECT\` → só o que está **nos dois** resultados;
+- \`EXCEPT\` → o que está no **primeiro e não no segundo**.
+
+\`\`\`sql:streaming
+-- avaliou o título 6 mas não o 10
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6
+EXCEPT
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;
+\`\`\`
+
+No Oracle o EXCEPT se chama tradicionalmente \`MINUS\`; o MySQL só ganhou INTERSECT e EXCEPT na versão 8.0.31. Ao contrário do NOT IN, o EXCEPT trata NULLs como iguais.
+
+> UNION ALL de sachês, por favor. Sem remover os repetidos.`
+          },
+          {
+            t: 'predict',
+            q: 'O título 6 tem 10 avaliações e o 10 tem 8; 4 usuários avaliaram os dois. Quantas linhas aparecem?',
+            db: 'streaming',
+            code: `SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6
+UNION ALL
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
+            opts: ['18', '14', '4', '10'],
+            a: 0,
+            exp: 'UNION ALL mantém tudo: 10 + 8 = 18. Com UNION (sem ALL), os 4 repetidos sairiam: 14.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os `usuario_id` (sem repetição) de quem avaliou o título **6 ou** o título **10**, usando UNION.',
+            db: 'streaming',
+            sol: 'SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6 UNION SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;',
+            alt: ['SELECT DISTINCT usuario_id FROM avaliacoes WHERE titulo_id IN (6, 10);'],
+            exp: '14 usuários. UNION remove duplicatas, como um DISTINCT no resultado final.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os `usuario_id` de quem avaliou **os dois** títulos, 6 **e** 10.',
+            db: 'streaming',
+            sol: 'SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6 INTERSECT SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;',
+            alt: ['SELECT usuario_id FROM avaliacoes WHERE titulo_id IN (6, 10) GROUP BY usuario_id HAVING COUNT(DISTINCT titulo_id) = 2;'],
+            exp: 'INTERSECT: usuários 11, 16, 27 e 30. Note que WHERE titulo_id = 6 AND titulo_id = 10 nunca seria verdadeiro numa mesma linha.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os pares (`usuario_id`, `titulo_id`) de quem **assistiu** a um título (`visualizacoes`) mas **nunca o avaliou** (`avaliacoes`).',
+            db: 'streaming',
+            sol: 'SELECT usuario_id, titulo_id FROM visualizacoes EXCEPT SELECT usuario_id, titulo_id FROM avaliacoes;',
+            alt: [
+              'SELECT DISTINCT v.usuario_id, v.titulo_id FROM visualizacoes v WHERE NOT EXISTS (SELECT 1 FROM avaliacoes a WHERE a.usuario_id = v.usuario_id AND a.titulo_id = v.titulo_id);'
+            ],
+            exp: 'EXCEPT compara as duas colunas juntas e também remove duplicatas: 36 pares.'
+          },
+          {
+            t: 'query',
+            q: 'Monte uma lista única com duas colunas, `tipo` e `nome`: os títulos de **suspense** (tipo `\'título\'`, nome = `titulo`) e os usuários do **Chile** (tipo `\'usuário\'`, nome = `nome`). Ordene por `tipo` e depois `nome`.',
+            db: 'streaming',
+            sol: 'SELECT \'título\' AS tipo, titulo AS nome FROM titulos WHERE genero = \'suspense\' UNION ALL SELECT \'usuário\', nome FROM usuarios WHERE pais = \'Chile\' ORDER BY tipo, nome;',
+            alt: [
+              'SELECT \'título\', titulo FROM titulos WHERE genero = \'suspense\' UNION SELECT \'usuário\', nome FROM usuarios WHERE pais = \'Chile\' ORDER BY 1, 2;'
+            ],
+            ordered: true,
+            exp: 'Uma coluna literal ajuda a saber de onde veio cada linha. O ORDER BY no fim vale para o resultado combinado e usa os nomes do primeiro SELECT.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual combinação dá **erro**?',
+            opts: [
+              'SELECT nome, pais FROM usuarios UNION SELECT titulo FROM titulos;',
+              'SELECT nome FROM usuarios UNION SELECT titulo FROM titulos;',
+              'SELECT id FROM usuarios EXCEPT SELECT usuario_id FROM avaliacoes;',
+              'SELECT pais FROM usuarios INTERSECT SELECT pais FROM usuarios;'
+            ],
+            a: 0,
+            exp: 'Os dois lados precisam ter o mesmo número de colunas: 2 contra 1 é erro.'
+          },
+          {
+            t: 'match',
+            q: 'Ligue o operador ao resultado.',
+            pairs: [
+              ['UNION', 'Tudo dos dois, sem repetição'],
+              ['UNION ALL', 'Tudo dos dois, com repetição'],
+              ['INTERSECT', 'Só o que está nos dois'],
+              ['EXCEPT', 'O que está no primeiro e não no segundo']
+            ],
+            exp: 'Pense em conjuntos: união, interseção e diferença.'
+          },
+          {
+            t: 'order',
+            q: 'Monte: usuários que avaliaram o título 4 mas não o 12.',
+            tokens: ['SELECT usuario_id FROM avaliacoes', 'WHERE titulo_id = 4', 'EXCEPT', 'SELECT usuario_id FROM avaliacoes', 'WHERE titulo_id = 12'],
+            extra: ['UNION', 'INTERSECT'],
+            exp: 'Primeiro conjunto, EXCEPT, segundo conjunto. A ordem dos lados importa no EXCEPT!'
+          }
+        ]
+      },
+      {
+        id: 'u08l5',
+        title: 'Chefão: Subconsultas e conjuntos',
+        db: 'loja',
+        items: [
+          {
+            t: 'card',
+            title: 'O Chefão final do bloco',
+            md: `Você chegou ao fim dos fundamentos! Para cada problema, escolha a ferramenta:
+
+| Pergunta | Ferramenta |
+|---|---|
+| comparar com um valor calculado | subconsulta escalar |
+| está numa lista? | IN |
+| existe / não existe algo relacionado? | EXISTS / NOT EXISTS |
+| comparar com o próprio grupo | correlacionada |
+| agregar em duas etapas | tabela derivada (ou CTE) |
+| juntar / cruzar resultados | UNION, INTERSECT, EXCEPT |
+
+> Se você passar daqui, eu prometo não derrubar nada da mesa. Hoje.`
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome`, `categoria_id` e `preco` do produto **mais caro de cada categoria** (use subconsulta correlacionada). Ordene por `categoria_id`.',
+            db: 'loja',
+            sol: 'SELECT p.nome, p.categoria_id, p.preco FROM produtos p WHERE p.preco = (SELECT MAX(p2.preco) FROM produtos p2 WHERE p2.categoria_id = p.categoria_id) ORDER BY p.categoria_id;',
+            alt: [
+              'SELECT p.nome, p.categoria_id, p.preco FROM produtos p JOIN (SELECT categoria_id, MAX(preco) AS mx FROM produtos GROUP BY categoria_id) m ON m.categoria_id = p.categoria_id AND m.mx = p.preco ORDER BY p.categoria_id;'
+            ],
+            ordered: true,
+            exp: 'O clássico "maior de cada grupo". A versão com tabela derivada + JOIN também é muito usada; mais adiante, funções de janela resolvem isso com ROW_NUMBER().'
+          },
+          {
+            t: 'query',
+            q: 'Liste `nome` dos clientes que fizeram pedido **em 2025 e também em 2026** (use INTERSECT ou EXISTS).',
+            db: 'loja',
+            sol: 'SELECT c.nome FROM clientes c WHERE c.id IN (SELECT cliente_id FROM pedidos WHERE data_pedido LIKE \'2025%\' INTERSECT SELECT cliente_id FROM pedidos WHERE data_pedido LIKE \'2026%\');',
+            alt: [
+              'SELECT c.nome FROM clientes c WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.data_pedido LIKE \'2025%\') AND EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.data_pedido LIKE \'2026%\');'
+            ],
+            exp: 'Dois EXISTS com AND ou um INTERSECT de ids: as duas formas respondem "nos dois anos".'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `nome` e `preco` dos produtos **ativos** que **não estão** em nenhum pedido em andamento (status `pago` ou `enviado`).',
+            db: 'loja',
+            sol: 'SELECT pr.id, pr.nome, pr.preco FROM produtos pr WHERE pr.ativo = 1 AND NOT EXISTS (SELECT 1 FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE i.produto_id = pr.id AND p.status IN (\'pago\', \'enviado\'));',
+            alt: [
+              'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND id NOT IN (SELECT i.produto_id FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE p.status IN (\'pago\', \'enviado\'));'
+            ],
+            exp: 'NOT EXISTS com JOIN dentro da subconsulta. Aqui o NOT IN também funciona porque produto_id nunca é NULL.'
+          },
+          {
+            t: 'query',
+            q: 'Liste `id`, `data_pedido` e `frete` dos pedidos com frete **acima da média de frete** dos pedidos do **mesmo status**.',
+            db: 'loja',
+            sol: 'SELECT p.id, p.data_pedido, p.frete FROM pedidos p WHERE p.frete > (SELECT AVG(p2.frete) FROM pedidos p2 WHERE p2.status = p.status);',
+            exp: 'Correlacionada pelo status: cada pedido é comparado com a média do seu grupo.'
+          },
+          {
+            t: 'query',
+            q: 'Qual o **maior** valor total de um pedido (soma de `quantidade * preco_unit` dos itens)? Uma coluna, usando uma tabela derivada.',
+            db: 'loja',
+            sol: 'SELECT MAX(total) FROM (SELECT pedido_id, SUM(quantidade * preco_unit) AS total FROM itens_pedido GROUP BY pedido_id) AS t;',
+            alt: ['SELECT SUM(quantidade * preco_unit) AS total FROM itens_pedido GROUP BY pedido_id ORDER BY total DESC LIMIT 1;'],
+            exp: 'Agregar por pedido e depois pegar o máximo: duas etapas, uma tabela derivada.'
+          },
+          {
+            t: 'query',
+            q: 'Liste os nomes das **cidades** onde há clientes de **SP** ou de **RJ**, sem repetição, em ordem alfabética. Use UNION.',
+            db: 'loja',
+            sol: 'SELECT cidade FROM clientes WHERE estado = \'SP\' UNION SELECT cidade FROM clientes WHERE estado = \'RJ\' ORDER BY cidade;',
+            alt: ['SELECT DISTINCT cidade FROM clientes WHERE estado IN (\'SP\', \'RJ\') ORDER BY cidade;'],
+            ordered: true,
+            exp: 'UNION remove duplicatas e o ORDER BY final ordena tudo: Campinas, Niterói, Rio de Janeiro e São Paulo.'
+          },
+          {
+            t: 'predict',
+            q: 'Quantas linhas aparecem?',
+            db: 'loja',
+            code: `SELECT id FROM clientes
+WHERE id NOT IN (SELECT cliente_id FROM pedidos)
+  AND email IS NOT NULL;`,
+            opts: ['3', '0', '40', '37'],
+            a: 0,
+            exp: 'pedidos.cliente_id é NOT NULL, então o NOT IN funciona: os 3 clientes que nunca compraram (12, 28 e 29), e todos têm e-mail.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual consulta encontra corretamente os funcionários do `rh` que **não** são gerentes de ninguém?',
+            opts: [
+              'SELECT nome FROM funcionarios f WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id);',
+              'SELECT nome FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios);',
+              'SELECT nome FROM funcionarios WHERE gerente_id IS NULL;',
+              'SELECT nome FROM funcionarios WHERE id <> gerente_id;'
+            ],
+            a: 0,
+            exp: 'O NOT IN quebra por causa do gerente_id NULL da CEO. gerente_id IS NULL acha quem não TEM gerente, que é outra pergunta.'
+          }
+        ]
+      }
+    ]
+  }
+]);

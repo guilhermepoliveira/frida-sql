@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="app/www/img/frida-sentada.png" width="140" alt="Frida, uma gata preta sentada">
+</p>
+
+<h1 align="center">Frida · SQL</h1>
+
+<p align="center">
+  App Android para aprender <b>SQL do zero até o nível de trabalho</b>, com a gata Frida como guia.<br>
+  Funciona 100% offline: um SQLite de verdade roda dentro do app.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇️ Baixar o APK</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/telas/01-trilha.png" width="200" alt="Trilha de lições">
+  <img src="docs/telas/03-sql-de-verdade.png" width="200" alt="Exercício escrevendo SQL de verdade">
+  <img src="docs/telas/07-simulador-postgres.png" width="200" alt="Simulador do PostgreSQL">
+  <img src="docs/telas/09-caso-do-vaso.png" width="200" alt="Modo história O Caso do Vaso Quebrado">
+</p>
+
+## Sobre o projeto
+
+O Frida nasceu da vontade de ter um app de estudo diário de SQL que fosse divertido como um jogo e sério como um curso: lições curtas, desafios contra o relógio, exercícios que rodam consultas de verdade e um caminho que termina em quem está pronto para trabalhar com bancos de dados.
+
+A mascote é a Frida, minha gata, com seis expressões que reagem ao seu desempenho: **Inocente**, **Desconfiada**, **Ofendida**, **Caçadora**, **Faminta** e **Derretida**.
+
+## O que tem dentro
+
+| Modo | O que faz |
+|---|---|
+| **Trilha** | 16 unidades e 80 lições, do primeiro `SELECT` a funções de janela, CTEs recursivas, índices, transações, modelagem e boas práticas. Cada unidade termina com um "Chefão". |
+| **Contra o Tempo** | 7 níveis: fácil, meio fácil, quase médio, médio, meio difícil, difícil e **derrete cérebro**. 90 segundos, combos e recordes. |
+| **Simulador de Bancos** | SQLite, PostgreSQL, MySQL, SQL Server e Oracle, cada um com 5 níveis num terminal no estilo do seu cliente (`psql`, `mysql`, `sqlcmd`, SQL\*Plus, `sqlite3`) e uma cola de sintaxe. |
+| **Entrevistas de SQL** | 44 desafios no estilo de processos seletivos (top‑N por grupo, retenção, gaps and islands, mediana…), com dicas progressivas. |
+| **Caça ao Bug** | 37 consultas com defeito para achar e consertar. |
+| **O Caso do Vaso Quebrado** | Modo história: investigue a casa com SQL e descubra quem quebrou o vaso. A Frida jura que já estava assim. |
+| **Lição do Dia** e **Questões Rápidas** | Prática curta para manter o hábito. |
+| **Revisão espaçada** | Seus erros voltam no momento certo (1, 3, 7, 16 e 35 dias). |
+| **Laboratório** | Editor livre com 5 bancos de exemplo, esquema navegável, histórico e consultas salvas. |
+| **Biblioteca** | 29 tutoriais completos com exemplos que rodam na hora. |
+| **Teste de Nivelamento** | Descobre seu nível e destrava o que você já sabe. |
+
+E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembrete diário por notificação, tema escuro e backup do progresso.
+
+**Em números:** cerca de 1.800 exercícios, 438 deles escrevendo SQL que é conferido rodando a consulta no motor do app.
+
+<p align="center">
+  <img src="docs/telas/02-licao-card.png" width="180" alt="Card de lição">
+  <img src="docs/telas/04-acertou.png" width="180" alt="Feedback de acerto">
+  <img src="docs/telas/06-contra-o-tempo.png" width="180" alt="Níveis do Contra o Tempo">
+  <img src="docs/telas/08-laboratorio.png" width="180" alt="Laboratório">
+  <img src="docs/telas/10-perfil.png" width="180" alt="Perfil com conquistas">
+</p>
+
+## Instalar no Android
+
+1. Baixe o `frida.apk` na página de [releases](../../releases/latest).
+2. Abra o arquivo pelo app **Arquivos** e toque em **Instalar**. Se o Android pedir, permita instalar apps desta origem.
+3. Se o Play Protect avisar que o app não veio da Play Store, toque em **Instalar mesmo assim**.
+
+Requer Android 6.0 ou mais novo. Novas versões instalam por cima, sem perder o progresso.
+
+## Como funciona
+
+- **Motor SQL:** [sql.js](https://github.com/sql-js/sql.js) (SQLite 3.54 compilado para WebAssembly) roda num Web Worker, com limite de tempo para consultas que não terminam (por exemplo uma CTE recursiva sem fim).
+- **Correção automática:** a consulta do aluno e a solução de referência rodam em cópias novas do banco; o app compara colunas e valores (e a ordem, quando o enunciado pede).
+- **Interface:** HTML, CSS e JavaScript puros, sem framework, servidos de dentro do APK.
+- **Android:** atividade em tela cheia com abertura própria, barras do sistema na cor de cada tela, botão voltar nativo, vibração e lembretes diários (`AlarmManager` + notificação, com o pedido de permissão do Android 13+).
+- **Conteúdo:** escrito em português e conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle.
+
+## Estrutura
+
+```
+app/www/              o app (index.html, css, js)
+  js/content/         lições, níveis, simulador, tutoriais, entrevistas, bugs e o mistério
+  js/datasets.js      bancos de exemplo (gerados por scripts/gen_datasets.py)
+android/              código Android (Java) e recursos
+scripts/build-apk.sh  gera o APK sem Gradle
+scripts/validate.js   roda cada solução no SQLite e confere o conteúdo
+docs/                 telas e guia de escrita de conteúdo
+```
+
+## Rodar e gerar
+
+```bash
+npm install            # instala o sql.js para os scripts
+npm run validate       # confere ~1.800 exercícios no SQLite
+npm run serve          # abre o app no navegador em http://127.0.0.1:8765
+```
+
+Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
+
+```bash
+sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=2 VNAME=1.1 scripts/build-apk.sh
+```
+
+A chave de assinatura não fica no repositório.
+
+## Créditos
+
+- Ideia, direção e arte da Frida: **Guilherme Oliveira**
+- Motor: [SQLite](https://sqlite.org) (domínio público) e [sql.js](https://github.com/sql-js/sql.js) (MIT)
+- Fontes: Bagel Fat One, Nunito e JetBrains Mono (SIL Open Font License)

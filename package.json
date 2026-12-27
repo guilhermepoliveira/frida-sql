@@ -1,0 +1,14 @@
+{
+  "name": "frida-sql",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Frida: app Android offline para aprender SQL",
+  "scripts": {
+    "validate": "node scripts/validate.js",
+    "schema": "node scripts/schema.js all",
+    "serve": "npx http-server app/www -p 8765 -c-1"
+  },
+  "devDependencies": {
+    "sql.js": "1.17.0"
+  }
+}
