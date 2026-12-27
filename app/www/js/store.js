@@ -3,6 +3,8 @@ var Store = (function () {
   var KEY = 'frida.v1';
   var S;
   function today(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  /** Data local daqui a n dias (n negativo = dias atrás), contando no calendário para não errar em horário de verão. */
+  function dayShift(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
   function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
   function blank() {
     return {
@@ -16,11 +18,41 @@ var Store = (function () {
       lab: { db: 'gatos', saved: [], history: [] }, placement: null
     };
   }
-  function load() {
-    try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
+  function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  /* Conserta estados antigos, incompletos ou corrompidos (e backups colados à mão) sem perder o que é válido. */
+  function sanitize(o) {
     var b = blank();
-    Object.keys(b).forEach(function (k) { if (S[k] === undefined) S[k] = b[k]; });
-    ['stats', 'settings', 'streak', 'lab', 'mystery'].forEach(function (k) { Object.keys(b[k]).forEach(function (j) { if (S[k][j] === undefined) S[k][j] = b[k][j]; }); });
+    if (!isObj(o)) return b;
+    Object.keys(b).forEach(function (k) {
+      var bv = b[k], v = o[k];
+      if (v === undefined || (v === null && bv !== null)) o[k] = bv;
+      else if (isObj(bv) && !isObj(v)) o[k] = bv;
+      else if (typeof bv === 'number' && (typeof v !== 'number' || !isFinite(v))) o[k] = bv;
+      else if (typeof bv === 'string' && typeof v !== 'string') o[k] = bv;
+      else if (typeof bv === 'boolean' && typeof v !== 'boolean') o[k] = !!v;
+    });
+    ['stats', 'settings', 'streak', 'lab', 'mystery', 'pet'].forEach(function (k) {
+      Object.keys(b[k]).forEach(function (j) {
+        var bv = b[k][j], v = o[k][j];
+        if (v === undefined || (typeof bv === 'number' && (typeof v !== 'number' || !isFinite(v)))) o[k][j] = bv;
+        else if (typeof bv === 'boolean' && typeof v !== 'boolean') o[k][j] = !!v;
+      });
+    });
+    if (!Array.isArray(o.lab.saved)) o.lab.saved = [];
+    if (!Array.isArray(o.lab.history)) o.lab.history = [];
+    if (!isObj(o.mystery.answers)) o.mystery.answers = {};
+    if (o.streak.last !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.streak.last))) o.streak.last = null;
+    if (o.goal <= 0) o.goal = b.goal;
+    if (o.pet.t > Date.now()) o.pet.t = Date.now();
+    o.pet.n = Math.max(0, Math.min(PET_MAX, Math.round(o.pet.n)));
+    o.v = 1;
+    return o;
+  }
+  function load() {
+    var raw = null, o = null;
+    try { raw = localStorage.getItem(KEY); o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
+    if (raw && !isObj(o)) { try { localStorage.setItem(KEY + '.estragado', raw); } catch (e) { } }
+    S = sanitize(o);
     refillPet();
     checkStreakBreak();
     return S;
@@ -30,6 +62,7 @@ var Store = (function () {
   // ---------- Petiscos (vidas) ----------
   var PET_MAX = 5, PET_MS = 25 * 60 * 1000;
   function refillPet() {
+    if (S.pet.t > Date.now()) S.pet.t = Date.now(); // relógio voltou
     if (S.pet.n >= PET_MAX) { S.pet.t = Date.now(); return; }
     var gained = Math.floor((Date.now() - S.pet.t) / PET_MS);
     if (gained > 0) { S.pet.n = Math.min(PET_MAX, S.pet.n + gained); S.pet.t += gained * PET_MS; if (S.pet.n >= PET_MAX) S.pet.t = Date.now(); }
@@ -41,13 +74,15 @@ var Store = (function () {
   // ---------- XP e ofensiva ----------
   function checkStreakBreak() {
     var t = today();
-    if (!S.streak.last) return;
+    if (!S.streak.last || !S.streak.n) return false;
     var gap = daysBetween(S.streak.last, t);
     if (gap > 1) {
       var miss = gap - 1;
-      if (S.streak.freezes >= miss && miss <= 2) { S.streak.freezes -= miss; S.streak.last = today(new Date(Date.now() - 86400000)); S.streakSaved = miss; }
+      if (S.streak.freezes >= miss && miss <= 2) { S.streak.freezes -= miss; S.streak.last = today(dayShift(-1)); S.streakSaved = miss; }
       else { S.streak.lostAt = S.streak.n; S.streak.n = 0; }
+      return true;
     }
+    return false;
   }
   function addXP(n, why) {
     n = Math.max(0, Math.round(n));
@@ -55,8 +90,9 @@ var Store = (function () {
     S.xp += n;
     S.xpDay[t] = (S.xpDay[t] || 0) + n;
     var res = { xp: n, streakUp: false };
-    if (S.streak.last !== t) {
-      var gap = S.streak.last ? daysBetween(S.streak.last, t) : 99;
+    checkStreakBreak(); // o app pode ter ficado aberto de um dia para o outro
+    var gap = S.streak.last ? daysBetween(S.streak.last, t) : 99;
+    if (S.streak.last !== t && gap > 0) { // gap < 0: fuso mudou e "hoje" ficou antes do último dia; mantém a ofensiva
       S.streak.n = gap === 1 ? S.streak.n + 1 : 1;
       S.streak.last = t;
       if (S.streak.n > S.streak.best) S.streak.best = S.streak.n;
@@ -146,11 +182,17 @@ var Store = (function () {
   }
 
   function exportJSON() { return JSON.stringify(S); }
-  function importJSON(txt) { var o = JSON.parse(txt); if (!o || o.v !== 1) throw new Error('Arquivo de progresso inválido'); localStorage.setItem(KEY, JSON.stringify(o)); load(); }
+  function importJSON(txt) {
+    var o = JSON.parse(String(txt || '').trim());
+    if (!isObj(o) || o.v !== 1 || !isObj(o.lessons) || typeof o.xp !== 'number') throw new Error('Arquivo de progresso inválido');
+    localStorage.setItem(KEY, JSON.stringify(sanitize(o)));
+    load();
+  }
   function reset() { localStorage.removeItem(KEY); load(); }
 
   return {
-    load: load, save: save, get s() { return S; }, today: today, daysBetween: daysBetween,
+    load: load, save: save, get s() { return S; }, today: today, dayShift: dayShift, daysBetween: daysBetween,
+    checkDay: function () { var changed = checkStreakBreak(); if (changed) save(); return changed; },
     PET_MAX: PET_MAX, refillPet: refillPet, petMsLeft: petMsLeft, losePet: losePet, gainPet: gainPet,
     addXP: addXP, xpToday: xpToday, level: level, LEVELS: LEVELS,
     markItem: markItem, dueKeys: dueKeys, ACH: ACH, evalAch: evalAch, unlock: unlock,

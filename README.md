@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.2)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.3)</b></a>
 </p>
 
 <p align="center">
@@ -96,7 +96,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=4 VNAME=1.2 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=5 VNAME=1.3 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

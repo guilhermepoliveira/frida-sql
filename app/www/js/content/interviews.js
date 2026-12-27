@@ -68,7 +68,7 @@ GROUP BY metodo
 ORDER BY ticket_medio DESC;`,
     ordered: true,
     hints: ["Uma linha por método: `GROUP BY metodo`.", "Use `COUNT(*)` e `ROUND(AVG(valor), 2)` na mesma consulta."],
-    exp: "Agregações diferentes podem conviver na mesma consulta agrupada. Calcular a média \"na mão\" com `SUM(valor) / COUNT(*)` é armadilha de entrevista: se `valor` tiver NULL, o denominador conta linhas que o `AVG` ignoraria, e com colunas inteiras SQLite, PostgreSQL e SQL Server truncam a divisão. Prefira `AVG` (mas lembre que, no SQL Server, `AVG` de coluna inteira também devolve inteiro)."
+    exp: "Agregações diferentes podem conviver na mesma consulta agrupada. Calcular a média \"na mão\" com `SUM(valor) / COUNT(*)` é armadilha de entrevista: se `valor` tiver NULL, o denominador conta linhas que o `AVG` ignoraria, e, com colunas inteiras, o SQLite, o PostgreSQL e o SQL Server truncam a divisão. Prefira `AVG` (mas lembre-se de que, no SQL Server, `AVG` de coluna inteira também devolve inteiro)."
   },
   {
     id: 'int-07', title: 'Faturamento por veterinário', level: 1, tags: ['group by', 'sum'], db: 'gatos',
@@ -120,7 +120,7 @@ ORDER BY primeira_compra, c.id;`,
     exp: "`MIN` por cliente resolve quando você só precisa da data. Se precisasse de outras colunas do primeiro pedido (frete, status), o caminho seria `ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY data_pedido)`; juntar `MIN(data)` de volta à tabela pode duplicar linhas quando há dois pedidos no mesmo dia."
   },
   {
-    id: 'int-11', title: 'Detector de duplicados: sobrenomes', level: 2, tags: ['duplicados', 'texto', 'having'], db: 'loja',
+    id: 'int-11', title: 'Detector de duplicatas: sobrenomes', level: 2, tags: ['duplicados', 'texto', 'having'], db: 'loja',
     q: "Todos os nomes de `clientes` têm o formato 'Nome Sobrenome'. Encontre os **sobrenomes que aparecem 3 vezes ou mais**. Colunas: `sobrenome`, `qtd`. Ordene por `qtd` decrescente e depois por `sobrenome`.",
     sol: `SELECT substr(nome, instr(nome, ' ') + 1) AS sobrenome, COUNT(*) AS qtd
 FROM clientes
@@ -129,7 +129,7 @@ HAVING COUNT(*) >= 3
 ORDER BY qtd DESC, sobrenome;`,
     ordered: true,
     hints: ["`instr(nome, ' ')` dá a posição do espaço.", "`substr(nome, posicao + 1)` pega tudo depois do espaço.", "Agrupe pelo sobrenome e use `HAVING COUNT(*) >= 3`."],
-    exp: "Detectar duplicados é sempre `GROUP BY chave HAVING COUNT(*) > 1` (aqui, `>= 3`). Outros bancos usam `SUBSTRING`/`POSITION` (PostgreSQL) ou `SUBSTRING_INDEX` (MySQL). Agrupar pelo nome completo não acharia nada, porque os nomes completos são diferentes."
+    exp: "Detectar duplicatas é sempre `GROUP BY chave HAVING COUNT(*) > 1` (aqui, `>= 3`). Outros bancos usam `SUBSTRING`/`POSITION` (PostgreSQL) ou `SUBSTRING_INDEX` (MySQL). Agrupar pelo nome completo não acharia nada, porque os nomes completos são diferentes."
   },
   {
     id: 'int-12', title: 'Pivot: status por estado', level: 2, tags: ['pivot', 'case', 'group by'], db: 'loja',
@@ -146,7 +146,7 @@ GROUP BY c.estado
 ORDER BY c.estado;`,
     ordered: true,
     hints: ["Agrupe por estado; cada coluna é uma agregação condicional.", "`SUM(CASE WHEN status = 'pago' THEN 1 ELSE 0 END)` conta só os pagos.", "No SQLite, `SUM(status = 'pago')` também funciona, porque a comparação vale 0 ou 1."],
-    exp: "Agregação condicional é a forma portátil de pivotar: funciona em qualquer banco. SQL Server e Oracle têm `PIVOT`, e o PostgreSQL tem `FILTER (WHERE ...)`. Usar `COUNT(CASE WHEN ... THEN 1 ELSE 0 END)` é erro clássico: o `COUNT` conta o 0 também, porque 0 não é NULL."
+    exp: "Agregação condicional é a forma portável de pivotar: funciona em qualquer banco. SQL Server e Oracle têm `PIVOT`, e o PostgreSQL tem `FILTER (WHERE ...)`. Usar `COUNT(CASE WHEN ... THEN 1 ELSE 0 END)` é erro clássico: o `COUNT` conta o 0 também, porque 0 não é NULL."
   },
   {
     id: 'int-13', title: 'Cancelado, mas pago?', level: 2, tags: ['join', 'reconciliação'], db: 'loja',
@@ -232,7 +232,7 @@ SELECT departamento, nome, salario FROM r WHERE pos = 1 ORDER BY departamento;`,
     alt: [`SELECT d.nome, f.nome, f.salario FROM funcionarios f JOIN departamentos d ON d.id = f.departamento_id WHERE f.salario = (SELECT MAX(salario) FROM funcionarios x WHERE x.departamento_id = f.departamento_id) ORDER BY d.nome;`],
     ordered: true,
     hints: ["Você precisa do nome de quem tem o máximo, não só do valor máximo.", "Use `RANK()` particionado por departamento e fique com a posição 1.", "Ou compare o salário com o `MAX` do próprio departamento numa subconsulta correlacionada."],
-    exp: "`SELECT departamento_id, nome, MAX(salario) ... GROUP BY departamento_id` é a armadilha: PostgreSQL, SQL Server e Oracle recusam a consulta, e o MySQL antigo devolve o `nome` de uma linha qualquer do grupo. O SQLite tem uma regra própria que pega o nome da linha do máximo, mas isso não é portátil e não lida com empates. Janela ou subconsulta correlacionada são as soluções portáteis."
+    exp: "`SELECT departamento_id, nome, MAX(salario) ... GROUP BY departamento_id` é a armadilha: PostgreSQL, SQL Server e Oracle recusam a consulta, e o MySQL antigo devolve o `nome` de uma linha qualquer do grupo. O SQLite tem uma regra própria que pega o nome da linha do máximo, mas isso não é portável e não lida com empates. Janela ou subconsulta correlacionada são as soluções portáveis."
   },
   {
     id: 'int-19', title: 'Receita acumulada de 2025', level: 3, tags: ['janela', 'running total', 'datas'], db: 'loja',
@@ -316,7 +316,7 @@ ORDER BY s.usuario_id, s.dia;`,
     alt: [`SELECT DISTINCT a.usuario_id, u.nome, date(a.assistido_em) FROM visualizacoes a JOIN visualizacoes b ON b.usuario_id = a.usuario_id AND date(b.assistido_em) = date(a.assistido_em, '+1 day') JOIN usuarios u ON u.id = a.usuario_id ORDER BY 1, 3;`],
     ordered: true,
     hints: ["Reduza a tabela a uma linha por usuário e dia com `DISTINCT` e `date()`.", "`LEAD(dia)` mostra o próximo dia em que o usuário assistiu.", "O par é consecutivo quando `prox = date(dia, '+1 day')`."],
-    exp: "Tirar duplicatas por dia antes da janela é essencial: dois episódios no mesmo dia fariam o `LEAD` apontar para o mesmo dia. Comparar `assistido_em` com hora (`+1 day` sobre o timestamp) erra, porque 23h de um dia e 8h do outro não estão a exatamente 24 horas."
+    exp: "Tirar duplicatas por dia antes da janela é essencial: dois episódios no mesmo dia fariam o `LEAD` apontar para o mesmo dia. Comparar `assistido_em` com hora (`+1 day` sobre o timestamp) erra, porque 23h de um dia e 8h do outro não estão separadas por exatamente 24 horas."
   },
   {
     id: 'int-24', title: 'Clientes ecléticos', level: 3, tags: ['count distinct', 'join'], db: 'loja',
@@ -332,7 +332,7 @@ HAVING COUNT(DISTINCT pr.categoria_id) >= 5
 ORDER BY categorias DESC, c.nome;`,
     ordered: true,
     hints: ["Você precisa percorrer cliente → pedido → item → produto.", "Conte categorias distintas, não itens: `COUNT(DISTINCT categoria_id)`."],
-    exp: "Depois de quatro joins, cada linha é um item comprado; `COUNT(*)` contaria itens. `COUNT(DISTINCT ...)` conta categorias únicas. Esquecer o filtro de cancelados infla a variedade com compras que nunca aconteceram."
+    exp: "Depois de juntar as quatro tabelas, cada linha é um item comprado; `COUNT(*)` contaria itens. `COUNT(DISTINCT ...)` conta categorias únicas. Esquecer o filtro de cancelados infla a variedade com compras que nunca aconteceram."
   },
   {
     id: 'int-25', title: 'Distância para o topo da categoria', level: 3, tags: ['janela', 'max over'], db: 'loja',
@@ -361,7 +361,7 @@ ORDER BY p.preco DESC;`,
 SELECT posicao, titulo, minutos FROM r WHERE posicao <= 3 ORDER BY posicao, titulo;`,
     ordered: true,
     hints: ["Agregue minutos por título numa CTE.", "Aplique `DENSE_RANK() OVER (ORDER BY minutos DESC)`.", "Filtre `posicao <= 3` numa consulta externa."],
-    exp: "`ORDER BY minutos DESC LIMIT 3` corta empates de forma arbitrária. `RANK` pula posições depois de um empate (1, 1, 3); `DENSE_RANK` não pula (1, 1, 2). A pergunta define qual regra usar, então pergunte ao entrevistador se não estiver claro."
+    exp: "`ORDER BY minutos DESC LIMIT 3` corta empates de forma arbitrária. `RANK` pula posições depois de um empate (1, 1, 3); `DENSE_RANK` não pula (1, 1, 2). A pergunta define qual regra usar, então pergunte a quem está entrevistando se não estiver claro."
   },
 
   // ───────────── NÍVEL 4 ─────────────
@@ -400,7 +400,7 @@ FROM o
 WHERE rn IN ((n + 1) / 2, (n + 2) / 2);`,
     ordered: false,
     hints: ["Numere os salários em ordem crescente e guarde o total `n` em cada linha.", "Com divisão inteira, `(n + 1) / 2` e `(n + 2) / 2` são as duas posições do meio (iguais quando `n` é ímpar).", "A mediana é a média dessas posições."],
-    exp: "O SQLite não tem função de mediana; PostgreSQL e Oracle têm `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ...)`. O truque das duas posições do meio cobre os dois casos. Responder com `AVG(salario)` é o erro clássico: a média é puxada pelos salários altos da diretoria, a mediana não."
+    exp: "O SQLite padrão não tem função de mediana (o `median()` que até funciona neste app vem de uma extensão do sql.js, não é portável); PostgreSQL e Oracle têm `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ...)`. O truque das duas posições do meio cobre os dois casos. Responder com `AVG(salario)` é o erro clássico: a média é puxada pelos salários altos da diretoria, a mediana não."
   },
   {
     id: 'int-29', title: 'Toda a árvore abaixo do CTO', level: 4, tags: ['cte recursiva', 'hierarquia'], db: 'rh',
@@ -487,7 +487,7 @@ LIMIT 5;`,
 SELECT nome, ROUND(gasto, 2) AS gasto FROM q WHERE quartil = 1 ORDER BY gasto DESC;`,
     ordered: true,
     hints: ["Calcule o gasto por cliente numa CTE.", "`NTILE(4) OVER (ORDER BY gasto DESC)` distribui os clientes em 4 grupos de tamanho quase igual.", "Filtre `quartil = 1` numa etapa externa."],
-    exp: "`NTILE(n)` divide as linhas em n baldes de tamanho quase igual; quando não divide exato, os primeiros baldes ganham uma linha a mais. Ele corta por posição, não por valor: clientes com o mesmo gasto podem cair em quartis diferentes. Para cortes por valor, use `PERCENT_RANK` ou `CUME_DIST`."
+    exp: "`NTILE(n)` divide as linhas em n baldes de tamanho quase igual; quando a divisão não é exata, os primeiros baldes ganham uma linha a mais. Ele corta por posição, não por valor: clientes com o mesmo gasto podem cair em quartis diferentes. Para cortes por valor, use `PERCENT_RANK` ou `CUME_DIST`."
   },
   {
     id: 'int-34', title: 'Média móvel de 3 meses', level: 4, tags: ['janela', 'rows between', 'média móvel'], db: 'loja',
@@ -585,7 +585,7 @@ HAVING COUNT(*) >= 3
 ORDER BY pedidos DESC, produto_a, produto_b;`,
     ordered: true,
     hints: ["Junte `itens_pedido` com ela mesma pelo `pedido_id`.", "Use `a.produto_id < b.produto_id` para não parear um produto com ele mesmo nem contar (A,B) e (B,A).", "Agrupe pelo par e filtre com `HAVING`."],
-    exp: "A condição `<` no self join elimina pares repetidos e invertidos. Com `<>` cada par apareceria duas vezes, e sem condição nenhuma cada produto formaria par consigo mesmo. Em tabelas grandes esse join cresce quadraticamente por pedido, então em produção é comum filtrar antes."
+    exp: "A condição `<` no self join elimina pares repetidos e invertidos. Com `<>`, cada par apareceria duas vezes, e sem condição nenhuma cada produto formaria par consigo mesmo. Em tabelas grandes esse join cresce quadraticamente por pedido, então em produção é comum filtrar antes."
   },
   {
     id: 'int-39', title: 'Recompra em até 90 dias', level: 5, tags: ['janela', 'row_number', 'taxa'], db: 'loja',

@@ -312,7 +312,7 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
     level: 2,
     mins: 11,
     summary: "Por que NULL = NULL não é verdadeiro, como COUNT e AVG tratam ausências e a armadilha do NOT IN.",
-    md: `\`NULL\` é a fonte de bugs silenciosos número um em SQL. Ele não é zero, não é texto vazio e não é "falso". \`NULL\` significa **valor desconhecido ou inexistente**. E quando um valor é desconhecido, quase toda conta com ele também vira desconhecida.
+    md: `\`NULL\` é a fonte número um de bugs silenciosos em SQL. Ele não é zero, não é texto vazio e não é "falso". \`NULL\` significa **valor desconhecido ou inexistente**. E quando um valor é desconhecido, quase toda conta com ele também vira desconhecida.
 
 ### Três valores de verdade
 
@@ -819,7 +819,7 @@ Restrições também documentam o modelo. Quem lê \`REFERENCES clientes(id)\` e
     title: "Guia visual de JOINs",
     level: 2,
     mins: 13,
-    summary: "INNER, LEFT, RIGHT, FULL, CROSS e self-join, com o efeito de cada um nas linhas e a armadilha das linhas duplicadas.",
+    summary: "INNER, LEFT, RIGHT, FULL, CROSS e self join, com o efeito de cada um nas linhas e a armadilha das linhas duplicadas.",
     md: `O \`JOIN\` combina linhas de duas tabelas segundo uma condição. Todo tipo de JOIN responde à mesma pergunta: **o que fazer com as linhas que não encontram par?** Guarde essa pergunta e o resto fica fácil.
 
 ### O cenário
@@ -927,9 +927,9 @@ LIMIT 10;
 
 São 8 categorias × 5 status = 40 linhas (o \`LIMIT 10\` mostra só as primeiras). Esquecer a condição de um JOIN produz exatamente isso, sem querer.
 
-### Self-join: a tabela com ela mesma
+### Self join: a tabela com ela mesma
 
-Quando uma tabela referencia ela própria, você a junta consigo usando dois apelidos. Em \`rh\`, \`gerente_id\` aponta para outro funcionário:
+Quando uma tabela referencia a si mesma, você a junta consigo usando dois apelidos. Em \`rh\`, \`gerente_id\` aponta para outro funcionário:
 
 \`\`\`sql:rh
 SELECT f.nome AS funcionario, g.nome AS gerente
@@ -1004,7 +1004,7 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
         "db": "rh",
         "q": "Liste `nome` de cada funcionário e `nome` do seu gerente (duas colunas), incluindo a CEO com gerente NULL.",
         "sol": "SELECT f.nome, g.nome FROM funcionarios f LEFT JOIN funcionarios g ON g.id = f.gerente_id",
-        "hint": "Self-join com LEFT JOIN.",
+        "hint": "Self join com LEFT JOIN.",
         "exp": "Dois apelidos da mesma tabela; o LEFT mantém a CEO, que não tem gerente."
       }
     ]
@@ -1040,7 +1040,7 @@ Se a subconsulta escalar devolver mais de uma linha, PostgreSQL, MySQL, SQL Serv
 
 ### Subconsulta de lista com IN e EXISTS
 
-Clientes que já pagaram com pix:
+Clientes que já pagaram com Pix:
 
 \`\`\`sql:loja
 SELECT nome
@@ -1070,7 +1070,7 @@ ORDER BY c.nome
 LIMIT 5;
 \`\`\`
 
-Por que não um JOIN direto? Porque um cliente com três pedidos em pix apareceria **três vezes**. \`IN\` e \`EXISTS\` respondem "sim ou não" por linha e **não duplicam**. Esse tipo de consulta se chama *semi-join*. E, para a negação, prefira \`NOT EXISTS\` a \`NOT IN\` (por causa dos NULLs).
+Por que não um JOIN direto? Porque um cliente com três pedidos pagos com Pix apareceria **três vezes**. \`IN\` e \`EXISTS\` respondem "sim ou não" por linha e **não duplicam**. Esse tipo de consulta se chama *semi-join*. E, para a negação, prefira \`NOT EXISTS\` a \`NOT IN\` (por causa dos NULLs).
 
 ### Subconsulta correlacionada
 
@@ -1237,7 +1237,7 @@ ORDER BY ano, pedidos DESC;
 
 ### A regra de ouro do SELECT agregado
 
-Tudo que aparece no \`SELECT\` precisa ser **coluna do GROUP BY** ou **estar dentro de uma agregação**. Pense: num grupo de 73 pedidos entregues, qual \`data_pedido\` mostrar? Não há resposta única.
+Tudo o que aparece no \`SELECT\` precisa ser **coluna do GROUP BY** ou **estar dentro de uma agregação**. Pense: num grupo de 73 pedidos entregues, qual \`data_pedido\` mostrar? Não há resposta única.
 
 - PostgreSQL, SQL Server e Oracle **recusam** a consulta com erro.
 - MySQL recusa desde a 5.7 (modo \`ONLY_FULL_GROUP_BY\`), a menos que o modo seja desligado.
@@ -1386,13 +1386,13 @@ Com \`GROUP BY departamento_id\` você teria uma linha por departamento. Com \`O
 funcao(...) OVER (
   PARTITION BY ...   -- divide em grupos (opcional)
   ORDER BY ...       -- ordena dentro de cada grupo (opcional)
-  ROWS BETWEEN ...   -- define a moldura (opcional)
+  ROWS BETWEEN ...   -- define o quadro (opcional)
 )
 \`\`\`
 
 - Sem \`PARTITION BY\`, a janela é o resultado inteiro.
 - Sem \`ORDER BY\`, as agregações olham a partição toda.
-- **Com** \`ORDER BY\`, a moldura padrão vira "do início da partição até a linha atual" (incluindo empates), e por isso \`SUM(...) OVER (ORDER BY ...)\` vira um total acumulado.
+- **Com** \`ORDER BY\`, o quadro padrão (*frame*) vira "do início da partição até a linha atual" (incluindo empates), e por isso \`SUM(...) OVER (ORDER BY ...)\` vira um total acumulado.
 
 ### Numerando: ROW_NUMBER, RANK e DENSE_RANK
 
@@ -1412,9 +1412,9 @@ Repare nos dois salários de 2.400 (a dupla de estagiários): \`ROW_NUMBER\` dá
 - \`RANK\`: empates recebem o mesmo número e pulam os seguintes (1, 2, 2, 4).
 - \`DENSE_RANK\`: empates recebem o mesmo número sem pular (1, 2, 2, 3).
 
-### Top N por grupo
+### Top-N por grupo
 
-O uso mais pedido em entrevista: o maior salário de cada departamento. Calcule a posição numa CTE e filtre fora (janelas não podem ir no \`WHERE\`, porque são calculadas depois dele):
+O uso mais pedido em entrevista: os maiores salários de cada departamento. Calcule a posição numa CTE e filtre fora (janelas não podem ir no \`WHERE\`, porque são calculadas depois dele):
 
 \`\`\`sql:rh
 WITH ranking AS (
@@ -1431,7 +1431,7 @@ ORDER BY depto, pos;
 
 > Algumas plataformas, como o Snowflake, aceitam \`QUALIFY\` para filtrar janelas direto. O SQLite, o PostgreSQL e o SQL Server não; use a CTE.
 
-### Olhando para trás e para frente: LAG e LEAD
+### Olhando para trás e para a frente: LAG e LEAD
 
 \`LAG(col, n)\` traz o valor de \`n\` linhas antes; \`LEAD\`, de \`n\` linhas depois. Perfeito para variações período a período:
 
@@ -1463,7 +1463,7 @@ WHERE conta_id = 3
 ORDER BY data, id;
 \`\`\`
 
-E uma média móvel de 3 meses, com moldura explícita:
+E uma média móvel de 3 meses, com quadro explícito:
 
 \`\`\`sql:loja
 WITH mensal AS (
@@ -1479,13 +1479,13 @@ ORDER BY mes;
 ### ROWS x RANGE
 
 - \`ROWS\` conta **linhas físicas**: "as 2 anteriores e a atual".
-- \`RANGE\` considera **valores**: linhas empatadas no \`ORDER BY\` entram juntas. A moldura padrão com \`ORDER BY\` é \`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\`, por isso empates aparecem com o mesmo total acumulado.
+- \`RANGE\` considera **valores**: linhas empatadas no \`ORDER BY\` entram juntas. O quadro padrão com \`ORDER BY\` é \`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\`, por isso empates aparecem com o mesmo total acumulado.
 
 Quando quiser acumular linha a linha sem surpresa, escreva \`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\` e inclua uma coluna única (como \`id\`) no \`ORDER BY\`.
 
 ### Outras funções úteis
 
-- \`FIRST_VALUE(col)\` / \`LAST_VALUE(col)\` / \`NTH_VALUE(col, n)\`: valores de posições da moldura. Atenção: com \`ORDER BY\` e a moldura padrão, \`LAST_VALUE\` para na linha atual (ou no último empate dela); para pegar o último da partição, use \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`.
+- \`FIRST_VALUE(col)\` / \`LAST_VALUE(col)\` / \`NTH_VALUE(col, n)\`: valores de posições do quadro. Atenção: com \`ORDER BY\` e o quadro padrão, \`LAST_VALUE\` para na linha atual (ou no último empate dela); para pegar o último da partição, use \`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\`.
 - \`NTILE(n)\`: divide em \`n\` faixas (quartis com \`NTILE(4)\`).
 - \`PERCENT_RANK()\` e \`CUME_DIST()\`: posição relativa entre 0 e 1.
 
@@ -1510,7 +1510,7 @@ ORDER BY departamento_id, salario;
 
 ### Compatibilidade
 
-Funções de janela existem no SQLite desde a 3.25, no MySQL desde a 8.0, no PostgreSQL desde a 8.4, no SQL Server (com molduras completas) desde 2012 e no Oracle há muito tempo. \`GROUPS\` como tipo de moldura e \`EXCLUDE\` existem no SQLite e no PostgreSQL, mas não em todos.`,
+Funções de janela existem no SQLite desde a 3.25, no MySQL desde a 8.0, no PostgreSQL desde a 8.4, no SQL Server (com quadros completos) desde 2012 e no Oracle há muito tempo. \`GROUPS\` como tipo de quadro e \`EXCLUDE\` existem no SQLite e no PostgreSQL, mas não em todos.`,
     quiz: [
       {
         "t": "mc",
@@ -1543,7 +1543,7 @@ Funções de janela existem no SQLite desde a 3.25, no MySQL desde a 8.0, no Pos
         "a": [
           "LAG"
         ],
-        "exp": "LAG olha para trás; LEAD olha para frente."
+        "exp": "LAG olha para trás; LEAD olha para a frente."
       },
       {
         "t": "query",
@@ -1686,7 +1686,7 @@ Dados reais podem ter ciclos (A gerencia B, que gerencia A), e a recursão roda 
 
 ### Somando por toda a árvore
 
-Qual é a folha salarial da equipe de cada pessoa que responde direto à CEO, incluindo ela mesma e todos os níveis abaixo? Combine a recursão com agregação, guardando a "raiz" de cada linha:
+Qual é a folha salarial da equipe de cada pessoa que responde direto à CEO, incluindo essa pessoa e todos os níveis abaixo dela? Combine a recursão com agregação, guardando a "raiz" de cada linha:
 
 \`\`\`sql:rh
 WITH RECURSIVE sub(raiz, id, salario) AS (
@@ -2416,7 +2416,7 @@ Três detalhes importantes:
 2. \`COUNT(b.usuario_id)\` conta só quem achou par no mês seguinte.
 3. O mês seguinte é calculado com o modificador \`'+1 month'\` aplicado ao dia 1, evitando problemas com meses de tamanhos diferentes.
 
-O último mês da série sempre parece péssimo: o "mês seguinte" ainda não aconteceu. Corte-o da análise ou marque como incompleto.
+O último mês da série sempre parece péssimo: o "mês seguinte" ainda não aconteceu. Corte-o da análise ou marque-o como incompleto.
 
 ### Conversão
 
@@ -2467,7 +2467,7 @@ Agregamos os itens **por pedido** primeiro. Se calculássemos \`AVG(i.quantidade
 ### Checklist de métricas confiáveis
 
 - A definição de "ativo" e do período está escrita?
-- Usou \`COUNT(DISTINCT usuario)\` quando conta pessoas?
+- Usou \`COUNT(DISTINCT usuario)\` ao contar pessoas?
 - O denominador inclui quem não fez a ação (LEFT JOIN)?
 - Excluiu cancelamentos, testes e usuários internos?
 - O último período está incompleto?
@@ -2574,7 +2574,7 @@ ORDER BY p.cliente_id, p.data_pedido
 LIMIT 8;
 \`\`\`
 
-Por que não usar \`julianday\` e dividir por 30? Porque meses têm tamanhos diferentes, e uma compra em 31/01 e outra em 01/02 ficariam a "0 mês" de distância, embora estejam em meses diferentes do calendário.
+Por que não usar \`julianday\` e dividir por 30? Porque meses têm tamanhos diferentes, e uma compra em 31/01 e outra em 01/02 ficariam a "0 meses" de distância, embora estejam em meses diferentes do calendário.
 
 ### Passo 3: montando a matriz
 
@@ -2923,7 +2923,7 @@ Pode ser duplicata (o app registrou duas vezes) ou comportamento real (assistiu 
 
 ### Escolhendo o sobrevivente com ROW_NUMBER
 
-Quando a regra está clara, numere as linhas de cada grupo e mantenha a número 1. O critério do \`ORDER BY\` define quem sobrevive (o mais recente, o mais completo, o de menor id):
+Quando a regra está clara, numere as linhas de cada grupo e mantenha a de número 1. O critério do \`ORDER BY\` define quem sobrevive (o mais recente, o mais completo, o de menor id):
 
 \`\`\`sql:streaming
 WITH numeradas AS (
@@ -2957,7 +2957,7 @@ WHERE id IN (
 
 ### Quase duplicatas: o texto sujo
 
-O caso difícil são registros que deveriam ser iguais mas diferem em detalhes: espaços, maiúsculas, acentos, pontuação. Veja uma lista de contatos bagunçada (montada na hora com \`VALUES\`):
+O caso difícil são registros que deveriam ser iguais, mas diferem em detalhes: espaços, maiúsculas, acentos, pontuação. Veja uma lista de contatos bagunçada (montada na hora com \`VALUES\`):
 
 \`\`\`sql:loja
 WITH contatos(id, nome, email) AS (
@@ -3208,7 +3208,7 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
     quiz: [
       {
         "t": "mc",
-        "q": "Ao pivotar uma MÉDIA com CASE, por que não usar ELSE 0?",
+        "q": "Ao pivotar uma **média** com CASE, por que não usar ELSE 0?",
         "opts": [
           "Porque os zeros entrariam na média e a distorceriam",
           "Porque AVG não aceita zero",
@@ -3332,7 +3332,7 @@ Com a chave \`(pedido, produto)\`, a coluna \`data\` depende só de \`pedido\`; 
 
 Repare: \`itens_pedido\` guarda \`preco_unit\` mesmo existindo \`produtos.preco\`. Não é redundância: é o **preço praticado naquela venda**, um fato diferente do preço atual do catálogo. Saber distinguir isso é parte do trabalho de modelagem.
 
-### 3ª Forma Normal: nada depende de não-chave
+### 3ª Forma Normal: nada depende de coluna não chave
 
 **Regra**: estar na 2FN e nenhuma coluna não chave depender de **outra coluna não chave** (dependência transitiva).
 
@@ -3850,7 +3850,7 @@ SELECT c.nome,
 FROM clientes c;
 \`\`\`
 
-\`CORRELATED SCALAR SUBQUERY\` com um \`SCAN p\` dentro: para **cada** cliente, a tabela de pedidos é lida inteira. Com 40 clientes é nada; com 1 milhão de clientes e 50 milhões de pedidos, é um desastre. Duas saídas: indexar \`pedidos.cliente_id\` ou reescrever com agregação e JOIN:
+\`CORRELATED SCALAR SUBQUERY\` com um \`SCAN p\` dentro: para **cada** cliente, a tabela de pedidos é lida inteira. Com 40 clientes, não faz diferença; com 1 milhão de clientes e 50 milhões de pedidos, é um desastre. Duas saídas: indexar \`pedidos.cliente_id\` ou reescrever com agregação e JOIN:
 
 \`\`\`sql:loja
 EXPLAIN QUERY PLAN
@@ -3967,7 +3967,7 @@ Nós comuns: \`Seq Scan\`, \`Index Scan\`, \`Index Only Scan\`, \`Bitmap Heap Sc
     level: 5,
     mins: 14,
     summary: "ACID, BEGIN/COMMIT/ROLLBACK, savepoints, níveis de isolamento, anomalias de concorrência e como o SQLite trava o banco.",
-    md: `Uma **transação** agrupa vários comandos numa unidade indivisível: ou tudo acontece, ou nada acontece. Ela é o que impede uma transferência bancária de tirar o dinheiro de uma conta sem colocar na outra quando o servidor cai no meio do caminho.
+    md: `Uma **transação** agrupa vários comandos numa unidade indivisível: ou tudo acontece, ou nada acontece. Ela é o que impede uma transferência bancária de tirar o dinheiro de uma conta sem colocá-lo na outra quando o servidor cai no meio do caminho.
 
 ### ACID
 
@@ -3988,7 +3988,7 @@ COMMIT;                      -- confirma tudo
 -- ou ROLLBACK;              -- desfaz tudo
 \`\`\`
 
-Sem \`BEGIN\` explícito, a maioria dos bancos trabalha em **autocommit**: cada comando é uma transação sozinho. O Oracle é diferente: um comando DML abre uma transação implicitamente e ela fica aberta até \`COMMIT\` ou \`ROLLBACK\`.
+Sem \`BEGIN\` explícito, a maioria dos bancos trabalha em **autocommit**: cada comando é uma transação à parte. O Oracle é diferente: um comando DML abre uma transação implicitamente e ela fica aberta até \`COMMIT\` ou \`ROLLBACK\`.
 
 Antes de mexer no dinheiro, uma boa prática é verificar a regra de negócio com uma consulta. Veja as contas envolvidas:
 
@@ -4019,7 +4019,7 @@ SAVEPOINT antes_da_taxa;
 INSERT INTO transacoes (conta_id, tipo, valor, data, descricao)
 VALUES (2, 'pagamento', 2, '2026-12-20 10:00:00', 'taxa');
 ROLLBACK TO antes_da_taxa;   -- desfaz só a taxa
-COMMIT;                      -- o pix fica
+COMMIT;                      -- o Pix fica
 \`\`\`
 
 No SQL Server a sintaxe é \`SAVE TRANSACTION nome\` e \`ROLLBACK TRANSACTION nome\`.
@@ -4028,9 +4028,9 @@ No SQL Server a sintaxe é \`SAVE TRANSACTION nome\` e \`ROLLBACK TRANSACTION no
 
 Quando duas transações rodam ao mesmo tempo, sem isolamento suficiente, aparecem fenômenos com nome:
 
-- **Leitura suja** (*dirty read*): ler um dado que outra transação alterou mas ainda não confirmou (e que pode ser desfeito).
+- **Leitura suja** (*dirty read*): ler um dado que outra transação alterou, mas ainda não confirmou (e que pode ser desfeito).
 - **Leitura não repetível**: ler a mesma linha duas vezes e obter valores diferentes, porque alguém confirmou uma alteração no meio.
-- **Leitura fantasma** (*phantom*): repetir uma consulta com \`WHERE\` e aparecerem linhas novas inseridas por outra transação.
+- **Leitura fantasma** (*phantom*): repetir uma consulta com \`WHERE\` e ver aparecerem linhas novas inseridas por outra transação.
 - **Atualização perdida** (*lost update*): duas transações leem o saldo 100, cada uma soma 10 e grava 110. Uma das somas sumiu.
 - **Desvio de escrita** (*write skew*): duas transações leem o mesmo conjunto, cada uma altera uma linha diferente com base no que leu, e juntas violam uma regra ("pelo menos um médico de plantão").
 
@@ -4153,7 +4153,7 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
 | Limitar linhas | \`LIMIT 10\` ou \`FETCH FIRST 10 ROWS ONLY\` | \`LIMIT 10\` | \`TOP (10)\` ou \`OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY\` | \`FETCH FIRST 10 ROWS ONLY\` (12c+) | \`LIMIT 10\` |
 | Pular linhas | \`OFFSET 20\` | \`LIMIT 20, 10\` ou \`OFFSET\` | \`OFFSET 20 ROWS\` | \`OFFSET 20 ROWS\` | \`OFFSET 20\` |
 | Autoincremento | \`GENERATED ALWAYS AS IDENTITY\` (ou \`SERIAL\`) | \`AUTO_INCREMENT\` | \`IDENTITY(1,1)\` | \`GENERATED AS IDENTITY\` (12c+) ou sequência | \`INTEGER PRIMARY KEY\` |
-| Concatenar | barras duplas, \`concat()\` | \`CONCAT(a, b)\` | \`a + b\`, \`CONCAT()\`; barras duplas a partir do 2025 | barras duplas | barras duplas, \`concat()\` |
+| Concatenar | barras duplas, \`concat()\` | \`CONCAT(a, b)\` | \`a + b\`, \`CONCAT()\`; barras duplas a partir da versão 2025 | barras duplas | barras duplas, \`concat()\` |
 | Upsert | \`ON CONFLICT ... DO UPDATE\`; \`MERGE\` (15+) | \`ON DUPLICATE KEY UPDATE\` | \`MERGE\` | \`MERGE\` | \`ON CONFLICT ... DO UPDATE\` |
 | Juntar textos | \`string_agg(x, ',')\` | \`GROUP_CONCAT(x SEPARATOR ',')\` | \`STRING_AGG(x, ',')\` (2017+) | \`LISTAGG(x, ',') WITHIN GROUP (ORDER BY x)\` | \`group_concat(x, ',')\` |
 | Data e hora atual | \`now()\` | \`NOW()\` | \`SYSDATETIME()\`, \`GETDATE()\` | \`SYSTIMESTAMP\`, \`SYSDATE\` | \`datetime('now')\` (UTC) |
@@ -4323,13 +4323,13 @@ E vale um aviso de vocabulário: **bancos analíticos colunares** (BigQuery, Sno
 - **Esquema**: o banco garante tipos, obrigatoriedade e relações.
 - **JOINs**: perguntas novas sem remodelar os dados.
 - **Transações ACID** envolvendo várias tabelas.
-- **Uma linguagem padrão** que analistas, engenheiros e ferramentas de BI dominam.
+- **Uma linguagem padrão** que equipes de análise e de engenharia, além das ferramentas de BI, dominam.
 
 ### O que os NoSQL costumam trocar
 
 Para escalar horizontalmente (distribuir dados em muitas máquinas), muitos sistemas NoSQL abrem mão de algo: JOINs, transações entre registros, consistência imediata. O **teorema CAP** resume a tensão: numa partição de rede, um sistema distribuído precisa escolher entre **consistência** e **disponibilidade**. Muitos bancos oferecem consistência **eventual**: a escrita se espalha pelas réplicas em algum momento, e leituras logo depois podem ver o valor antigo.
 
-Isso mudou bastante: MongoDB tem transações multi-documento desde a versão 4.0; DynamoDB tem transações; e bancos SQL distribuídos (CockroachDB, Google Spanner, YugabyteDB) oferecem SQL com escala horizontal.
+Isso mudou bastante: MongoDB tem transações multidocumento desde a versão 4.0; DynamoDB tem transações; e bancos SQL distribuídos (CockroachDB, Google Spanner, YugabyteDB) oferecem SQL com escala horizontal.
 
 ### Modelagem orientada a consultas
 
@@ -4377,7 +4377,7 @@ LIMIT 3;
 
 O PostgreSQL vai além com o tipo \`jsonb\`, operadores como \`@>\` e índices GIN sobre documentos. Na prática, muitas equipes usam um banco relacional com algumas colunas JSON para os atributos variáveis, ganhando o melhor dos dois mundos.
 
-> JSON numa coluna é como a caixa de papelão da Frida: cabe qualquer coisa, mas se tudo for para a caixa ninguém acha mais nada. Use para o que é realmente variável.
+> JSON numa coluna é como a caixa de papelão da Frida: cabe qualquer coisa, mas, se tudo for para a caixa, ninguém acha mais nada. Use para o que é realmente variável.
 
 ### Guia de decisão
 
@@ -4454,15 +4454,15 @@ Um sistema típico combina vários: PostgreSQL como fonte da verdade, Redis como
     title: "Roteiro de estudos para trabalhar com SQL",
     level: 1,
     mins: 11,
-    summary: "O que estudar, em que ordem e com que profundidade para analista de dados, engenheiro de dados, desenvolvedor back-end e DBA.",
-    md: `SQL é uma das habilidades técnicas mais pedidas em vagas de tecnologia e de negócios, mas **cada função usa SQL de um jeito**. Uma analista passa o dia escrevendo consultas de agregação; um DBA passa o dia olhando planos de execução, backups e permissões. Este roteiro mostra o núcleo comum e o que aprofundar em cada caminho.
+    summary: "O que estudar, em que ordem e com que profundidade para análise de dados, engenharia de dados, desenvolvimento back-end e administração de bancos (DBA).",
+    md: `SQL é uma das habilidades técnicas mais pedidas em vagas de tecnologia e de negócios, mas **cada função usa SQL de um jeito**. Quem trabalha com análise passa o dia escrevendo consultas de agregação; quem é DBA passa o dia olhando planos de execução, backups e permissões. Este roteiro mostra o núcleo comum e o que aprofundar em cada caminho.
 
 ### O núcleo comum (todas as funções)
 
 1. **Consultas básicas**: \`SELECT\`, \`WHERE\`, \`ORDER BY\`, \`LIMIT\`, operadores, \`IN\`, \`BETWEEN\`, \`LIKE\`.
 2. **NULL**: \`IS NULL\`, \`COALESCE\`, efeito nas agregações e no \`NOT IN\`.
 3. **Agregação**: \`GROUP BY\`, \`HAVING\`, \`COUNT(DISTINCT)\`, agregação condicional.
-4. **JOINs**: inner, left, anti-join, self-join, e a armadilha da multiplicação de linhas.
+4. **JOINs**: inner, left, anti-join, self join e a armadilha da multiplicação de linhas.
 5. **Subconsultas e CTEs**: \`EXISTS\`, CTEs encadeadas.
 6. **Funções de janela**: \`ROW_NUMBER\`, \`RANK\`, \`LAG\`, totais acumulados.
 7. **Modificação de dados**: \`INSERT\`, \`UPDATE\`, \`DELETE\`, transações.
@@ -4486,7 +4486,7 @@ WHERE pos <= 2
 ORDER BY departamento_id, pos;
 \`\`\`
 
-### Analista de dados / BI
+### Análise de dados / BI
 
 O foco é **transformar perguntas de negócio em números confiáveis**.
 
@@ -4510,7 +4510,7 @@ GROUP BY mes
 ORDER BY mes;
 \`\`\`
 
-### Engenheiro de dados
+### Engenharia de dados
 
 O foco é **construir e manter os caminhos por onde os dados passam**.
 
@@ -4519,7 +4519,7 @@ O foco é **construir e manter os caminhos por onde os dados passam**.
 - Ferramentas: um data warehouse (BigQuery, Snowflake, Redshift, Databricks SQL), orquestração (Airflow), transformação versionada (dbt), Python, Git e testes de dados.
 - Conceitos: ETL x ELT, *data lake*, qualidade de dados, linhagem.
 
-### Desenvolvedor back-end
+### Desenvolvimento back-end
 
 O foco é **a aplicação conversar com o banco de forma correta, segura e rápida**.
 
@@ -4556,7 +4556,7 @@ WHERE name NOT LIKE 'sqlite_%' OR type = 'index'
 ORDER BY type, name;
 \`\`\`
 
-Nos outros bancos, o equivalente são as visões \`information_schema\`, \`pg_catalog\` (PostgreSQL), \`sys.*\` (SQL Server) e \`DBA_*\`/\`USER_*\` (Oracle).
+Nos outros bancos, o equivalente são as views \`information_schema\`, \`pg_catalog\` (PostgreSQL), \`sys.*\` (SQL Server) e \`DBA_*\`/\`USER_*\` (Oracle).
 
 ### Um plano de estudos de 12 semanas
 
@@ -4571,7 +4571,7 @@ Nos outros bancos, o equivalente são as visões \`information_schema\`, \`pg_ca
 
 ### Projeto de portfólio
 
-Nada convence mais que um projeto real: pegue um conjunto de dados público (dados abertos de governo, por exemplo), modele em tabelas, carregue num PostgreSQL ou SQLite, escreva de 10 a 15 consultas que respondam perguntas interessantes e explique os resultados num README. Mostre que você sabe **perguntar**, não só consultar.`,
+Nada convence mais que um projeto real: pegue um conjunto de dados público (dados abertos de governo, por exemplo), modele em tabelas, carregue num PostgreSQL ou SQLite, escreva de 10 a 15 consultas que respondam a perguntas interessantes e explique os resultados num README. Mostre que você sabe **perguntar**, não só consultar.`,
     quiz: [
       {
         "t": "mc",
@@ -4617,7 +4617,7 @@ Nada convence mais que um projeto real: pegue um conjunto de dados público (dad
     level: 4,
     mins: 14,
     summary: "Estratégia, perguntas típicas resolvidas e como pensar em voz alta diante de quem avalia.",
-    md: `Entrevistas de SQL avaliam duas coisas ao mesmo tempo: **se você chega à resposta certa** e **como você raciocina** até ela. Muita gente sabe resolver o problema mas se perde no nervosismo, começa a digitar sem entender a pergunta ou não testa o resultado. A boa notícia: existe método.
+    md: `Entrevistas de SQL avaliam duas coisas ao mesmo tempo: **se você chega à resposta certa** e **como você raciocina** até ela. Muita gente sabe resolver o problema, mas se perde no nervosismo, começa a digitar sem entender a pergunta ou não testa o resultado. A boa notícia: existe método.
 
 ### Os formatos mais comuns
 
@@ -4651,7 +4651,7 @@ SELECT nome, salario FROM r WHERE pos = 2;
 
 Alternativa sem janela, também correta (mas devolve só o valor, sem o nome): \`SELECT MAX(salario) FROM funcionarios WHERE salario < (SELECT MAX(salario) FROM funcionarios)\`. Mencione as duas e explique por que ambas resistem a empates no topo, ao contrário do \`LIMIT 1 OFFSET 1\`.
 
-### Pergunta 2: top N por grupo
+### Pergunta 2: top-N por grupo
 
 "Os 2 produtos mais vendidos (em unidades) de cada categoria":
 
@@ -4673,7 +4673,7 @@ WHERE r.pos <= 2
 ORDER BY c.nome, r.pos;
 \`\`\`
 
-Diga ao entrevistador por que escolheu \`ROW_NUMBER\` (exatamente 2 por grupo) em vez de \`RANK\` (incluiria empatados).
+Explique a quem está entrevistando por que escolheu \`ROW_NUMBER\` (exatamente 2 por grupo) em vez de \`RANK\` (incluiria empatados).
 
 ### Pergunta 3: quem nunca fez X
 
@@ -4743,7 +4743,7 @@ Usamos \`>= 2\` porque o banco de exemplo tem poucos dados; o raciocínio é o m
 
 Treine respostas de 30 segundos, com um exemplo cada.
 
-### Erros que eliminam candidatos
+### Erros que custam a vaga
 
 1. Começar a digitar sem entender o grão do resultado.
 2. JOIN que duplica linhas e soma errado, sem perceber.
@@ -4888,7 +4888,7 @@ ORDER BY ano;
 
 ### Hábitos que evitam bugs
 
-1. **Evite \`SELECT *\`** em código que vai para produção ou relatórios: uma coluna nova na tabela muda o resultado e pode quebrar quem consome.
+1. **Evite \`SELECT *\`** em código que vai para produção ou relatórios: uma coluna nova na tabela muda o resultado e pode quebrar quem consome o resultado.
 2. **Evite \`ORDER BY 3\`** (posição da coluna): reordenar o SELECT muda a ordenação sem aviso.
 3. **Explícito com NULL**: escreva \`COALESCE\` quando a regra for "sem valor conta como zero", e comente.
 4. **Datas com intervalos semiabertos**: \`>= início AND < fim\`.
@@ -5044,7 +5044,7 @@ ORMs (Hibernate, Entity Framework, SQLAlchemy, Prisma) parametrizam por padrão,
 
 ### O que não dá para parametrizar
 
-Parâmetros substituem **valores**, não nomes de tabelas, colunas ou palavras-chave. Se o usuário escolhe a coluna de ordenação, valide contra uma **lista branca**:
+Parâmetros substituem **valores**, não nomes de tabelas, colunas ou palavras-chave. Se o usuário escolhe a coluna de ordenação, valide contra uma **lista de valores permitidos** (*allowlist*):
 
 \`\`\`sql
 -- a aplicação aceita só estas opções e mapeia para SQL fixo:
@@ -5058,14 +5058,14 @@ Escapar aspas manualmente (trocar \`'\` por \`''\`) é frágil e não deve ser a
 ### Defesa em camadas
 
 1. **Parâmetros** em toda consulta com dados externos.
-2. **Validação** de entrada (tipo, tamanho, formato), que ajuda mas não substitui os parâmetros.
-3. **Menor privilégio**: o usuário do banco da aplicação só pode o que ela precisa.
+2. **Validação** de entrada (tipo, tamanho, formato), que ajuda, mas não substitui os parâmetros.
+3. **Menor privilégio**: o usuário do banco da aplicação só tem as permissões de que ela precisa.
 4. **Mensagens de erro genéricas** para o usuário final; detalhes só no log.
 5. **Monitoramento e auditoria** de consultas anômalas.
 
 ### Permissões: o princípio do menor privilégio
 
-Se a aplicação conecta ao banco como administrador, uma injeção vira desastre total. Se conecta com um usuário que só lê e grava as tabelas necessárias, o estrago é limitado.
+Se a aplicação se conecta ao banco como administrador, uma injeção vira desastre total. Se ela se conecta com um usuário que só lê e grava as tabelas necessárias, o estrago é limitado.
 
 Os bancos servidores (PostgreSQL, MySQL, SQL Server, Oracle) têm usuários, **papéis** (*roles*) e os comandos \`GRANT\` e \`REVOKE\`:
 
@@ -5087,7 +5087,7 @@ Boas práticas:
 - Contas separadas para aplicação, analistas, cargas e administração.
 - Permissões dadas a **papéis**, e pessoas recebem papéis (fica fácil tirar acesso quando alguém sai).
 - **Views** para expor só algumas colunas ou linhas: analistas veem \`clientes_publico\` sem e-mail e telefone.
-- **Segurança em nível de linha** (*row-level security*): PostgreSQL e SQL Server permitem políticas como "cada vendedor só vê seus clientes"; no Oracle, o recurso equivalente é o VPD.
+- **Segurança em nível de linha** (*row-level security*): PostgreSQL e SQL Server permitem políticas como "cada pessoa de vendas só vê os próprios clientes"; no Oracle, o recurso equivalente é o VPD.
 
 Uma view que esconde dados pessoais pode ser algo assim (aqui como consulta, para rodar no app):
 
@@ -5139,7 +5139,7 @@ O SQLite não tem usuários nem \`GRANT\`: quem acessa o arquivo acessa tudo. A 
         "t": "mc",
         "q": "O usuário escolhe por qual coluna ordenar a lista. Como tratar isso com segurança?",
         "opts": [
-          "Validar contra uma lista branca de colunas permitidas",
+          "Validar contra uma lista fixa de colunas permitidas",
           "Passar o nome da coluna como parâmetro ?",
           "Concatenar o texto depois de remover espaços",
           "Usar LIKE"

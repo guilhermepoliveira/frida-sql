@@ -157,7 +157,7 @@ FR.mystery = {
   db: 'caso',
   intro: `### Domingo, 7h10 da manhã
 
-O Guilherme levanta para fazer café e, ao passar pela sala, encontra o **vaso azul de flores** em sete pedaços. Terra no tapete. Pétalas no chão. E, sentada bem ao lado dos cacos, com a postura de quem não deve nada a ninguém, a **Frida**.
+O Guilherme se levanta para fazer café e, ao passar pela sala, encontra o **vaso azul de flores** em sete pedaços. Terra no tapete. Pétalas no chão. E, sentada bem ao lado dos cacos, com a postura de quem não deve nada a ninguém, a **Frida**.
 
 Ele olha para a gata. A gata olha para ele. A Giovana chega correndo e olha para os dois.
 
@@ -165,7 +165,7 @@ Ele olha para a gata. A gata olha para ele. A Giovana chega correndo e olha para
 
 Ninguém acredita, claro. Gata preta, patinha suja de terra, flagrada na cena. Caso encerrado?
 
-Não tão rápido. Nesta semana a casa está cheia: além do Guilherme, da Giovana e das três gatas, estão hospedados a dona **Lurdes** e o neto dela, o **Caio**. E ela é repleta de aparelhos que anotam tudo: sensores de presença e de porta, o Wi-Fi, relógios inteligentes, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
+Não tão rápido. Nesta semana a casa está cheia: além do Guilherme, da Giovana e das três gatas, estão hospedados a dona **Lurdes** e o neto dela, o **Caio**. E não faltam aparelhos que anotam tudo: sensores de presença e de porta, o Wi-Fi, relógios inteligentes, o alto-falante inteligente da sala, o comedouro automático da Frida e até o **Robertão**, o robô aspirador. Tudo isso está no banco \`caso\`.
 
 ### Sua missão
 
@@ -217,11 +217,11 @@ GROUP BY m.id, m.nome
 ORDER BY total_passos DESC;`,
       ordered: true,
       hint: "Filtre o horário no WHERE, agrupe por morador e use SUM, MIN e MAX.",
-      exp: "Duas pessoas andaram nessa hora. A Lurdes deu 62 passos entre 02:13 e 02:22, como disse. O Caio deu 159 passos entre 02:36 e 02:47: onze minutos para um copo d'água é bastante coisa."
+      exp: "Duas pessoas andaram nessa hora. A Lurdes deu 62 passos entre 02:13 e 02:22, como disse. O Caio deu 159 passos entre 02:36 e 02:47: onze minutos para um copo d'água é tempo demais."
     },
     {
       t: 'answer',
-      story: `A dona Lurdes disse que levantou 'umas duas e quinze'. Vamos ver se o relógio dela confirma o depoimento.`,
+      story: `A dona Lurdes disse que se levantou 'umas duas e quinze'. Vamos ver se o relógio dela confirma o depoimento.`,
       q: "A que horas (HH:MM) foi registrado o primeiro passo da Lurdes nessa madrugada?",
       a: ['02:13', '2:13', '02h13', '2h13', '02h13min', '2h13min', '02h13m', '2h13m', '02:13h', '2:13h', '02:13:00', '2:13:00']
     },
@@ -306,7 +306,7 @@ ORDER BY e.momento;`,
       exp: "Às 02:45:27, quinze segundos depois do estrondo, quem respondeu 'Tá tudo bem, foi a gata. Volume zero.' foi o **Caio**, e o celular dele marcou 56 passos nos 5 minutos anteriores: ele estava de pé, andando, na sala. O outro registro com voz identificada é do Guilherme, de manhã, pedindo um vaso novo."
     },
     {
-      story: `Para fechar o caso, monte o quadro que todo detetive quer: **onde estava cada um no instante do crime**. Para cada morador, pegue o último evento identificado (com \`morador_id\`) até o momento do som de cerâmica quebrando, inclusive.`,
+      story: `Para fechar o caso, monte o quadro que toda boa investigação pede: **onde estava cada um no instante do crime**. Para cada morador, pegue o último evento identificado (com \`morador_id\`) até o momento do som de cerâmica quebrando, inclusive.`,
       q: "Para cada morador com algum evento identificado até o momento do evento cujo `detalhe` contém 'cerâmica quebrando' (inclusive), mostre `nome`, `comodo` (nome do cômodo) e `momento` do **último** desses eventos. Ordene por `nome`.",
       sol: `WITH crime AS (
   SELECT momento FROM eventos WHERE detalhe LIKE '%cerâmica quebrando%'
@@ -335,9 +335,9 @@ ORDER BY m.nome;`,
   ],
   ending: `### Caso encerrado
 
-O **Caio** confessou. Às 02:36 ele saiu do quarto de hóspedes 'para beber água', abriu a geladeira, cortou uma fatia generosa do pudim e resolveu comer no sofá, no escuro, iluminado só pela lanterna do celular. Ao levantar, às 02:45, deu uma cotovelada no vaso. Quando o alto-falante perguntou se estava tudo bem, ele respondeu a primeira coisa que veio à cabeça: *"foi a gata"*. Depois escondeu o prato debaixo da cama e fingiu que dormia.
+O **Caio** confessou. Às 02:36 ele saiu do quarto de hóspedes 'para beber água', abriu a geladeira, cortou uma fatia generosa do pudim e resolveu comer no sofá, no escuro, iluminado só pela lanterna do celular. Ao se levantar, às 02:45, deu uma cotovelada no vaso. Quando o alto-falante perguntou se estava tudo bem, ele respondeu a primeira coisa que veio à cabeça: *"foi a gata"*. Depois escondeu o prato debaixo da cama e fingiu que dormia.
 
-Enquanto isso, a Frida fazia seu lanchinho da madrugada na lavanderia. Às 02:54 ela saiu pela portinhola, foi conferir o barulho, pisou na terra do vaso (as pegadas no tapete) e sentou ao lado dos cacos para vigiar a cena do crime. Os pelos pretos no aparador? É o lugar preferido dela para cochilar. Às 03:00 o Robertão começou a faxina agendada, contornou os cacos e espalhou terra pelo corredor inteiro.
+Enquanto isso, a Frida fazia seu lanchinho da madrugada na lavanderia. Às 02:54 ela saiu pela portinhola, foi conferir o barulho, pisou na terra do vaso (as pegadas no tapete) e se sentou ao lado dos cacos para vigiar a cena do crime. Os pelos pretos no aparador? Ali é o lugar preferido dela para cochilar. Às 03:00 o Robertão começou a faxina agendada, contornou os cacos e espalhou terra pelo corredor inteiro.
 
 Ou seja: a Frida falou a verdade o tempo todo.
 

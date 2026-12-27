@@ -211,6 +211,9 @@ body.dark .chip.on { background: var(--cream); color: var(--ink); }
 .chip:active { transform: scale(.95); }
 .lab-actions { display: flex; gap: 6px; margin: 10px 0; } .lab-actions .btn { padding: 0 12px; } .lab-actions .btn.primary { flex: 1; } .lab-actions .iconbtn { flex: none; width: 44px; height: 44px; }
 .lab-actions .btn { min-height: 44px; }
+.lab-actions .btn:not(.primary) { flex: none; }
+.lab-actions { gap: 4px; } .lab-actions .btn { padding: 0 9px; }
+@media (max-width: 403px) { .lab-actions .btn .lbl { display: none; } .lab-actions .btn:not(.primary) { width: 44px; padding: 0; } }
 .lab-ex { display: flex; gap: 6px; overflow-x: auto; align-items: center; padding-bottom: 8px; }
 .lab-ex .chip { font-family: 'Nunito'; font-weight: 700; }
 .lab-out { margin-top: 6px; }
@@ -286,6 +289,8 @@ table.res tr:nth-child(odd) td { background: #00000006; }
 .ed-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
 .ed-chips::-webkit-scrollbar { display: none; }
 .ed-tools { display: flex; justify-content: flex-end; gap: 4px; }
+.ed-tools .mini { padding: 9px 10px; }
+.ed-chips .chip { min-width: 36px; min-height: 36px; }
 
 /* Player */
 .player { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden !important; background: var(--bg); }

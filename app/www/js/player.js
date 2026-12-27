@@ -194,6 +194,7 @@ var Player = (function () {
       var ctx = { ready: ready, submit: submit, dark: dark, mood: cfg.mood, instant: !!cfg.timer, timed: !!cfg.timer };
 
       function show() {
+        if (ended) return;
         progress();
         if (idx >= items.length) return finish();
         curItem = items[idx]; attempts = 0; window.__fridaCur = curItem;
@@ -248,7 +249,7 @@ var Player = (function () {
       function flash(res) {
         var f = h('div', { class: 'flash ' + (res.ok ? 'ok' : 'bad') }, res.ok ? '✓' : '✗', !res.ok && res.correctText !== undefined ? h('div', { class: 'flash-ans', html: 'Certo: ' + MD.inline(String(res.correctText)) }) : null);
         body.appendChild(f);
-        setTimeout(function () { f.remove(); idx++; if (idx >= items.length && cfg.refill) { items = items.concat(cfg.refill()); total = items.length; } show(); }, res.ok ? 450 : 1500);
+        setTimeout(function () { f.remove(); if (ended) return; idx++; if (idx >= items.length && cfg.refill) { items = items.concat(cfg.refill()); total = items.length; } show(); }, res.ok ? 450 : 1500);
       }
       function feedback(res) {
         var mood = res.ok ? pick(['cacadora', 'derretida', 'inocente']) : pick(['ofendida', 'desconfiada']);
@@ -282,7 +283,7 @@ var Player = (function () {
         box.appendChild(btns);
         var fs = sheet(box, { cls: 'fb-sheet ' + (res.ok ? 'ok' : 'bad'), sticky: true });
         if (useHearts && Store.s.pet.n <= 0 && !res.ok) {
-          setTimeout(function () { fs.close(); outOfPets(); }, 900);
+          setTimeout(function () { if (petsSheet) return; fs.close(); outOfPets(); }, 900);
         }
       }
       function next(requeue) {
@@ -293,9 +294,11 @@ var Player = (function () {
         show();
       }
       function skip() { if (cfg.timer) { combo = 0; timeLeft -= 2; idx++; show(); } }
+      var petsSheet = null;
       function outOfPets() {
+        if (petsSheet) return;
         ended = true;
-        var s = sheet(h('div', { class: 'confirm' }, fridaImg('faminta', 'badge big'),
+        var s = petsSheet = sheet(h('div', { class: 'confirm' }, fridaImg('faminta', 'badge big'),
           h('h2', { text: 'Os petiscos acabaram!' }),
           h('p', { text: 'A Frida comeu todos. Eles voltam sozinhos com o tempo (1 a cada 25 minutos), ou você ganha petiscos acertando exercícios na Revisão.' }),
           h('button', { class: 'btn primary', text: 'Ir para a Revisão', onclick: function () { s.close(); App.pop(); Screens.review(); } }),
@@ -304,7 +307,7 @@ var Player = (function () {
       function quit() {
         if (ended || idx === 0) { stopTimer(); App.pop(); return; }
         paused = true;
-        confirmBox('Sair agora?', 'O progresso desta sessão será perdido.', 'Sair', 'Continuar', 'ofendida').then(function (y) { paused = false; if (y) { stopTimer(); ended = true; App.pop(); } });
+        confirmBox('Sair agora?', cfg.quitText || 'O progresso desta sessão será perdido.', 'Sair', 'Continuar', 'ofendida').then(function (y) { paused = false; if (y) { stopTimer(); ended = true; App.pop(); } });
       }
       function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
       function startTimer() {

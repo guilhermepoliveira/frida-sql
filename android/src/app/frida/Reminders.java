@@ -44,7 +44,12 @@ public class Reminders {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return false;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 24) return (Boolean) NotificationManager.class.getMethod("areNotificationsEnabled").invoke(nm);
+            if (Build.VERSION.SDK_INT >= 24 && !(Boolean) NotificationManager.class.getMethod("areNotificationsEnabled").invoke(nm)) return false;
+            if (Build.VERSION.SDK_INT >= 26) {
+                // a pessoa pode ter desligado só o canal "Lembretes de prática"
+                Object ch = NotificationManager.class.getMethod("getNotificationChannel", String.class).invoke(nm, CHANNEL);
+                if (ch != null && (Integer) ch.getClass().getMethod("getImportance").invoke(ch) == 0) return false;
+            }
         } catch (Exception e) { }
         return true;
     }
@@ -77,10 +82,24 @@ public class Reminders {
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
         if (cal.getTimeInMillis() <= System.currentTimeMillis() + 15000) cal.add(Calendar.DAY_OF_MONTH, 1);
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+        long t = cal.getTimeInMillis();
+        // setAndAllowWhileIdle é inexato: até o Android 11 o sistema pode atrasar o alarme em até 75% do tempo que falta
+        // (um lembrete marcado de manhã para as 19h podia chegar de madrugada). O exato não precisa de permissão até o
+        // Android 11; no 12+ só se o sistema deixar (lá o inexato atrasa no máximo uma hora).
+        boolean exact = Build.VERSION.SDK_INT < 31;
+        if (!exact) {
+            try { exact = (Boolean) AlarmManager.class.getMethod("canScheduleExactAlarms").invoke(am); } catch (Exception e) { exact = false; }
+        }
+        try {
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+        } catch (Exception e) {
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi); } catch (Exception e2) { am.set(AlarmManager.RTC_WAKEUP, t, pi); }
+        }
     }
 
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+    static String yesterday() { Calendar y = Calendar.getInstance(); y.add(Calendar.DAY_OF_MONTH, -1); return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(y.getTime()); }
 
     /** Mostra o lembrete. Se a pessoa já estudou hoje, não incomoda (a não ser no teste). */
     static void show(Context c, boolean force) {
@@ -88,7 +107,8 @@ public class Reminders {
         if (!force && today().equals(sp.getString("last", ""))) return;
         if (!allowed(c)) return;
         ensureChannel(c);
-        int streak = sp.getInt("streak", 0);
+        // a ofensiva só está viva se a última prática foi ontem; senão o número guardado já ficou velho
+        int streak = yesterday().equals(sp.getString("last", "")) ? sp.getInt("streak", 0) : 0;
         String name = sp.getString("name", "");
         String hi = name.isEmpty() ? "" : name + ", ";
         String[] titles = { "A Frida está faminta… de SQL", "Que barulho foi esse?", "Mosca. Dois metros.", "Só mais um pouquinho", "Hora do seu SELECT diário" };

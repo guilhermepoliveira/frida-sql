@@ -417,7 +417,7 @@ var Screens = {};
         var solved = store[c.id] && store[c.id].ok;
         var xp = solved ? (kind === 'int' ? 8 : 6) * c.level : 1;
         var x = Store.addXP(xp);
-        return { xp: xp, streakUp: x.streakUp, mood: solved ? 'derretida' : 'ofendida', title: solved ? (kind === 'int' ? 'Contratada!' : 'Bug esmagado!') : 'Fica para a próxima', text: c.title };
+        return { xp: xp, streakUp: x.streakUp, mood: solved ? 'derretida' : 'ofendida', title: solved ? (kind === 'int' ? 'Vaga garantida!' : 'Bug esmagado!') : 'Fica para a próxima', text: c.title };
       }
     });
   }
@@ -450,7 +450,7 @@ var Screens = {};
           items.push(c);
         });
         Player.start({
-          items: items, subtitle: M.title, mood: 'desconfiada', showReview: false,
+          items: items, subtitle: M.title, mood: 'desconfiada', showReview: false, quitText: 'As pistas que você já resolveu ficam salvas. Da próxima vez, a investigação continua de onde parou.',
           onItem: function (it, res) { if (res.ok && it._step !== undefined && S().mystery.step <= it._step) { S().mystery.step = it._step + 1; Store.save(); } },
           onFinish: function (r) {
             var solved = S().mystery.step >= M.steps.length;
@@ -522,7 +522,7 @@ var Screens = {};
     }
     var actions = h('div', { class: 'lab-actions' },
       h('button', { class: 'btn primary', onclick: run }, icon('play'), ' Executar'),
-      h('button', { class: 'btn', onclick: function () { showSchemaSheet(L.db, null, true); } }, icon('table'), ' Tabelas'),
+      h('button', { class: 'btn', 'aria-label': 'Tabelas', onclick: function () { showSchemaSheet(L.db, null, true); } }, icon('table'), h('span', { class: 'lbl', text: 'Tabelas' })),
       h('button', { class: 'iconbtn soft', title: 'Salvar', onclick: saveQ, html: ICON.save }),
       h('button', { class: 'iconbtn soft', title: 'Histórico e salvos', onclick: histSheet, html: ICON.clock }),
       h('button', { class: 'iconbtn soft', title: 'Recarregar banco', onclick: function () { confirmBox('Recarregar o banco?', 'Todas as mudanças feitas no Laboratório (tabelas criadas, linhas alteradas) serão desfeitas.', 'Recarregar', 'Cancelar').then(function (y) { if (y) Engine.labReset(L.db === 'vazio' ? null : L.db).then(function () { remakeEditor(); toast('Banco recarregado.', 'inocente'); }); }); }, html: ICON.refresh }));
@@ -537,18 +537,21 @@ var Screens = {};
         h('h2', { text: 'Histórico' }),
         L.history.length ? L.history.map(function (q) { return h('button', { class: 'hist', onclick: function () { ed.value = q; sh.close(); } }, h('pre', { html: MD.hlSQL(q.slice(0, 160)) })); }) : h('p', { class: 'muted', text: 'O que você rodar aparece aqui.' })), { cls: 'tall' });
     }
-    var ex = h('div', { class: 'lab-ex' }, h('span', { class: 'muted small', text: 'Exemplos: ' }), labExamples().map(function (e) { return h('button', { class: 'chip', text: e[0], onclick: function () { ed.value = e[1]; } }); }));
+    var ex = h('div', { class: 'lab-ex' }, h('span', { class: 'muted small', text: 'Exemplos: ' }), labExamples().map(function (e) { return h('button', { class: 'chip', text: e[0], onclick: function () {
+      ed.value = e[1];
+      if (e[2] && L.db !== e[2]) toast('Este exemplo usa o banco "' + e[2] + '". Toque em "' + e[2] + '" lá em cima para trocar.', 'desconfiada');
+    } }); }));
     el.appendChild(h('div', { class: 'pad' }, h('div', { class: 'muted small', text: 'SQLite ' + Engine.version() + ' rodando no seu celular, sem internet. Escolha um banco:' }), dbRow, edHost, actions, ex, out));
     Engine.labSchema().then(function (r) { if (!r.tables || (!r.tables.length && L.db !== 'vazio')) return Engine.labReset(L.db === 'vazio' ? null : L.db); }).then(remakeEditor);
   };
   function labExamples() {
     return [
-      ['Ver tudo', 'SELECT * FROM gatos;'],
-      ['Contar por grupo', "SELECT cor, COUNT(*) AS qtd\nFROM gatos\nGROUP BY cor\nORDER BY qtd DESC;"],
-      ['JOIN', 'SELECT g.nome AS gato, t.nome AS tutor\nFROM gatos g\nLEFT JOIN tutores t ON t.id = g.tutor_id;'],
-      ['Janela', "SELECT nome, peso_kg,\n  RANK() OVER (ORDER BY peso_kg DESC) AS posicao\nFROM gatos;"],
+      ['Ver tudo', 'SELECT * FROM gatos;', 'gatos'],
+      ['Contar por grupo', "SELECT cor, COUNT(*) AS qtd\nFROM gatos\nGROUP BY cor\nORDER BY qtd DESC;", 'gatos'],
+      ['JOIN', 'SELECT g.nome AS gato, t.nome AS tutor\nFROM gatos g\nLEFT JOIN tutores t ON t.id = g.tutor_id;', 'gatos'],
+      ['Janela', "SELECT nome, peso_kg,\n  RANK() OVER (ORDER BY peso_kg DESC) AS posicao\nFROM gatos;", 'gatos'],
       ['Criar tabela', "CREATE TABLE tarefas (\n  id INTEGER PRIMARY KEY,\n  titulo TEXT NOT NULL,\n  feita INTEGER DEFAULT 0\n);\nINSERT INTO tarefas (titulo) VALUES ('Estudar SQL'), ('Dar sachê para a Frida');\nSELECT * FROM tarefas;"],
-      ['Plano', 'EXPLAIN QUERY PLAN\nSELECT * FROM gatos WHERE nome = \'Frida\';'],
+      ['Plano', 'EXPLAIN QUERY PLAN\nSELECT * FROM gatos WHERE nome = \'Frida\';', 'gatos'],
       ['Esquema', "SELECT name, sql FROM sqlite_master WHERE type = 'table';"]
     ];
   }
@@ -620,7 +623,7 @@ var Screens = {};
   };
   function weekChart() {
     var days = [], max = 1;
-    for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 86400000); var k = Store.today(d); var v = S().xpDay[k] || 0; max = Math.max(max, v, S().goal); days.push([['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()], v]); }
+    for (var i = 6; i >= 0; i--) { var d = Store.dayShift(-i); var k = Store.today(d); var v = S().xpDay[k] || 0; max = Math.max(max, v, S().goal); days.push([['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()], v]); }
     return h('div', { class: 'week' }, days.map(function (d) { return h('div', { class: 'wk' }, h('div', { class: 'wk-v', text: d[1] ? String(d[1]) : '' }), h('div', { class: 'wk-bar' }, h('div', { style: { height: (d[1] / max * 100) + '%' }, class: d[1] >= S().goal ? 'hit' : '' })), h('div', { class: 'wk-l', text: d[0] })); }),
       h('div', { class: 'wk-goal', style: { bottom: 'calc(22px + ' + (S().goal / max * 90) + 'px)' } }));
   }
@@ -652,8 +655,8 @@ var Screens = {};
         enableReminder(r.h, r.m).then(draw);
       } }, h('span', { text: 'Me lembrar de praticar' }), h('i'));
       var time = h('input', { type: 'time', class: 'timein', value: fmtHM(r.h, r.m), onchange: function () {
+        if (!/^\d{1,2}:\d{2}/.test(time.value)) { time.value = fmtHM(r.h, r.m); return; }
         var p = time.value.split(':'); var hh = +p[0], mm = +p[1];
-        if (isNaN(hh)) return;
         if (on) { Native.call('setReminder', true, hh, mm); toast('Lembrete às ' + fmtHM(hh, mm) + '.', 'derretida'); }
         else enableReminder(hh, mm).then(draw);
       } });
@@ -696,7 +699,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.2 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 1.3 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));
@@ -707,7 +710,7 @@ var Screens = {};
     App.push('onb', function (el, scr) {
       el.classList.add('onb'); scr.hideTabs = true;
       var step = 0, name = S().name || '', goal = S().goal || 30, remTime = '19:00';
-      scr.onBack = function () { if (step > 0) { step = step === 9 ? 1 : (step === 2 && Native.ok ? 9 : step - 1); draw(); return true; } return !again; };
+      scr.onBack = function () { if (step > 0) { step = step === 9 ? 1 : (step === 2 && Native.ok ? 9 : step - 1); draw(); return true; } return false; };
       function draw() {
         clear(el);
         if (step === 0) {
@@ -728,7 +731,7 @@ var Screens = {};
           el.appendChild(h('div', { class: 'onb-body top rem-hero' }, fridaImg('faminta', 'badge huge'), h('h1', { class: 'display', text: 'Posso te lembrar de praticar?' }),
             h('p', { text: 'Um aviso por dia, no horário que você escolher. Se já estudou no dia, eu fico quietinha.' }), tin,
             h('button', { class: 'btn primary wide', text: 'Sim, me lembre', onclick: function () {
-              remTime = tin.value || '19:00'; var p = remTime.split(':');
+              remTime = /^\d{1,2}:\d{2}/.test(tin.value) ? tin.value : '19:00'; var p = remTime.split(':');
               enableReminder(+p[0], +p[1] || 0).then(function () { step = 2; draw(); });
             } }),
             h('button', { class: 'btn ghost wide', text: 'Agora não', onclick: function () { step = 2; draw(); } })));

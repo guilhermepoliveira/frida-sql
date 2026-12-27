@@ -144,7 +144,7 @@ function confirmBox(title, text, okLabel, cancelLabel, mood) {
     var s = sheet(h('div', { class: 'confirm' },
       fridaImg(mood || 'desconfiada', 'badge'),
       h('h2', { text: title }), text ? h('p', { text: text }) : null,
-      h('button', { class: 'btn primary', text: okLabel || 'Sim', onclick: function () { s.close(); res(true); } }),
+      h('button', { class: 'btn primary', text: okLabel || 'Sim', onclick: function () { res(true); s.close(); } }),
       h('button', { class: 'btn ghost', text: cancelLabel || 'Cancelar', onclick: function () { s.close(); res(false); } })
     ), { onClose: function () { res(false); } });
   });
@@ -194,7 +194,7 @@ function schemaView(db, opts) {
         h('div', { class: 'sch-head', onclick: function () {
           if (prev.firstChild) { clear(prev); return; }
           prev.appendChild(h('div', { class: 'muted', text: 'Carregando…' }));
-          Engine.preview(db, t.name, opts.lab).then(function (r) { clear(prev); prev.appendChild(r.error ? h('div', { class: 'err', text: r.error }) : resultTable(r.result, { max: 50 })); });
+          Engine.preview(db, t.name, opts.lab).then(function (r) { clear(prev); if (r.result && t.rows > r.result.total) r.result.total = t.rows; prev.appendChild(r.error ? h('div', { class: 'err', text: r.error }) : resultTable(r.result, { max: 50 })); });
         } }, icon('table'), h('b', { text: t.name }), t.kind === 'view' ? h('span', { class: 'tag', text: 'view' }) : null, h('span', { class: 'muted', text: ' · ' + t.rows + ' linhas' }), h('span', { class: 'sch-peek', text: 'ver dados' })),
         h('div', { class: 'sch-cols' }, t.cols.map(function (c) {
           var fk = (t.fks || []).filter(function (f) { return f.from === c.name; })[0];

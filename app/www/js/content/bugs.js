@@ -182,7 +182,7 @@ ORDER BY pago_em;`,
     alt: [`SELECT id, metodo, valor, pago_em FROM pagamentos WHERE strftime('%Y-%m', pago_em) = '2025-06' ORDER BY pago_em;`],
     ordered: true,
     hint: "`pago_em` tem data **e hora**. '2025-06-30 19:55:00' é menor ou maior que '2025-06-30'?",
-    exp: "Como texto, '2025-06-30 19:55:00' é maior que '2025-06-30', então fica fora do `BETWEEN`. O padrão seguro para períodos é o intervalo meio-aberto: `>= início AND < dia seguinte ao fim`. O mesmo acontece em qualquer banco com colunas de data e hora."
+    exp: "Como texto, '2025-06-30 19:55:00' é maior que '2025-06-30', então fica fora do `BETWEEN`. O padrão seguro para períodos é o intervalo semiaberto: `>= início AND < dia seguinte ao fim`. O mesmo acontece em qualquer banco com colunas de data e hora."
   },
   {
     id: 'bug-13', title: 'O departamento que sumiu do relatório', level: 2, db: 'rh',
@@ -273,12 +273,12 @@ WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id)
 ORDER BY f.nome;`,
     alt: [`SELECT nome FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios WHERE gerente_id IS NOT NULL) ORDER BY nome;`],
     ordered: true,
-    hint: "A CEO não tem gerente. O que tem na subconsulta por causa disso?",
+    hint: "A CEO não tem gerente. O que aparece na subconsulta por causa disso?",
     exp: "A subconsulta contém um NULL (o `gerente_id` da CEO). `x NOT IN (1, 2, NULL)` nunca é verdadeiro: no melhor caso é desconhecido. Então nenhuma linha passa. `NOT EXISTS` não sofre com isso; outra saída é filtrar `gerente_id IS NOT NULL` na subconsulta."
   },
   {
     id: 'bug-18', title: 'Frete multiplicado', level: 3, db: 'loja',
-    q: "Deveria mostrar, para cada cliente, `nome`, `pedidos` (quantidade de pedidos), `frete_total` (soma do frete dos pedidos) e `itens` (soma das quantidades compradas), só pedidos entregues. Ordene por `frete_total` decrescente e depois por `nome`. O frete e a contagem de pedidos vieram inflados.",
+    q: "Deveria mostrar, para cada cliente, `nome`, `pedidos` (quantidade de pedidos), `frete_total` (soma do frete dos pedidos) e `itens` (soma das quantidades compradas), considerando só os pedidos entregues. Ordene por `frete_total` decrescente e depois por `nome`. O frete e a contagem de pedidos vieram inflados.",
     broken: `SELECT c.nome, COUNT(p.id) AS pedidos, SUM(p.frete) AS frete_total, SUM(i.quantidade) AS itens
 FROM clientes c
 JOIN pedidos p ON p.cliente_id = c.id
@@ -401,7 +401,7 @@ ORDER BY data_pedido;`,
     exp: "O SQLite não tem tipo data: '2026-12-13' - 30 converte o texto em número (2026) e dá 1996, e qualquer texto é maior que qualquer número na comparação, então tudo passa. Use modificadores: `date('2026-12-13', '-30 days')`. No PostgreSQL seria `DATE '2026-12-13' - INTERVAL '30 days'`."
   },
   {
-    id: 'bug-25', title: 'Pares repetidos de irmãos', level: 3, db: 'gatos',
+    id: 'bug-25', title: 'Pares repetidos de colegas de casa', level: 3, db: 'gatos',
     q: "Deveria listar cada par de gatos que moram com o mesmo tutor **uma única vez**: colunas `gato_a`, `gato_b` (com o id de A menor que o de B), ordenado por `gato_a` e `gato_b`. Cada par aparece duas vezes, invertido.",
     broken: `SELECT g1.nome AS gato_a, g2.nome AS gato_b
 FROM gatos g1
@@ -436,7 +436,7 @@ ORDER BY funcionario_id;`,
   },
   {
     id: 'bug-27', title: 'LAG atravessando gatos', level: 4, db: 'gatos',
-    q: "Deveria mostrar, para cada consulta, `gato_id`, `data` e `dias_desde_anterior` (dias desde a consulta anterior **do mesmo gato**; NULL na primeira), ordenado por `gato_id` e `data`. A primeira consulta de cada gato (menos a do primeiro) veio com um número, às vezes negativo, em vez de NULL.",
+    q: "Deveria mostrar, para cada consulta, `gato_id`, `data` e `dias_desde_anterior` (dias desde a consulta anterior **do mesmo gato**; NULL na primeira), ordenado por `gato_id` e `data`. A primeira consulta de cada gato (menos a do primeiro gato) veio com um número, às vezes negativo, em vez de NULL.",
     broken: `SELECT gato_id, data,
        julianday(data) - julianday(LAG(data) OVER (ORDER BY gato_id, data)) AS dias_desde_anterior
 FROM consultas
@@ -610,7 +610,7 @@ ORDER BY meses DESC, usuario_id, inicio;`,
     exp: "O truque 'valor − ROW_NUMBER' só funciona se meses vizinhos tiverem valores vizinhos. Em 'AAAAMM', de 202512 para 202601 o salto é 89, então a ilha se parte na virada do ano. Converter para `ano * 12 + mês` deixa todo mês a 1 de distância do seguinte."
   },
   {
-    id: 'bug-35', title: 'Retenção de 100% (bom demais)', level: 5, db: 'streaming',
+    id: 'bug-35', title: 'Retenção de 100% (boa demais)', level: 5, db: 'streaming',
     q: "Deveria mostrar, por mês de cadastro (`strftime('%Y-%m', criado_em)`), quantos usuários se cadastraram e quantos assistiram algo **no próprio mês do cadastro**: `mes`, `cadastros`, `ativos`, ordenado por `mes`. Todo mês aparece com cadastros = ativos e alguns meses sumiram.",
     broken: `SELECT strftime('%Y-%m', u.criado_em) AS mes,
        COUNT(DISTINCT u.id) AS cadastros,
@@ -669,7 +669,7 @@ WHERE t.data >= '2026-11-01' AND t.data < '2026-12-01'
 GROUP BY t.conta_id, c.titular
 ORDER BY liquido DESC;`,
     ordered: true,
-    hint: "São dois bugs: um no sinal dos valores e outro no último dia do mês (lembre que `data` tem hora).",
-    exp: "Os valores ficam guardados sempre positivos; o sinal vem do `tipo`, então é preciso um `CASE` dentro do `SUM`. E `BETWEEN ... '2026-11-30'` perde as transações do dia 30 depois da meia-noite (há uma às 07:42). Use o intervalo meio-aberto `< '2026-12-01'`."
+    hint: "São dois bugs: um no sinal dos valores e outro no último dia do mês (lembre-se de que `data` tem hora).",
+    exp: "Os valores ficam guardados sempre positivos; o sinal vem do `tipo`, então é preciso um `CASE` dentro do `SUM`. E `BETWEEN ... '2026-11-30'` perde as transações do dia 30 depois da meia-noite (há uma às 07:42). Use o intervalo semiaberto `< '2026-12-01'`."
   }
 ];

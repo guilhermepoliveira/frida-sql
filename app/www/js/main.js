@@ -94,17 +94,31 @@ var Content = (function () {
   return { build: build, index: index, lessons: lessonList, prep: prep, item: function (k) { return index[k]; } };
 })();
 
+function dayNotices() {
+  if (Store.s.streakSaved) { toast('Sua ofensiva foi protegida por um sachê de proteção.', 'derretida'); delete Store.s.streakSaved; Store.save(); }
+  else if (Store.s.streak.lostAt) { toast('A ofensiva de ' + pl(Store.s.streak.lostAt, 'dia', 'dias') + ' acabou. Bora começar outra?', 'ofendida'); delete Store.s.streak.lostAt; Store.save(); }
+}
 function boot() {
   Store.load();
   if (Native.ok) document.body.classList.add('native');
   document.addEventListener('contextmenu', function (e) { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
   document.addEventListener('dragstart', function (e) { e.preventDefault(); });
-  window.fridaResume = function () { Store.refillPet(); if (Store.s.onboarded && !Overlay.stack.length) App.refresh(); };
+  var booted = false;
+  window.fridaResume = function () {
+    if (!booted) return;
+    Store.refillPet();
+    if (Store.checkDay()) Native.study();
+    if (!Store.s.onboarded) return;
+    dayNotices();
+    if (!Overlay.stack.length) App.refresh();
+  };
   document.body.classList.toggle('dark', !!Store.s.settings.dark);
   var splash = document.getElementById('splash');
   Content.build();
   Engine.boot().then(function () {
-    Engine.labReset(Store.s.lab.db || 'gatos');
+    var L = Store.s.lab;
+    if (L.db !== 'vazio' && !(FR.datasets || {})[L.db]) L.db = 'gatos';
+    Engine.labReset(L.db === 'vazio' ? null : L.db);
     App.init();
     splash.classList.add('hide');
     setTimeout(function () { splash.remove(); }, 500);
@@ -113,9 +127,9 @@ function boot() {
     if (!Store.s.onboarded) Screens.onboarding();
     else {
       App.tab('trilha');
-      if (Store.s.streakSaved) { toast('Sua ofensiva foi protegida por um sachê de proteção.', 'derretida'); delete Store.s.streakSaved; Store.save(); }
-      else if (Store.s.streak.lostAt) { toast('A ofensiva de ' + pl(Store.s.streak.lostAt, 'dia', 'dias') + ' acabou. Bora começar outra?', 'ofendida'); delete Store.s.streak.lostAt; Store.save(); }
+      dayNotices();
     }
+    booted = true;
   }).catch(function (e) {
     splash.querySelector('.splash-msg').textContent = 'Não consegui iniciar o motor SQL: ' + e;
   });

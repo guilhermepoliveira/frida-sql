@@ -1,4 +1,4 @@
-// Frida — trilha principal, unidades 9 a 16 (CTEs até Pronto para o trabalho).
+// Frida — trilha principal, unidades 9 a 16 (CTEs até Rumo ao trabalho).
 window.FR = window.FR || {};
 FR.units = (FR.units || []).concat([{
   id: 'u09', n: 9, title: 'CTEs: consultas em etapas',
@@ -223,7 +223,7 @@ Regras da CTE recursiva no padrão SQL: a âncora vem primeiro, depois \`UNION A
       { t: 'order', q: 'Monte a CTE que sobe a cadeia de chefes do funcionário 9.',
         tokens: ['WITH RECURSIVE chefes(id) AS (', 'SELECT gerente_id FROM funcionarios WHERE id = 9', 'UNION ALL', 'SELECT f.gerente_id FROM funcionarios f JOIN chefes c ON f.id = c.id', ')', 'SELECT * FROM chefes'],
         extra: ['GROUP BY id'],
-        exp: 'Âncora (o chefe direto), UNION ALL, passo recursivo (o chefe do chefe) e o SELECT final. Repare que a última linha da CTE será NULL, que é o "chefe" do CEO.' },
+        exp: 'Âncora (o chefe direto), UNION ALL, passo recursivo (o chefe do chefe) e o SELECT final. Repare que a última linha da CTE será NULL, que é o "chefe" da CEO.' },
       { t: 'query', q: 'Liste todos os subordinados, diretos e indiretos, de **Paula Viana** (id 3). Colunas: `nome` e `nivel` (1 = subordinado direto, 2 = subordinado de subordinado…), ordenado por nivel e depois por nome.',
         db: 'rh', ordered: true,
         sol: `WITH RECURSIVE equipe(id, nivel) AS (
@@ -638,7 +638,7 @@ SELECT d.nome AS departamento, r.nome, r.salario
 FROM r JOIN departamentos d ON d.id = r.departamento_id
 WHERE r.rn = 1;`,
         hint: 'ROW_NUMBER() OVER (PARTITION BY departamento_id ORDER BY salario DESC), depois WHERE rn = 1.',
-        exp: 'São 6 linhas: o departamento Pesquisa não tem ninguém, então não aparece. Se houvesse empate no topo e você quisesse todos, use RANK em vez de ROW_NUMBER.' },
+        exp: 'São 6 linhas: o departamento Pesquisa não tem ninguém, então não aparece. Se houvesse empate no topo e você quisesse todos, usaria RANK em vez de ROW_NUMBER.' },
       { t: 'query', q: 'Liste os **2 produtos mais caros de cada categoria**. Colunas: `categoria` (nome), `produto` (nome) e `preco`.',
         db: 'loja',
         sol: `WITH r AS (
@@ -773,7 +773,7 @@ Detalhe importante: sem frame explícito, o padrão é \`RANGE BETWEEN UNBOUNDED
 - \`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\`: do começo até a atual, contando linha a linha.
 - \`ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING\`: vizinhança centrada.
 
-\`NTILE(n)\` divide as linhas ordenadas em *n* grupos de tamanho parecido (quartis com 4, decis com 10). Se não divide exato, os primeiros grupos ficam com uma linha a mais.
+\`NTILE(n)\` divide as linhas ordenadas em *n* grupos de tamanho parecido (quartis com 4, decis com 10). Se a divisão não for exata, os primeiros grupos ficam com uma linha a mais.
 
 > Média móvel suaviza picos. A fome da Frida não tem média móvel: é pico o tempo todo.` },
       { t: 'query', q: 'Monte o extrato da conta 3. Colunas: `id`, `data`, `movimento` (valor positivo para depósito, pix recebido e transferência recebida; negativo para o resto) e `acumulado` (soma acumulada dos movimentos em ordem de data), ordenado por data.',
@@ -789,7 +789,7 @@ FROM m ORDER BY data;`,
         exp: 'O acumulado sobe e desce conforme entram e saem valores. Calcular o sinal numa CTE deixa a janela simples de ler.' },
       { t: 'fill', q: 'Complete o frame da média móvel de 3 meses (o mês atual e os 2 anteriores).', code: `AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 ___ AND CURRENT ROW)`, a: ['PRECEDING'],
         exp: '`PRECEDING` olha para trás e `FOLLOWING` para a frente. `CURRENT ROW` fecha o frame na linha atual.' },
-      { t: 'query', q: 'Calcule a receita mensal de 2025 da loja (itens de pedidos não cancelados) e a média móvel de 3 meses. Colunas: `mes`, `receita` e `media_movel` (média do mês e dos 2 anteriores, contando linha a linha), ambas com 2 casas, ordenado por mês.',
+      { t: 'query', q: 'Calcule a receita mensal de 2025 da loja (itens de pedidos não cancelados) e a média móvel de 3 meses. Colunas: `mes`, `receita` (2 casas) e `media_movel` (média do mês e dos 2 anteriores, contando linha a linha, 1 casa), ordenado por mês.',
         db: 'loja', ordered: true,
         sol: `WITH r AS (
   SELECT strftime('%Y-%m', p.data_pedido) AS mes, SUM(i.quantidade * i.preco_unit) AS receita
@@ -798,7 +798,7 @@ FROM m ORDER BY data;`,
   GROUP BY mes
 )
 SELECT mes, ROUND(receita, 2) AS receita,
-       ROUND(AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS media_movel
+       ROUND(AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS media_movel
 FROM r ORDER BY mes;`,
         exp: 'Nos dois primeiros meses a média usa menos de 3 valores (só os que existem). O pico de outubro aparece "espalhado" nas médias de outubro a dezembro.' },
       { t: 'predict', q: 'Qual valor de `s` aparece nas duas linhas com d = 2?', db: 'banco', code: `WITH t(d, v) AS (VALUES (1, 10), (2, 10), (2, 5), (3, 1))
@@ -938,11 +938,11 @@ VALUES (9, 'Sachê Peru', 'peru', 4.80, 60);
 SELECT * FROM petiscos WHERE id = 9;
 \`\`\`
 
-Colunas que você **não** lista recebem o \`DEFAULT\` delas, ou NULL se não houver default. Em \`gatos\`, \`castrado\` tem \`DEFAULT 0\`.
+Colunas que você **não** lista recebem o \`DEFAULT\` delas, ou NULL se não houver valor padrão. Em \`gatos\`, \`castrado\` tem \`DEFAULT 0\`.
 
 Numa coluna \`INTEGER PRIMARY KEY\` do SQLite, se você não informar o id, o banco escolhe um (normalmente o maior atual + 1).
 
-> Nos exercícios deste módulo, cada tentativa começa com o banco intacto. Pode errar sem medo: a Frida arruma a bagunça.` },
+> Nos exercícios desta unidade, cada tentativa começa com o banco intacto. Pode errar sem medo: a Frida arruma a bagunça.` },
       { t: 'card', title: 'Várias linhas e INSERT ... SELECT', md: `Várias linhas num comando só, separadas por vírgula:
 
 \`\`\`sql
@@ -980,7 +980,7 @@ VALUES ('Pantera', 'SRD', 'preta', '2026-05-01', 1.9, 1, 0);`,
       { t: 'predict', q: 'O que este código mostra?', db: 'gatos', code: `INSERT INTO gatos (nome) VALUES ('Fantasma');
 SELECT castrado, tutor_id FROM gatos WHERE nome = 'Fantasma';`,
         opts: ['castrado = 0 e tutor_id = NULL', 'castrado = NULL e tutor_id = NULL', 'Erro: faltam colunas', 'castrado = 1 e tutor_id = 0'], a: 0,
-        exp: '`castrado` tem `DEFAULT 0`; `tutor_id` não tem default, então fica NULL. Só `nome` era obrigatória (NOT NULL).' },
+        exp: '`castrado` tem `DEFAULT 0`; `tutor_id` não tem valor padrão, então fica NULL. Só `nome` era obrigatória (NOT NULL).' },
       { t: 'query', q: 'A tabela `gatos_pretos (id, nome, tutor_id)` já existe e está vazia. Copie para ela todos os gatos de cor `preta`, com os mesmos `id`, `nome` e `tutor_id`, usando INSERT ... SELECT.',
         db: 'gatos', setup: `CREATE TABLE gatos_pretos (id INTEGER PRIMARY KEY, nome TEXT, tutor_id INTEGER);`,
         sol: `INSERT INTO gatos_pretos (id, nome, tutor_id)
@@ -993,7 +993,7 @@ SELECT id, nome, tutor_id FROM gatos WHERE cor = 'preta';`,
         exp: 'Tabela e colunas, `VALUES` e as tuplas separadas por vírgula. INSERT não usa SET nem WHERE.' },
       { t: 'mc', q: 'O que acontece com `INSERT INTO gatos (raca, cor) VALUES (\'SRD\', \'branca\');`?',
         opts: ['Erro: NOT NULL constraint failed: gatos.nome', 'Insere com nome vazio', 'Insere com nome NULL', 'Insere e preenche nome com "sem nome"'], a: 0,
-        exp: '`nome` é NOT NULL e não tem DEFAULT. Como ela ficou de fora, receberia NULL, e o banco recusa a linha inteira.' },
+        exp: '`nome` é NOT NULL e não tem DEFAULT. Como a coluna ficou de fora, receberia NULL, e o banco recusa a linha inteira.' },
       { t: 'query', q: 'Registre uma consulta para a Frida (gato 1): data `2026-12-27`, motivo `check-up`, valor 160, veterinário `Dra. Paula`. Deixe o id automático.',
         db: 'gatos',
         sol: `INSERT INTO consultas (gato_id, data, motivo, valor, veterinario)
@@ -1027,11 +1027,11 @@ Hábitos de quem trabalha com dados de verdade:
 3. No MySQL, o modo \`sql_safe_updates\` recusa UPDATE e DELETE que não filtram por uma coluna de chave no WHERE (nem têm LIMIT).
 
 > "Já tava assim quando eu cheguei." Funciona para a Frida e o vaso. Não funciona numa auditoria.` },
-      { t: 'query', q: 'Aplique um reajuste de 10% nos produtos da categoria 4 (Pet), arredondando o novo preço para 2 casas.',
+      { t: 'query', q: 'Aplique um reajuste de 20% nos produtos da categoria 4 (Pet), arredondando o novo preço para 2 casas.',
         db: 'loja',
-        sol: `UPDATE produtos SET preco = ROUND(preco * 1.10, 2) WHERE categoria_id = 4;`,
+        sol: `UPDATE produtos SET preco = ROUND(preco * 1.20, 2) WHERE categoria_id = 4;`,
         check: `SELECT id, preco FROM produtos ORDER BY id;`,
-        exp: 'A conferência olha **todos** os produtos: os da categoria 4 sobem 10% e os outros precisam ficar iguais. Esquecer o WHERE reajustaria a loja inteira.' },
+        exp: 'A conferência olha **todos** os produtos: os da categoria 4 sobem 20% e os outros precisam ficar iguais. Esquecer o WHERE reajustaria a loja inteira.' },
       { t: 'query', q: 'Reponha o estoque: coloque `estoque = 50` em todos os produtos **ativos** que estão com estoque 0.',
         db: 'loja',
         sol: `UPDATE produtos SET estoque = 50 WHERE estoque = 0 AND ativo = 1;`,
@@ -1170,7 +1170,7 @@ SELECT id, nome, estoque FROM petiscos WHERE id = 3;
 | MySQL | \`INSERT ... ON DUPLICATE KEY UPDATE estoque = estoque + VALUES(estoque)\` (desde o 8.0.19 dá para usar um alias, e \`VALUES()\` nesse uso é obsoleto desde o 8.0.20: \`... AS novo ON DUPLICATE KEY UPDATE estoque = estoque + novo.estoque\`) |
 | SQL Server, Oracle (e PostgreSQL 15+) | \`MERGE INTO alvo USING origem ON (...) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...\` |
 
-Cuidado com \`INSERT OR REPLACE\` (SQLite) e \`REPLACE INTO\` (MySQL): eles **apagam** a linha antiga e inserem outra. Colunas que você não informou voltam ao default ou NULL.` },
+Cuidado com \`INSERT OR REPLACE\` (SQLite) e \`REPLACE INTO\` (MySQL): eles **apagam** a linha antiga e inserem outra. Colunas que você não informou voltam ao valor padrão ou a NULL.` },
       { t: 'card', title: 'RETURNING', md: `\`RETURNING\` devolve as linhas afetadas, sem precisar de um SELECT depois:
 
 \`\`\`sql:gatos
@@ -1204,7 +1204,7 @@ ON CONFLICT (id) DO UPDATE SET preco = ___.preco;`, a: ['excluded'],
       { t: 'predict', q: 'O que sai depois do REPLACE?', db: 'gatos', code: `INSERT OR REPLACE INTO petiscos (id, nome) VALUES (1, 'Sachê Atum');
 SELECT preco, estoque FROM petiscos WHERE id = 1;`,
         opts: ['preco = NULL e estoque = NULL', 'preco = 4.5 e estoque = 120', 'Erro de chave primária', 'preco = 0 e estoque = 0'], a: 0,
-        exp: 'O REPLACE apaga a linha antiga e insere uma nova só com id e nome. As outras colunas não têm default e ficam NULL. Por isso UPSERT com DO UPDATE costuma ser a escolha certa.' },
+        exp: 'O REPLACE apaga a linha antiga e insere uma nova só com id e nome. As outras colunas não têm valor padrão e ficam NULL. Por isso UPSERT com DO UPDATE costuma ser a escolha certa.' },
       { t: 'query', q: 'Aumente em 1 o preço dos petiscos de sabor `frango` e use RETURNING para ver `id` e o novo `preco`.',
         db: 'gatos',
         sol: `UPDATE petiscos SET preco = preco + 1 WHERE sabor = 'frango' RETURNING id, preco;`,
@@ -1274,15 +1274,15 @@ SELECT changes();`,
         sol: `UPDATE clientes SET email = 'sem-email-' || id || '@exemplo.com' WHERE email IS NULL;`,
         check: `SELECT id, email FROM clientes ORDER BY id;`,
         exp: 'Com `IS NULL` o filtro funciona. E como `email` é UNIQUE, gravar o mesmo texto em três linhas daria erro de restrição; concatenar o id resolve.' },
-      { t: 'query', q: 'Atualize o estoque com uma "nota de entrada": produto 2 recebeu 20 unidades, produto 9 recebeu 15 e o produto 41 é novo (`Mochila Gato`, categoria 3, preço 149.9, 10 unidades). Faça um único INSERT com UPSERT que some as quantidades quando o produto já existe e não mexa em mais nada dos produtos existentes. Para os produtos 2 e 9, informe também `nome`, `categoria_id` e `preco` atuais: o SQLite confere o NOT NULL antes de descobrir o conflito.',
+      { t: 'query', q: 'Atualize o estoque com uma "nota de entrada": produto 1 recebeu 20 unidades, produto 9 recebeu 15 e o produto 41 é novo (`Mochila Gato`, categoria 3, preço 149.9, 10 unidades). Faça um único INSERT com UPSERT que some as quantidades quando o produto já existe e não mexa em mais nada dos produtos existentes. Para os produtos 1 e 9, informe também `nome`, `categoria_id` e `preco` atuais: o SQLite confere o NOT NULL antes de descobrir o conflito.',
         db: 'loja',
         sol: `INSERT INTO produtos (id, nome, categoria_id, preco, estoque) VALUES
-  (2, 'Livro: Dados para Todos', 1, 68.56, 20),
+  (1, 'Livro: SQL na Prática', 1, 35.75, 20),
   (9, 'Carregador USB-C', 2, 234.53, 15),
   (41, 'Mochila Gato', 3, 149.9, 10)
 ON CONFLICT (id) DO UPDATE SET estoque = produtos.estoque + excluded.estoque;`,
         check: `SELECT id, nome, categoria_id, preco, estoque, ativo FROM produtos ORDER BY id;`,
-        exp: 'Os produtos 2 e 9 estavam zerados e passam a 20 e 15; o 41 entra com `ativo` = 1 pelo DEFAULT. O DO UPDATE só mexe no estoque, então nome e preço existentes ficam como estavam.' },
+        exp: 'O produto 1 tinha 60 e passa a 80, e o 9 estava zerado e passa a 15; o 41 entra com `ativo` = 1 pelo DEFAULT. O DO UPDATE só mexe no estoque, então nome e preço existentes ficam como estavam.' },
       { t: 'mc', q: 'Qual a sequência mais segura para um DELETE importante em produção?',
         opts: ['SELECT com o mesmo WHERE, BEGIN, DELETE, conferir, COMMIT', 'DELETE, depois SELECT para ver o que sobrou', 'DROP TABLE e recriar com os dados certos', 'DELETE sem WHERE e reinserir o que precisa'], a: 0,
         exp: 'Conferir antes e confirmar só depois de verificar dentro da transação permite desistir com ROLLBACK se algo sair diferente do esperado.' },
@@ -1438,7 +1438,7 @@ SELECT * FROM planos_saude;
 
 - \`NOT NULL\`: o valor é obrigatório.
 - \`DEFAULT\`: valor usado quando a coluna fica de fora do INSERT.
-- \`UNIQUE\`: não pode repetir (mas NULLs podem, na maioria dos bancos).
+- \`UNIQUE\`: não pode se repetir (mas NULLs podem, na maioria dos bancos).
 - \`CHECK (...)\`: a condição precisa ser verdadeira (ou NULL!).
 
 Restrições com nome ficam mais fáceis de ler nos erros: \`CONSTRAINT mensalidade_positiva CHECK (mensalidade > 0)\`.` },
@@ -1475,7 +1475,7 @@ SELECT (SELECT MAX(id) FROM a) AS max_a, (SELECT MAX(id) FROM b) AS max_b;`,
         exp: 'É uma peculiaridade documentada do SQLite: fora de INTEGER PRIMARY KEY, tabelas WITHOUT ROWID e STRICT, a chave primária aceita NULLs. O padrão SQL e os outros bancos proíbem.' },
       { t: 'mc', q: 'Uma coluna `email UNIQUE` recebe dois clientes com e-mail NULL. O que acontece no SQLite e no PostgreSQL?',
         opts: ['Os dois entram: NULLs não são considerados iguais entre si', 'O segundo é recusado', 'Os dois são recusados', 'O banco troca NULL por texto vazio'], a: 0,
-        exp: 'NULL é "desconhecido", então dois NULLs não contam como repetição. O SQL Server é a exceção: uma restrição UNIQUE aceita só um NULL. O PostgreSQL 15+ tem `UNIQUE NULLS NOT DISTINCT` para proibir.' },
+        exp: 'NULL é "desconhecido", então dois NULLs não contam como repetição. O SQL Server é a exceção: uma restrição UNIQUE aceita só um NULL. O PostgreSQL 15+ tem `UNIQUE NULLS NOT DISTINCT` para proibir a repetição de NULLs.' },
       { t: 'fill', q: 'Complete para que o estoque comece em zero quando não for informado.', code: `CREATE TABLE racoes (
   id INTEGER PRIMARY KEY,
   nome TEXT NOT NULL,
@@ -1519,7 +1519,7 @@ SELECT id, nome, crmv FROM veterinarios ORDER BY id;`,
 
     // ───────────────────────── u12l3 ─────────────────────────
     { id: 'u12l3', title: 'Chaves estrangeiras', db: 'gatos', items: [
-      { t: 'card', title: 'REFERENCES', md: `Uma **chave estrangeira** garante que um valor exista em outra tabela: toda consulta precisa ser de um gato que existe.
+      { t: 'card', title: 'REFERENCES', md: `Uma **chave estrangeira** garante que um valor exista em outra tabela: toda consulta veterinária precisa ser de um gato que existe.
 
 \`\`\`sql
 CREATE TABLE vacinas (
@@ -1538,7 +1538,7 @@ O que fazer quando o "pai" é apagado (\`ON DELETE\`):
 - \`SET DEFAULT\`: coloca o valor padrão.
 
 Também existe \`ON UPDATE\`, para quando a chave do pai muda.` },
-      { t: 'card', title: 'O detalhe do SQLite', md: `No SQLite, as chaves estrangeiras vêm **desligadas** por padrão, por compatibilidade. É preciso ligar em cada conexão:
+      { t: 'card', title: 'O detalhe do SQLite', md: `No SQLite, as chaves estrangeiras vêm **desligadas** por padrão, por compatibilidade. É preciso ligá-las em cada conexão:
 
 \`\`\`sql
 PRAGMA foreign_keys = ON;
@@ -1574,7 +1574,10 @@ INSERT INTO abrigos VALUES (1, 'Lar Felino'), (2, 'Sete Vidas');
 INSERT INTO moradores VALUES (1, 'Bigode', 1), (2, 'Pituca', 2), (3, 'Nego', 2), (4, 'Mimi', 1);`,
         sol: `PRAGMA foreign_keys = ON;
 DELETE FROM abrigos WHERE id = 2;`,
-        check: `SELECT id, nome, abrigo_id FROM moradores ORDER BY id;`,
+        check: `SELECT 'abrigo', id, nome, NULL FROM abrigos
+UNION ALL
+SELECT 'morador', id, nome, abrigo_id FROM moradores
+ORDER BY 1, 2;`,
         hint: 'O CASCADE só funciona se as chaves estrangeiras estiverem ligadas nesta conexão.',
         exp: 'Com o PRAGMA ligado, apagar o abrigo 2 leva Pituca e Nego junto. Sem ele, os dois ficariam apontando para um abrigo que não existe mais.' },
       { t: 'mc', q: 'Uma tabela `pedidos` tem `vendedor_id REFERENCES vendedores(id) ON DELETE SET NULL`. O vendedor 5 é apagado. O que acontece com os pedidos dele?',
@@ -1671,7 +1674,7 @@ SELECT SUM(vegano), COUNT(*) FROM petiscos;`,
         db: 'gatos',
         sol: `ALTER TABLE consumo RENAME TO consumo_petiscos;`,
         check: `SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;`,
-        exp: 'RENAME TO troca o nome e mantém dados, índices e restrições. Lembre de atualizar as consultas do app que usavam o nome antigo.' },
+        exp: 'RENAME TO troca o nome e mantém dados, índices e restrições. Lembre-se de atualizar as consultas do app que usavam o nome antigo.' },
       { t: 'mc', q: 'No SQLite, você precisa mudar `preco` de TEXT para REAL numa tabela com dados. Qual o caminho?',
         opts: ['Criar tabela nova com o tipo certo, copiar os dados com INSERT ... SELECT, apagar a antiga e renomear a nova', 'ALTER TABLE t ALTER COLUMN preco TYPE REAL, como no PostgreSQL', 'ALTER TABLE t MODIFY preco REAL, como no MySQL', 'Não tem jeito: é preciso apagar a tabela e perder os dados'], a: 0,
         exp: 'O SQLite não altera o tipo de coluna. A documentação descreve esse procedimento de recriar a tabela, de preferência dentro de uma transação e com as chaves estrangeiras desligadas.' },
@@ -1681,7 +1684,7 @@ SELECT SUM(vegano), COUNT(*) FROM petiscos;`,
     { id: 'u12l5', title: 'Chefão: criando tabelas', db: 'gatos', items: [
       { t: 'card', title: 'Hora do chefão', md: `Você vai desenhar tabelas inteiras. As conferências vão **testar o comportamento**: tentar inserir dados ruins, apagar pais e ver o que acontece.
 
-Lembre:
+Lembre-se:
 
 - restrições de várias colunas (chave composta, CHECK com duas colunas) vão no fim;
 - \`ON DELETE CASCADE\` só age com \`PRAGMA foreign_keys = ON\`;
@@ -1798,7 +1801,7 @@ Em tabelas associativas, é comum a chave primária ser **composta** pelas duas 
       ], exp: 'Pergunte nos dois sentidos: "um A tem quantos B?" e "um B tem quantos A?". Se os dois forem "muitos", é N:N.' },
       { t: 'mc', q: 'Num relacionamento 1:N entre `departamentos` e `funcionarios`, onde fica a chave estrangeira?',
         opts: ['Em funcionarios (departamento_id)', 'Em departamentos (funcionario_id)', 'Nas duas tabelas', 'Numa tabela associativa obrigatória'], a: 0,
-        exp: 'O lado N recebe a chave. Colocar `funcionario_id` em departamentos só caberia um funcionário por departamento, ou exigiria uma lista na coluna, o que viola a 1FN.' },
+        exp: 'O lado N recebe a chave. Com `funcionario_id` em departamentos, só caberia um funcionário por departamento, ou seria preciso guardar uma lista na coluna, o que viola a 1FN.' },
       { t: 'query', q: 'Use a tabela associativa `itens_pedido`: para os produtos da categoria 1 (Livros), liste `nome` e `pedidos` (em quantos pedidos diferentes o produto aparece), do maior para o menor; empates por nome.',
         db: 'loja', ordered: true,
         sol: `SELECT p.nome, COUNT(DISTINCT i.pedido_id) AS pedidos
@@ -1886,7 +1889,7 @@ FROM vendas_planilha
 GROUP BY cliente
 HAVING COUNT(DISTINCT cidade_cliente) > 1;`,
         exp: 'Ana aparece como "São Paulo" e "Sao Paulo" (erro de digitação); Bruno, como Rio e Niterói (mudou-se, e só parte das linhas foi atualizada?). Numa tabela de clientes separada, a cidade existiria uma vez só.' },
-      { t: 'query', q: 'Na mesma `vendas_planilha`, ache os produtos registrados com **mais de uma categoria**. Colunas: `produto` e `categorias` (as categorias distintas separadas por vírgula, em ordem alfabética).',
+      { t: 'query', q: 'Na mesma `vendas_planilha`, ache os produtos registrados com **mais de uma categoria**. Colunas: `produto` e `categorias` (as categorias distintas separadas só por vírgula, sem espaço, em ordem alfabética).',
         db: 'loja',
         setup: `CREATE TABLE vendas_planilha (pedido_id INTEGER, data TEXT, cliente TEXT, cidade_cliente TEXT, produto TEXT, categoria TEXT, preco REAL, qtd INTEGER);
 INSERT INTO vendas_planilha VALUES
@@ -1945,7 +1948,7 @@ produto_id → nome_produto   ← depende só de parte da chave!
 \`\`\`
 
 Solução: \`nome_produto\` vai para a tabela \`produtos\`. Se todas as chaves candidatas de uma tabela têm uma coluna só, não há "parte da chave": estando na 1FN, ela já está na 2FN.` },
-      { t: 'card', title: '3FN e BCNF', md: `**3FN**: está na 2FN e **não há dependência transitiva**: nenhuma coluna não-chave depende de outra coluna não-chave.
+      { t: 'card', title: '3FN e BCNF', md: `**3FN**: está na 2FN e **não há dependência transitiva**: nenhuma coluna não chave depende de outra coluna não chave.
 
 \`\`\`
 funcionarios(id, nome, departamento_id, nome_departamento)
@@ -1954,7 +1957,7 @@ id → departamento_id → nome_departamento   ← transitiva
 
 Solução: \`nome_departamento\` fica em \`departamentos\`.
 
-**BCNF** (Boyce-Codd), de leve: **todo determinante precisa ser chave candidata**. Ex.: em \`aulas(aluno, disciplina, professor)\`, se cada professor dá uma só disciplina, \`professor → disciplina\`, mas professor não é chave. A tabela pode estar na 3FN e ainda assim violar a BCNF.
+**BCNF** (Boyce-Codd), em poucas palavras: **todo determinante precisa ser chave candidata**. Ex.: em \`aulas(aluno, disciplina, professor)\`, se cada professor dá uma só disciplina, \`professor → disciplina\`, mas professor não é chave. A tabela pode estar na 3FN e ainda assim violar a BCNF.
 
 > Resumo clássico: cada coluna depende **da chave, da chave inteira e de nada além da chave**. A Frida resume ainda mais: cada coisa no seu potinho.` },
       { t: 'match', q: 'Ligue cada problema à forma normal que ele viola.', pairs: [
@@ -2008,9 +2011,9 @@ Desnormalizar, ou seja, guardar dados redundantes **de propósito**, faz sentido
 
 - relatórios pesados que juntam muitas tabelas toda hora;
 - totais pré-calculados (ex.: \`pedidos.valor_total\`);
-- *views materializadas* (PostgreSQL, Oracle; no SQL Server, *indexed views*) ou tabelas de resumo atualizadas por um job.
+- *views materializadas* (PostgreSQL, Oracle; no SQL Server, *indexed views*) ou tabelas de resumo atualizadas por uma tarefa agendada.
 
-O preço: alguém precisa manter a cópia em dia (trigger, job, aplicação). Se falhar, os números divergem.
+O preço: alguém precisa manter a cópia em dia (trigger, tarefa agendada, aplicação). Se falhar, os números divergem.
 
 > Desnormalizar é como deixar um potinho de ração em cada cômodo: mais rápido para a Frida, mais trabalho para quem enche.` },
       { t: 'card', title: 'Esquema estrela', md: `Em *data warehouses* (OLAP), o modelo clássico é o **esquema estrela**:
@@ -2082,7 +2085,7 @@ SELECT strftime('%Y-%m', data_pedido) AS mes, COUNT(*) AS pedidos FROM pedidos G
 
 1. Um **gato** pode tomar várias **vacinas**, e cada tipo de vacina é aplicado em vários gatos.
 2. Para cada aplicação, guardam-se a **data** e o **lote**.
-3. O nome de cada tipo de vacina não pode repetir.
+3. O nome de cada tipo de vacina não pode se repetir.
 4. Um gato pode tomar a mesma vacina de novo, em outra data.
 
 Pense: quais entidades? qual relacionamento? onde ficam data e lote? qual é a chave?
@@ -2153,7 +2156,7 @@ SELECT DISTINCT cliente FROM vendas_planilha ORDER BY cliente;`,
       { t: 'mc', q: 'Numa tabela `paises`, a chave natural `sigla` (\'BR\', \'PT\') é estável, curta e única. Qual a melhor escolha de chave primária?',
         opts: ['Usar a própria sigla pode ser uma boa escolha', 'Sempre usar id numérico, nunca chave natural', 'Usar o nome completo do país', 'Não ter chave primária'], a: 0,
         exp: 'Não existe regra absoluta. Chaves naturais curtas, estáveis e padronizadas (ISO 3166) funcionam bem e evitam JOINs só para mostrar a sigla.' },
-      { t: 'query', q: 'Usando a `aplicacoes` e `tipos_vacina` já populadas, liste para cada gato a **data da última** aplicação de cada vacina. Colunas: `gato`, `vacina` e `ultima`.',
+      { t: 'query', q: 'Usando as tabelas `aplicacoes` e `tipos_vacina`, já preenchidas, liste para cada gato a **data da última** aplicação de cada vacina. Colunas: `gato`, `vacina` e `ultima`.',
         db: 'gatos',
         setup: `CREATE TABLE tipos_vacina (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE);
 CREATE TABLE aplicacoes (gato_id INTEGER NOT NULL REFERENCES gatos(id), tipo_id INTEGER NOT NULL REFERENCES tipos_vacina(id), data TEXT NOT NULL, lote TEXT NOT NULL, PRIMARY KEY (gato_id, tipo_id, data));
@@ -2366,7 +2369,7 @@ SELECT * FROM clientes WHERE cidade GLOB 'Rec*';`,
       ], exp: 'Pergunta-teste: "a coluna está sozinha de um lado?" Se sim, o índice pode ser usado.' },
       { t: 'fill', q: 'Complete o intervalo para pegar todo o mês de março de 2026 de forma sargable.', code: `SELECT * FROM pedidos
 WHERE data_pedido >= '2026-03-01' AND data_pedido ___ '2026-04-01';`, a: ['<'],
-        exp: 'Menor estrito que o primeiro dia do mês seguinte. Com `<=` você incluiria pedidos de 1º de abril.' },
+        exp: 'Estritamente menor que o primeiro dia do mês seguinte. Com `<=` você incluiria pedidos de 1º de abril.' },
     ] },
 
     // ───────────────────────── u14l4 ─────────────────────────
@@ -2398,7 +2401,7 @@ SELECT status FROM pedidos WHERE cliente_id = 3;`,
         exp: 'O índice tem cliente_id e status: tudo de que a consulta precisa. É um *covering index*, e a tabela nem é lida. Com `SELECT *`, seria preciso voltar à tabela.' },
       { t: 'mc', q: 'O que caracteriza o problema N+1?',
         opts: ['Uma consulta para a lista e mais uma para cada item da lista', 'Uma consulta com N JOINs', 'Um índice com N+1 colunas', 'Uma tabela com N+1 linhas duplicadas'], a: 0,
-        exp: 'O custo está nas idas e voltas ao banco: cada consulta tem latência de rede e de preparo. Juntar tudo em uma consulta quase sempre ganha.' },
+        exp: 'O custo está nas idas e voltas ao banco: cada consulta tem latência de rede e de preparo. Juntar tudo em uma consulta quase sempre compensa.' },
       { t: 'query', q: 'Elimine o N+1: em **uma** consulta, liste `id` do pedido, `data_pedido` e `nome` do cliente, para os pedidos pendentes, ordenado por data e depois por id.',
         db: 'loja', ordered: true,
         sol: `SELECT p.id, p.data_pedido, c.nome
@@ -2463,7 +2466,7 @@ SELECT * FROM pedidos WHERE cliente_id = 3 OR frete = 0;`,
         check: `SELECT seqno, cid, name FROM pragma_index_xinfo('idx_pedidos_ano') WHERE key = 1;`,
         exp: 'Funções de data podem ir em índices desde que não usem \'now\', \'localtime\' nem \'utc\' (o resultado tem de ser sempre o mesmo; senão o SQLite recusa com "non-deterministic use"). Mesmo assim, reescrever com intervalo costuma ser melhor: o índice comum em data_pedido serve a muito mais consultas.' },
       { t: 'mc', q: 'O plano de uma consulta com JOIN mostra `SCAN pedidos` seguido de `SEARCH clientes USING INTEGER PRIMARY KEY`. O que está acontecendo?',
-        opts: ['Para cada pedido, o banco busca o cliente pela chave primária', 'O banco lê clientes inteira para cada pedido', 'O JOIN foi ignorado', 'O banco criou um índice temporário em pedidos'], a: 0,
+        opts: ['Para cada pedido, o banco busca o cliente pela chave primária', 'O banco lê a tabela clientes inteira para cada pedido', 'O JOIN foi ignorado', 'O banco criou um índice temporário em pedidos'], a: 0,
         exp: 'É um *nested loop*: a tabela de fora é varrida e a de dentro é acessada por chave. Se a consulta filtrasse clientes, um índice em `pedidos(cliente_id)` permitiria inverter a ordem.' },
       { t: 'query', q: 'A busca de login usa `WHERE lower(email) = lower(?)`, e não há índice de expressão. Sabendo que os e-mails já são gravados em minúsculas, reescreva para buscar o cliente com e-mail `fernanda.silva11@exemplo.com` de forma sargable. Colunas: `id` e `nome`.',
         db: 'loja',
@@ -2587,7 +2590,7 @@ COMMIT;`,
 
 - **Atomicidade**: a transferência acontece inteira ou não acontece.
 - **Consistência**: a transação leva o banco de um estado válido a outro. Regras como \`CHECK (valor > 0)\` e chaves estrangeiras nunca ficam violadas depois do COMMIT.
-- **Isolamento**: duas transferências ao mesmo tempo não enxergam as mudanças pela metade uma da outra (há níveis, próxima lição).
+- **Isolamento**: duas transferências ao mesmo tempo não enxergam as mudanças pela metade uma da outra (há níveis diferentes, assunto da próxima lição).
 - **Durabilidade**: depois do COMMIT, a transferência sobrevive a uma queda de energia. O banco grava em disco (journal, WAL, redo log) antes de confirmar.
 
 > A Frida exige ACID na tigela: comida inteira, sempre válida, só dela e que não some.` },
@@ -2623,7 +2626,7 @@ ROLLBACK TO antes_tarifa;
 COMMIT;`,
         check: `SELECT id, saldo FROM contas ORDER BY id;`,
         exp: 'Só o depósito fica: 340.5 + 100 = 440.5. O ROLLBACK TO não encerra a transação; o COMMIT final confirma o que restou.' },
-      { t: 'predict', q: 'Qual saldo a conta 1 termina tendo?', db: 'banco', code: `BEGIN;
+      { t: 'predict', q: 'Com que saldo a conta 1 termina?', db: 'banco', code: `BEGIN;
 UPDATE contas SET saldo = saldo + 1000 WHERE id = 1;
 SAVEPOINT s1;
 UPDATE contas SET saldo = saldo + 200 WHERE id = 1;
@@ -2666,7 +2669,7 @@ COMMIT;`,
     { id: 'u15l3', title: 'Isolamento e anomalias', db: 'banco', items: [
       { t: 'card', title: 'O que dá errado quando duas transações se cruzam', md: `Ana (T1) e Bruno (T2) mexem nos mesmos dados ao mesmo tempo:
 
-- **Leitura suja**: T2 lê um saldo que T1 alterou mas **ainda não confirmou**. T1 dá ROLLBACK, e T2 tomou decisão com um valor que nunca existiu.
+- **Leitura suja**: T2 lê um saldo que T1 alterou mas **ainda não confirmou**. T1 dá ROLLBACK, e T2 tomou uma decisão com um valor que nunca existiu.
 - **Leitura não repetível**: T1 lê o saldo (1000), T2 altera e confirma, T1 lê de novo e vê outro valor (800) **dentro da mesma transação**.
 - **Leitura fantasma**: T1 conta as transações de hoje (5), T2 insere uma nova, T1 conta de novo e vê 6. A *linha* nova é o fantasma.
 - **Atualização perdida** (*lost update*): T1 e T2 leem 1000, cada uma subtrai 100 no app e grava 900. Deveria ser 800.` },
@@ -2730,8 +2733,8 @@ SELECT changes();`,
     { id: 'u15l4', title: 'Locks, deadlocks e MVCC', db: 'banco', items: [
       { t: 'card', title: 'Locks', md: `Para isolar transações, bancos usam **locks** (bloqueios):
 
-- **compartilhado** (leitura): vários podem ter ao mesmo tempo;
-- **exclusivo** (escrita): só um, e bloqueia os outros.
+- **compartilhado** (leitura): várias transações podem tê-lo ao mesmo tempo;
+- **exclusivo** (escrita): só uma transação por vez, e ele bloqueia as outras.
 
 PostgreSQL, MySQL/InnoDB, SQL Server e Oracle travam **linhas**. O SQLite trava o **banco inteiro** para escrita: muitos leem, **um escreve por vez**.
 
@@ -2755,13 +2758,13 @@ Como prevenir:
 - mantenha transações **curtas**: nada de esperar o usuário com a transação aberta;
 - tenha lógica de **repetição** no app para erros de deadlock e serialização.
 
-> A Frida e o cachorro do vizinho, cada um sentado no brinquedo do outro: deadlock clássico.` },
+> A Frida e o cachorro do vizinho, cada um sentado num brinquedo e de olho no do outro: deadlock clássico.` },
       { t: 'card', title: 'MVCC', md: `**MVCC** (*Multi-Version Concurrency Control*) guarda várias versões de uma linha. Cada transação lê uma **foto** (snapshot) consistente e:
 
 - **leitores não bloqueiam escritores** e escritores não bloqueiam leitores;
 - só escritas na mesma linha competem entre si.
 
-Usam MVCC: PostgreSQL, Oracle, MySQL/InnoDB e SQL Server (com \`READ_COMMITTED_SNAPSHOT\` ou \`SNAPSHOT\`). No PostgreSQL, as versões antigas viram "tuplas mortas", e o **VACUUM** (normalmente automático) limpa.
+Usam MVCC: PostgreSQL, Oracle, MySQL/InnoDB e SQL Server (com \`READ_COMMITTED_SNAPSHOT\` ou \`SNAPSHOT\`). No PostgreSQL, as versões antigas viram "tuplas mortas", e o **VACUUM** (normalmente automático) as remove.
 
 O SQLite em modo WAL tem uma ideia parecida: cada leitor enxerga o banco como estava quando começou a ler.` },
       { t: 'mc', q: 'O que é um deadlock?',
@@ -2770,7 +2773,7 @@ O SQLite em modo WAL tem uma ideia parecida: cada leitor enxerga o banco como es
       { t: 'mc', q: 'Qual prática evita deadlocks em transferências entre contas?',
         opts: ['Atualizar sempre primeiro a conta de menor id, depois a de maior', 'Atualizar primeiro a conta de origem, sempre', 'Usar READ UNCOMMITTED', 'Fazer as transferências sem transação'], a: 0,
         exp: 'Se todas as transações pegam os locks na mesma ordem, o ciclo não se forma. "Origem primeiro" não basta: A→B e B→A pegariam os locks em ordens opostas.' },
-      { t: 'query', q: 'Transfira 120 da conta 7 para a conta 2 seguindo a regra anti-deadlock: dentro da transação, atualize **primeiro a conta de menor id**.',
+      { t: 'query', q: 'Transfira 120 da conta 7 para a conta 2 seguindo a regra contra deadlocks: dentro da transação, atualize **primeiro a conta de menor id**.',
         db: 'banco',
         sol: `BEGIN;
 UPDATE contas SET saldo = saldo + 120 WHERE id = 2;
@@ -2873,16 +2876,16 @@ SELECT COUNT(*) FROM contas WHERE id = 9;`,
 DELETE FROM transacoes;   -- opa!
 ___;`, a: ['ROLLBACK', 'ROLLBACK TRANSACTION'],
         exp: 'Foi para isso que a transação foi aberta: o DELETE sem WHERE pode ser desfeito enquanto não houver COMMIT.' },
-      { t: 'mc', q: 'Por que transações longas (ex.: aberta enquanto o usuário preenche um formulário) são um problema?',
+      { t: 'mc', q: 'Por que transações longas (ex.: uma transação aberta enquanto o usuário preenche um formulário) são um problema?',
         opts: ['Seguram locks ou versões antigas por muito tempo, travando outros e acumulando trabalho', 'Não há problema: transações longas são até mais seguras', 'O banco faz COMMIT sozinho a cada minuto, então nada fica preso', 'Só atrapalham no SQLite; nos outros bancos não fazem diferença'], a: 0,
-        exp: 'Locks segurados por minutos causam filas e deadlocks; no PostgreSQL, uma transação antiga impede o VACUUM de limpar versões. Busque os dados, deixe o usuário pensar e só abra a transação na hora de gravar.' },
+        exp: 'Locks mantidos por minutos causam filas e deadlocks; no PostgreSQL, uma transação antiga impede o VACUUM de limpar versões. Busque os dados, deixe o usuário pensar e só abra a transação na hora de gravar.' },
     ] },
   ]
 }]);
 
 window.FR = window.FR || {};
 FR.units = (FR.units || []).concat([{
-  id: 'u16', n: 16, title: 'Pronto para o trabalho',
+  id: 'u16', n: 16, title: 'Rumo ao trabalho',
   desc: 'Views, triggers, segurança, JSON, boas práticas, armadilhas de produção e a rotina de quem trabalha com dados.',
   color: 'mint', mood: 'inocente',
   lessons: [
@@ -2917,7 +2920,7 @@ END;
 - Evento: \`INSERT\`, \`UPDATE\` (ou \`UPDATE OF coluna\`), \`DELETE\`. Uma condição opcional vai em \`WHEN\`.
 - \`NEW\` é a linha nova; \`OLD\`, a antiga. Num BEFORE, \`SELECT RAISE(ABORT, 'mensagem')\` cancela o comando.
 
-Diferenças: MySQL é parecido; no PostgreSQL o trigger chama uma *função* (PL/pgSQL); no SQL Server o trigger roda uma vez por comando e usa as tabelas \`inserted\` e \`deleted\`.
+Diferenças: o MySQL é parecido; no PostgreSQL o trigger chama uma *função* (PL/pgSQL); no SQL Server o trigger roda uma vez por comando e usa as tabelas \`inserted\` e \`deleted\`.
 
 > Triggers são práticos, mas escondem lógica. Documente bem, senão alguém vai jurar que "já tava assim quando chegou".` },
       { t: 'query', q: 'Crie a view `vw_pedidos_cliente` com as colunas `pedido_id`, `data_pedido`, `status`, `cliente` (nome do cliente) e `estado`, juntando `pedidos` e `clientes`.',
@@ -2956,7 +2959,7 @@ UPDATE produtos SET preco = preco WHERE id = 2;
 SELECT produto_id, preco_antigo, preco_novo FROM log_precos ORDER BY produto_id;`,
         hint: 'Use AFTER UPDATE OF preco e uma cláusula WHEN OLD.preco <> NEW.preco.',
         exp: 'A conferência reajusta a Papelaria (4 linhas no log), mexe só no estoque de um produto e "atualiza" outro com o mesmo preço; esses dois não podem aparecer no log.' },
-      { t: 'predict', q: 'Qual estoque o produto 1 fica tendo?', db: 'loja', code: `CREATE TRIGGER trg_baixa AFTER INSERT ON itens_pedido
+      { t: 'predict', q: 'Qual é o estoque final do produto 1?', db: 'loja', code: `CREATE TRIGGER trg_baixa AFTER INSERT ON itens_pedido
 BEGIN
   UPDATE produtos SET estoque = estoque - NEW.quantidade WHERE id = NEW.produto_id;
 END;
@@ -3045,7 +3048,7 @@ Nomes de tabela e coluna (ex.: o campo do ORDER BY) não podem ser parâmetros: 
         db: 'loja',
         sol: `CREATE VIEW vw_clientes_publico AS SELECT id, nome, cidade, estado FROM clientes;`,
         check: `SELECT * FROM vw_clientes_publico ORDER BY id;`,
-        exp: 'Num banco com permissões, você daria `GRANT SELECT ON vw_clientes_publico` ao marketing e nenhum acesso à tabela `clientes`. A conferência usa `SELECT *`, então colunas a mais (como o e-mail) reprovam.' },
+        exp: 'Num banco com permissões, você daria `GRANT SELECT ON vw_clientes_publico` ao marketing e nenhum acesso à tabela `clientes`. A conferência usa `SELECT *`, então colunas a mais (como o e-mail) fazem a resposta ser recusada.' },
       { t: 'query', q: 'O time de São Paulo só pode ver pedidos de clientes de SP. Crie a view `vw_pedidos_sp` com `id`, `data_pedido` e `status` dos pedidos cujos clientes são do estado `SP`.',
         db: 'loja',
         sol: `CREATE VIEW vw_pedidos_sp AS
@@ -3060,7 +3063,7 @@ WHERE c.estado = 'SP';`,
         exp: 'Parâmetros substituem valores, não identificadores. Para nomes de coluna, a saída é uma lista de permitidos (ex.: só "nome", "cidade" ou "data_cadastro").' },
       { t: 'mc', q: 'Por que o app web não deve se conectar ao banco com o usuário administrador?',
         opts: ['Se houver uma falha (como injeção), o atacante ganha poder total, inclusive de apagar tabelas', 'Conexões de administrador são mais lentas para SELECT', 'Administradores não podem fazer INSERT nem UPDATE', 'Não há problema, desde que a senha seja forte'], a: 0,
-        exp: 'Menor privilégio limita o estrago. Um usuário que só pode SELECT, INSERT e UPDATE em algumas tabelas não consegue executar um DROP TABLE.' },
+        exp: 'Menor privilégio limita o estrago. Um usuário que só pode fazer SELECT, INSERT e UPDATE em algumas tabelas não consegue executar um DROP TABLE.' },
       { t: 'fill', q: 'Complete a consulta parametrizada (marcador posicional usado por SQLite, MySQL e JDBC).', code: `SELECT id, nome FROM clientes WHERE email = ___;`, a: ['?'],
         exp: 'Cada driver tem seu estilo: `?` (SQLite, MySQL, JDBC), `$1` (PostgreSQL nativo), `:email` (nomeado no SQLite, Oracle e muitas bibliotecas), `@email` (SQL Server).' },
     ] },
@@ -3204,7 +3207,7 @@ ORDER BY receita DESC;
 
 1. **Liste as tabelas** e quantas linhas cada uma tem.
 2. **Veja as colunas e tipos** de cada uma.
-3. **Ache as chaves**: primárias, estrangeiras e UNIQUE contam como as tabelas se ligam.
+3. **Ache as chaves**: primárias, estrangeiras e UNIQUE revelam como as tabelas se ligam.
 4. **Olhe amostras** (\`LIMIT 5\`) e procure NULLs e valores estranhos.
 
 | Banco | Tabelas | Colunas |
@@ -3266,9 +3269,9 @@ ORDER BY tabela, coluna;`,
 3. **Validar a qualidade**: NULLs, duplicatas, órfãos, valores impossíveis.
 4. **Escrever** a consulta em etapas (CTEs), conferindo cada uma.
 5. **Checar a sanidade**: os totais batem com outra fonte? O número faz sentido?
-6. **Entregar e automatizar**: view, job agendado, painel; mudanças de esquema viram *migrações* versionadas e revisadas.
+6. **Entregar e automatizar**: view, tarefa agendada, painel; mudanças de esquema viram *migrações* versionadas e revisadas.
 
-> Último chefão. A Frida acordou, esticou as patas e está observando. Mostre que você está pronto para o trabalho.` },
+> Último chefão. A Frida acordou, esticou as patas e está observando. Mostre que você já pode encarar o trabalho.` },
       { t: 'query', q: 'Relatório de qualidade de dados da loja, numa linha só. Colunas: `clientes_sem_email`, `clientes_sem_pedido`, `produtos_ativos_sem_estoque` e `pedidos_pagos_sem_pagamento` (status `pago`, `enviado` ou `entregue` sem nenhuma linha em `pagamentos`).',
         db: 'loja',
         sol: `SELECT
@@ -3278,7 +3281,7 @@ ORDER BY tabela, coluna;`,
   (SELECT COUNT(*) FROM pedidos p WHERE p.status IN ('pago', 'enviado', 'entregue')
      AND NOT EXISTS (SELECT 1 FROM pagamentos g WHERE g.pedido_id = p.id)) AS pedidos_pagos_sem_pagamento;`,
         exp: 'Subconsultas escalares lado a lado montam um painel de saúde: 3, 3, 6 e 0. Rodar algo assim antes de uma análise evita surpresas.' },
-      { t: 'query', q: 'KPI mensal de 2026: para cada mês, `mes` (AAAA-MM), `pedidos` (não cancelados), `ticket_medio` (receita ÷ pedidos, 2 casas) e `variacao_pct` (variação % do ticket em relação ao mês anterior, 1 casa; NULL em janeiro), ordenado por mês.',
+      { t: 'query', q: 'KPI mensal de 2026: para cada mês, `mes` (AAAA-MM), `pedidos` (não cancelados), `ticket_medio` (receita ÷ pedidos, 1 casa) e `variacao_pct` (variação % do ticket em relação ao mês anterior, 1 casa; NULL em janeiro), ordenado por mês.',
         db: 'loja', ordered: true,
         sol: `WITH por_pedido AS (
   SELECT p.id, strftime('%Y-%m', p.data_pedido) AS mes, SUM(i.quantidade * i.preco_unit) AS valor
@@ -3290,10 +3293,19 @@ mensal AS (
   SELECT mes, COUNT(*) AS pedidos, SUM(valor) / COUNT(*) AS ticket
   FROM por_pedido GROUP BY mes
 )
-SELECT mes, pedidos, ROUND(ticket, 2) AS ticket_medio,
+SELECT mes, pedidos, ROUND(ticket, 1) AS ticket_medio,
        ROUND(100.0 * (ticket - LAG(ticket) OVER (ORDER BY mes)) / LAG(ticket) OVER (ORDER BY mes), 1) AS variacao_pct
 FROM mensal
 ORDER BY mes;`,
+        alt: [`WITH m AS (
+  SELECT strftime('%Y-%m', p.data_pedido) AS mes, COUNT(DISTINCT p.id) AS pedidos,
+         ROUND(SUM(i.quantidade * i.preco_unit) / COUNT(DISTINCT p.id), 1) AS ticket
+  FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+  WHERE p.status <> 'cancelado' AND p.data_pedido LIKE '2026-%'
+  GROUP BY mes
+)
+SELECT mes, pedidos, ticket, ROUND(100.0 * (ticket - LAG(ticket) OVER (ORDER BY mes)) / LAG(ticket) OVER (ORDER BY mes), 1)
+FROM m ORDER BY mes;`],
         hint: 'Etapa 1: valor por pedido. Etapa 2: pedidos e ticket por mês. Etapa 3: LAG para comparar com o mês anterior.',
         exp: 'CTEs + agregação + janela: o combo do dia a dia. Calcular o valor por pedido primeiro evita que pedidos com muitos itens pesem mais na contagem.' },
       { t: 'query', q: 'Automatize o relatório: crie a view `vw_top_clientes` com `cliente` (nome) e `total` (soma de `quantidade * preco_unit` de pedidos não cancelados, 2 casas) dos clientes que já compraram.',

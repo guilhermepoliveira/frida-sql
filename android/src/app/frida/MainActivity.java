@@ -88,14 +88,15 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (saved != null) web.restoreState(saved);
-        else web.loadUrl(HOST + "index.html");
+        // Não restaura o estado do WebView: depois de o sistema matar o processo ele pode voltar em branco, e o
+        // progresso já fica no localStorage. Sempre abre a página inicial.
+        web.loadUrl(HOST + "index.html");
         ui.postDelayed(new Runnable() { @Override public void run() { reveal(); } }, 7000);
         Reminders.reschedule(this);
     }
 
     private void reveal() {
-        if (revealed) return;
+        if (revealed || web == null) return;
         revealed = true;
         web.animate().alpha(1f).setDuration(220).start();
     }
@@ -144,19 +145,34 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        web.saveState(out);
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.onResume();
+            web.evaluateJavascript("window.fridaResume && window.fridaResume()", null);
+        }
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        if (web != null) web.evaluateJavascript("window.fridaResume && window.fridaResume()", null);
+    protected void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        if (web != null) {
+            web.removeJavascriptInterface("FridaNative");
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("(window.fridaBack && window.fridaBack()) ? 'ok' : 'exit'", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String v) {
@@ -169,6 +185,8 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         if (code != REQ_NOTIF) return;
         boolean ok = Reminders.allowed(this);
+        if (ok && Reminders.isOn(this)) Reminders.reschedule(this);
+        if (web == null) return;
         web.evaluateJavascript("window.fridaNotifResult && window.fridaNotifResult(" + ok + ")", null);
     }
 
@@ -187,7 +205,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
         }
         @JavascriptInterface public void tick() {
-            ui.post(new Runnable() { @Override public void run() { web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING); } });
+            ui.post(new Runnable() { @Override public void run() { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING); } });
         }
         @JavascriptInterface public String getReminder() {
             Context c = MainActivity.this;

@@ -18,6 +18,7 @@ var Engine = (function () {
   function spawn() {
     var url = URL.createObjectURL(new Blob([workerSrc], { type: 'application/javascript' }));
     worker = new Worker(url);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 5000);
     worker.onmessage = function (ev) {
       var p = pending[ev.data.id];
       if (!p) return;
@@ -26,9 +27,10 @@ var Engine = (function () {
       p.resolve(ev.data.result);
     };
     worker.onerror = function (e) { console.error('worker', e.message); };
-    ready = post({ action: 'boot', wasm: wasmBuf.slice(0) }, 30000).then(function () {
+    ready = post({ action: 'boot', wasm: wasmBuf.slice(0) }, 30000).then(function (b) {
+      if (!b || b.error) return b || { error: 'boot' };
       return post({ action: 'init', datasets: datasetMap() }, 30000);
-    }).then(function (r) { version = r.version || version; return r; });
+    }).then(function (r) { version = (r && r.version) || version; return r; });
     return ready;
   }
   function post(msg, timeout) {
@@ -50,8 +52,15 @@ var Engine = (function () {
   }
   function boot() {
     return loadAssets().then(function () {
-      try { return spawn(); }
-      catch (e) { return bootFallback(); }
+      var p;
+      try { p = spawn(); } catch (e) { return bootFallback(); }
+      return p.then(function (r) {
+        if (r && !r.error) return r;
+        // o SQLite não subiu no worker: roda na própria página (sem limite de tempo, mas funciona)
+        try { worker.terminate(); } catch (e) { }
+        Object.keys(pending).forEach(function (k) { clearTimeout(pending[k].timer); delete pending[k]; });
+        return bootFallback();
+      });
     }).catch(function (e) { console.error(e); return bootFallback(); });
   }
   function bootFallback() {
@@ -85,6 +94,7 @@ var Engine = (function () {
 /* Traduz mensagens de erro do SQLite para português. */
 function traduzErro(msg) {
   if (!msg) return '';
+  if (msg === 'interrompido') return 'A execução foi interrompida porque outra consulta travou o motor. Tente de novo.';
   if (msg === 'TIMEOUT') return 'A consulta demorou demais e foi interrompida. Será que tem uma recursão sem fim ou um JOIN sem condição?';
   var m, s = String(msg);
   var rules = [

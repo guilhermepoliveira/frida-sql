@@ -18,6 +18,11 @@ function FridaSqlCore(SQL) {
   }
   function fresh(name) { var t = template(name); return t ? new SQL.Database(t) : new SQL.Database(); }
 
+  // sqlite3_changes() só muda com INSERT/UPDATE/DELETE; depois de BEGIN, CREATE etc. ele repetiria o número antigo.
+  var DML = /^\s*(?:(?:--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)\s*)*(?:insert|update|delete|replace|with)\b/i;
+  function changesOf(db, cols, sqlText) { return cols.length || !DML.test(sqlText) ? 0 : db.getRowsModified(); }
+  var CELL_MAX = 10000;
+  function shortRow(r) { return r.map(function (v) { return typeof v === 'string' && v.length > CELL_MAX ? v.slice(0, CELL_MAX) + '…' : v; }); }
   function execAll(db, code, max) {
     var out = [];
     if (!code || !code.trim()) return out;
@@ -32,7 +37,7 @@ function FridaSqlCore(SQL) {
       var sqlText = '';
       try { sqlText = stmt.getSQL(); } catch (e) { }
       stmt.free();
-      out.push({ columns: cols, values: rows, total: total, changes: cols.length ? 0 : db.getRowsModified(), sql: sqlText });
+      out.push({ columns: cols, values: rows, total: total, changes: changesOf(db, cols, sqlText), sql: sqlText });
     }
     return out;
   }
@@ -64,7 +69,7 @@ function FridaSqlCore(SQL) {
     return { ok: true };
   }
   function cut(r) {
-    return { columns: r.columns, values: r.values.slice(0, DISPLAY_MAX), total: r.total, changes: r.changes || 0, sql: r.sql };
+    return { columns: r.columns, values: r.values.slice(0, DISPLAY_MAX).map(shortRow), total: r.total, changes: r.changes || 0, sql: r.sql };
   }
   function schemaOf(db) {
     var tabs = [];
@@ -140,10 +145,10 @@ function FridaSqlCore(SQL) {
         var it = lab.iterateStatements(m.code), idx = 0;
         for (var stmt of it) {
           var cols = stmt.getColumnNames(), rows = [], total = 0;
-          while (stmt.step()) { total++; if (rows.length < DISPLAY_MAX) rows.push(stmt.get()); }
+          while (stmt.step()) { total++; if (rows.length < DISPLAY_MAX) rows.push(shortRow(stmt.get())); }
           var s = ''; try { s = stmt.getSQL(); } catch (e) { }
           stmt.free();
-          list.push({ columns: cols, values: rows, total: total, changes: cols.length ? 0 : lab.getRowsModified(), sql: s });
+          list.push({ columns: cols, values: rows, total: total, changes: changesOf(lab, cols, s), sql: s });
           idx++;
         }
         return { results: list, ms: Date.now() - t0 };
