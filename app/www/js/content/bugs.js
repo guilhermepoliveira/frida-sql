@@ -29,7 +29,7 @@ WHERE tutor_id IS NULL
 ORDER BY nome;`,
     ordered: true,
     hint: "NULL não é um valor que se compara com `=`.",
-    exp: "Qualquer comparação com NULL usando `=` dá NULL (desconhecido), e o `WHERE` só deixa passar o que é verdadeiro. Para testar ausência de valor use `IS NULL` (e `IS NOT NULL` para o contrário)."
+    exp: "Qualquer comparação com NULL usando `=` dá UNKNOWN (desconhecido, que o SQLite mostra como NULL), e o `WHERE` só deixa passar o que é verdadeiro. Para testar ausência de valor use `IS NULL` (e `IS NOT NULL` para o contrário)."
   },
   {
     id: 'bug-03', title: 'Maiúscula faz diferença', level: 1, db: 'gatos',
@@ -405,7 +405,7 @@ ORDER BY data_pedido;`,
     alt: [`SELECT id, data_pedido, status FROM pedidos WHERE data_pedido BETWEEN '2026-11-13' AND '2026-12-13' ORDER BY data_pedido;`],
     ordered: true,
     hint: "No SQLite, quanto é '2026-12-13' - 30?",
-    exp: "O SQLite não tem tipo data: '2026-12-13' - 30 converte o texto em número (2026) e dá 1996, e qualquer texto é maior que qualquer número na comparação, então tudo passa. Use modificadores: `date('2026-12-13', '-30 days')`. No PostgreSQL seria `DATE '2026-12-13' - INTERVAL '30 days'`."
+    exp: "O SQLite não tem um tipo DATE (aqui as datas são texto): '2026-12-13' - 30 converte o texto em número (2026) e dá 1996, e qualquer texto é maior que qualquer número na comparação, então tudo passa. Use modificadores: `date('2026-12-13', '-30 days')`. No PostgreSQL seria `DATE '2026-12-13' - INTERVAL '30 days'`."
   },
   {
     id: 'bug-25', title: 'Pares repetidos de colegas de casa', level: 3, db: 'gatos',
@@ -470,7 +470,7 @@ ORDER BY data_pedido, id;`,
     alt: [`SELECT id, data_pedido, frete, ROUND(SUM(frete) OVER (ORDER BY data_pedido, id ROWS UNBOUNDED PRECEDING), 2) FROM pedidos ORDER BY data_pedido, id;`],
     ordered: true,
     hint: "O quadro padrão é `RANGE`: o que acontece com linhas empatadas no ORDER BY da janela?",
-    exp: "O quadro padrão (`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`) inclui todos os 'pares' da linha atual, ou seja, as linhas com o mesmo `data_pedido`. Um desempate único (`id`) ou um quadro `ROWS` faz o acumulado andar linha a linha."
+    exp: "Com ORDER BY na janela e sem quadro explícito, o quadro padrão (`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`) inclui todos os 'pares' da linha atual, ou seja, as linhas com o mesmo `data_pedido`. Um desempate único (`id`) ou um quadro `ROWS` faz o acumulado andar linha a linha."
   },
   {
     id: 'bug-29', title: 'A recursão subiu em vez de descer', level: 4, db: 'rh',

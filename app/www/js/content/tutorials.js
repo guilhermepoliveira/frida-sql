@@ -71,9 +71,16 @@ GROUP BY cidade
 ORDER BY gatos DESC;
 \`\`\`
 
-### Linhas não têm ordem
+### Linhas não têm ordem (e podem se repetir)
 
-Uma tabela relacional é um **conjunto**: as linhas não têm ordem garantida. Se você não escrever \`ORDER BY\`, o banco pode devolver as linhas em qualquer ordem, e essa ordem pode mudar amanhã (por causa de um índice novo, de uma atualização de versão, de paralelismo). Regra de ouro: **se a ordem importa, peça \`ORDER BY\`**.
+No modelo relacional de Codd, uma relação é um **conjunto** de linhas: sem ordem e sem duplicatas. O SQL do dia a dia se afasta um pouco disso: tabelas e resultados são **multiconjuntos** (em inglês, *bags*). Linhas idênticas podem aparecer mais de uma vez, numa tabela sem \`PRIMARY KEY\` nem \`UNIQUE\` e em quase todo \`SELECT\`. É por isso que o SQL tem \`DISTINCT\` (remove as repetições) e \`UNION ALL\` (junta sem removê-las):
+
+\`\`\`sql:gatos
+SELECT cor FROM gatos;            -- uma linha por gato, cores repetidas
+SELECT DISTINCT cor FROM gatos;   -- uma linha por cor
+\`\`\`
+
+A ordem, essa sim, não existe: as linhas não têm ordem garantida. Se você não escrever \`ORDER BY\`, o banco pode devolver as linhas em qualquer ordem, e essa ordem pode mudar amanhã (por causa de um índice novo, de uma atualização de versão, de paralelismo). Regra de ouro: **se a ordem importa, peça \`ORDER BY\`**.
 
 ### Integridade: o banco como guardião
 
@@ -96,7 +103,8 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
 2. Chaves primárias identificam linhas; chaves estrangeiras ligam tabelas.
 3. Você descreve o resultado e o otimizador escolhe o caminho.
 4. Toda consulta devolve uma tabela, que pode alimentar outra consulta.
-5. Sem \`ORDER BY\`, não existe ordem garantida.`,
+5. Sem \`ORDER BY\`, não existe ordem garantida.
+6. Resultados SQL podem ter linhas repetidas; \`DISTINCT\` as remove.`,
     quiz: [
       {
         "t": "mc",
@@ -120,7 +128,7 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
           "Só se a tabela tiver índice"
         ],
         "a": 0,
-        "exp": "Tabelas são conjuntos. A ordem só é garantida quando você escreve `ORDER BY`."
+        "exp": "As linhas de uma tabela não têm ordem. A ordem só é garantida quando você escreve `ORDER BY`."
       },
       {
         "t": "mc",
@@ -323,7 +331,7 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
 
 ### Três valores de verdade
 
-Em SQL, uma condição pode ser **verdadeira**, **falsa** ou **desconhecida** (*unknown*). Qualquer comparação com \`NULL\` usando \`=\`, \`<>\`, \`<\`, \`>\` resulta em desconhecido.
+Em SQL, uma condição pode ser **verdadeira** (TRUE), **falsa** (FALSE) ou **desconhecida** (UNKNOWN). Qualquer comparação com \`NULL\` usando \`=\`, \`<>\`, \`<\`, \`>\` resulta em UNKNOWN.
 
 \`\`\`sql:gatos
 SELECT NULL = NULL      AS igual,
@@ -333,7 +341,9 @@ SELECT NULL = NULL      AS igual,
        'Frida' || NULL  AS texto;
 \`\`\`
 
-No SQLite, "desconhecido" aparece como \`NULL\` no resultado. O ponto crucial: o \`WHERE\` só deixa passar linhas cuja condição é **verdadeira**. Desconhecido é descartado, igualzinho a falso.
+Repare numa sutileza: \`NULL\` é um **valor** que falta; UNKNOWN é um **valor de verdade**, o resultado de uma condição. O padrão SQL separa os dois, mas o SQLite não tem um tipo booleano próprio e **mostra UNKNOWN como NULL** no resultado (acima, \`igual\` e \`diferente\` são UNKNOWN exibidos como NULL; \`soma\` e \`texto\` são NULL de verdade, valores que faltam).
+
+O ponto crucial: o \`WHERE\` só deixa passar linhas cuja condição é **TRUE**. UNKNOWN é descartado, igualzinho a FALSE.
 
 ### Como testar NULL de verdade
 
@@ -351,9 +361,15 @@ O padrão SQL também tem \`IS DISTINCT FROM\`, uma comparação que trata dois 
 
 ### Tabelas-verdade que importam
 
-- \`TRUE AND NULL\` é desconhecido; \`FALSE AND NULL\` é **falso** (basta um lado falso).
-- \`TRUE OR NULL\` é **verdadeiro**; \`FALSE OR NULL\` é desconhecido.
-- \`NOT NULL\` (a negação de desconhecido) continua desconhecido.
+| Expressão | Resultado |
+|---|---|
+| TRUE AND UNKNOWN | UNKNOWN |
+| FALSE AND UNKNOWN | FALSE (basta um lado falso) |
+| TRUE OR UNKNOWN | TRUE (basta um lado verdadeiro) |
+| FALSE OR UNKNOWN | UNKNOWN |
+| NOT UNKNOWN | UNKNOWN |
+
+Não confunda \`NOT UNKNOWN\` (a negação de um valor de verdade desconhecido) com a restrição \`NOT NULL\` de uma coluna nem com o teste \`IS NOT NULL\`: são três coisas diferentes.
 
 Esse último item explica por que \`WHERE NOT (estoque > 10)\` também não devolve o petisco sem estoque informado:
 
@@ -372,7 +388,21 @@ SELECT nome, estoque,
 FROM petiscos;
 \`\`\`
 
-O "Petisco Dental" tem \`estoque\` NULL: as duas colunas dão NULL (desconhecido) para ele, então ele não passa nem em \`WHERE estoque > 10\` nem em \`WHERE NOT (estoque > 10)\`. Ele simplesmente some.
+O "Petisco Dental" tem \`estoque\` NULL: as duas colunas dão UNKNOWN (exibido como NULL) para ele, então ele não passa nem em \`WHERE estoque > 10\` nem em \`WHERE NOT (estoque > 10)\`. Ele simplesmente some.
+
+### WHERE e CHECK tratam UNKNOWN de jeitos opostos
+
+O \`WHERE\` só **mantém** as linhas em que a condição é TRUE. Já uma restrição \`CHECK\` só **rejeita** a linha quando a condição é FALSE. Resultado: UNKNOWN é descartado pelo WHERE, mas **aceito** pelo CHECK.
+
+\`\`\`sql:gatos
+CREATE TABLE pesagens (gato_id INTEGER, peso_kg REAL CHECK (peso_kg > 0));
+INSERT INTO pesagens VALUES (1, 4.2), (2, NULL);   -- o NULL passa no CHECK
+
+SELECT gato_id, peso_kg, peso_kg > 0 AS condicao
+FROM pesagens;
+\`\`\`
+
+As duas linhas entraram: para o peso NULL, \`peso_kg > 0\` é UNKNOWN, e o CHECK só barraria um FALSE (um peso de -1, por exemplo). Mas um \`WHERE peso_kg > 0\` sobre essa tabela devolveria só a linha do gato 1. Se a coluna não pode ficar vazia, declare também \`NOT NULL\`.
 
 ### Agregações ignoram NULL
 
@@ -700,6 +730,10 @@ A chave primária (\`PRIMARY KEY\`) garante duas coisas: o valor é **único** e
 - **Chave natural**: um dado do mundo real, como CPF ou código de barras. Tem significado, mas pode mudar ou ter exceções.
 - **Chave composta**: formada por mais de uma coluna. Em \`itens_pedido\`, a chave é \`(pedido_id, produto_id)\`: o mesmo produto não aparece duas vezes no mesmo pedido.
 
+Substituta ou natural não é uma regra, é uma escolha: muitos sistemas preferem o id sem significado porque nomes, telefones e até documentos mudam ou são corrigidos, mas uma chave natural estável (a sigla de um país, por exemplo) também serve.
+
+Os nomes formais ajudam a conversar sobre isso. Uma **superchave** é qualquer conjunto de colunas que identifica a linha. Uma **chave candidata** é uma superchave mínima: tirando qualquer coluna dela, a unicidade se perde. A **chave primária** é a candidata escolhida; as outras candidatas são **chaves alternativas** e ganham \`UNIQUE\`. E chave é regra do negócio, não coincidência dos dados: os dados podem mostrar que uma candidata falhou (achando uma repetição), mas nunca provar que ela vale para sempre.
+
 \`\`\`sql:loja
 SELECT pedido_id, produto_id, quantidade, preco_unit
 FROM itens_pedido
@@ -726,10 +760,13 @@ Ela também protege a outra ponta: por padrão, o banco recusa apagar um cliente
 
 | Ação | Ao apagar o pai... |
 |---|---|
-| \`NO ACTION\` / \`RESTRICT\` | recusa a exclusão (padrão) |
+| \`NO ACTION\` | recusa a exclusão (o padrão), verificando no fim do comando |
+| \`RESTRICT\` | recusa a exclusão na hora |
 | \`CASCADE\` | apaga também os filhos |
 | \`SET NULL\` | coloca NULL na coluna dos filhos |
 | \`SET DEFAULT\` | coloca o valor padrão |
+
+\`NO ACTION\` e \`RESTRICT\` parecem iguais, mas não são sinônimos: o \`RESTRICT\` recusa imediatamente, enquanto o \`NO ACTION\` só confere no fim do comando (e, numa restrição \`DEFERRABLE\`, pode esperar até o \`COMMIT\`). Na maioria dos casos o efeito é o mesmo; a diferença aparece quando o próprio comando, ou a transação, conserta a referência antes da verificação.
 
 \`\`\`sql
 CREATE TABLE itens (
@@ -859,12 +896,26 @@ SELECT COUNT(*) AS total, COUNT(tutor_id) AS com_tutor
 FROM gatos;
 \`\`\`
 
-### INNER JOIN: só quem tem par
+### O modelo certo: combinações filtradas
 
+Muita gente aprende JOIN com diagramas de Venn (dois círculos que se cruzam). Esse desenho engana: Venn serve para operações de **conjunto** entre tabelas com as mesmas colunas (\`UNION\`, \`INTERSECT\`, \`EXCEPT\`). Um JOIN é outra coisa: ele forma **todas as combinações** de uma linha de A com uma linha de B (o produto cartesiano) e fica só com as combinações em que o \`ON\` é verdadeiro.
+
+Veja isso com 3 gatos e 2 tutores. A coluna \`on_ok\` mostra o valor da condição \`g.tutor_id = t.id\` em cada combinação:
+
+\`\`\`sql:gatos
+SELECT g.nome AS gato, g.tutor_id, t.id AS id_tutor, t.nome AS tutor,
+       g.tutor_id = t.id AS on_ok
+FROM gatos g
+CROSS JOIN tutores t
+WHERE g.id <= 3 AND t.id <= 2
+ORDER BY g.id, t.id;
 \`\`\`
-gatos      tutores
- [ A ( B ) C ]       → só a interseção B
-\`\`\`
+
+São 3 × 2 = 6 combinações. O \`INNER JOIN\` fica com as 2 em que \`on_ok\` é 1 (Frida com Guilherme e Giovana, Tom com Bruno Lima). A Mia não encontrou par nesse recorte: o INNER a descarta, e o LEFT a manteria com NULL no lado do tutor.
+
+Pensar em combinações explica o que o Venn não mostra: uma linha pode aparecer **várias vezes**. Guilherme e Giovana têm 3 gatos, então aparecem em 3 linhas do JOIN. É daí que vem a "explosão de linhas" que você verá no fim deste guia.
+
+### INNER JOIN: só quem tem par
 
 O \`INNER JOIN\` (ou só \`JOIN\`) devolve apenas as combinações em que a condição é verdadeira. Gato sem tutor some; tutor sem gato também.
 
@@ -879,11 +930,7 @@ Resultado: 23 linhas. O Zeca e o Fumaça, gatos de rua, ficaram de fora.
 
 ### LEFT JOIN: todos da esquerda
 
-\`\`\`
- [ A ( B ) ] C      → A e B; quem está só em A vem com NULL do lado direito
-\`\`\`
-
-O \`LEFT JOIN\` mantém **todas** as linhas da tabela da esquerda. Quando não há par, as colunas da direita vêm NULL.
+O \`LEFT JOIN\` faz o mesmo que o INNER e depois devolve também cada linha da esquerda que **não** encontrou nenhum par, completando as colunas da direita com NULL.
 
 \`\`\`sql:gatos
 SELECT g.nome AS gato, COALESCE(t.nome, '(de rua)') AS tutor
@@ -926,11 +973,7 @@ Repare que os clientes sem nenhum pedido cancelado aparecem com zero. Se \`p.sta
 ### RIGHT e FULL JOIN
 
 - \`RIGHT JOIN\` é o espelho do LEFT: mantém todas as linhas da direita. Quase sempre dá para reescrever como LEFT trocando a ordem das tabelas, e é o que a maioria das equipes prefere.
-- \`FULL [OUTER] JOIN\` mantém **todas as linhas dos dois lados**, completando com NULL onde falta par.
-
-\`\`\`
- [ A ( B ) C ]      → A, B e C
-\`\`\`
+- \`FULL [OUTER] JOIN\` devolve os pares e também as linhas **dos dois lados** que ficaram sem par, completando com NULL onde falta.
 
 \`\`\`sql:rh
 SELECT d.nome AS departamento, f.nome AS funcionario
@@ -939,7 +982,20 @@ FULL OUTER JOIN departamentos d ON d.id = f.departamento_id
 WHERE f.id IS NULL OR d.id IS NULL;
 \`\`\`
 
-O SQLite suporta \`RIGHT\` e \`FULL JOIN\` desde a versão 3.39. O **MySQL não tem FULL JOIN**: lá se simula com \`LEFT JOIN ... UNION ... RIGHT JOIN\`.
+O SQLite suporta \`RIGHT\` e \`FULL JOIN\` desde a versão 3.39. O **MySQL não tem FULL JOIN**. Lá se simula com o LEFT JOIN inteiro mais **só** as linhas da direita que ficaram sem par, unidos com \`UNION ALL\`:
+
+\`\`\`sql:rh
+SELECT d.nome AS departamento, f.nome AS funcionario
+FROM funcionarios f
+LEFT JOIN departamentos d ON d.id = f.departamento_id
+UNION ALL
+SELECT d.nome, f.nome
+FROM departamentos d
+LEFT JOIN funcionarios f ON f.departamento_id = d.id
+WHERE f.id IS NULL;
+\`\`\`
+
+Não use \`UNION\` (sem ALL) para isso. Ele remove **todas** as linhas repetidas, inclusive as que o FULL JOIN devolveria de propósito: dois funcionários com o mesmo nome no mesmo departamento virariam uma linha só. O SQL trabalha com multiconjuntos (linhas podem se repetir), e o \`UNION\` é uma união de conjuntos.
 
 ### CROSS JOIN: todas as combinações
 
@@ -985,11 +1041,11 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
 
 | JOIN | Mantém |
 |---|---|
-| \`INNER\` | só pares encontrados |
-| \`LEFT\` | toda a esquerda |
-| \`RIGHT\` | toda a direita |
-| \`FULL\` | tudo dos dois lados |
-| \`CROSS\` | todas as combinações |`,
+| \`CROSS\` | todas as combinações (o ponto de partida) |
+| \`INNER\` | só as combinações em que o ON é verdadeiro |
+| \`LEFT\` | os pares + as linhas da esquerda sem par |
+| \`RIGHT\` | os pares + as linhas da direita sem par |
+| \`FULL\` | os pares + as linhas sem par dos dois lados |`,
     quiz: [
       {
         "t": "predict",
@@ -1283,9 +1339,12 @@ ORDER BY ano, pedidos DESC;
 
 Tudo o que aparece no \`SELECT\` precisa ser **coluna do GROUP BY** ou **estar dentro de uma agregação**. Pense: num grupo de 73 pedidos entregues, qual \`data_pedido\` mostrar? Não há resposta única.
 
-- PostgreSQL, SQL Server e Oracle **recusam** a consulta com erro.
-- MySQL recusa desde a 5.7 (modo \`ONLY_FULL_GROUP_BY\`), a menos que o modo seja desligado.
-- O SQLite **aceita** e escolhe o valor de uma linha qualquer do grupo. Há uma exceção útil: com \`MIN()\` ou \`MAX()\`, as outras colunas vêm da linha que tem o mínimo ou máximo.
+Essa é a regra prática. A regra formal do padrão SQL é: toda coluna fora de agregação precisa ser **funcionalmente dependente** das colunas do GROUP BY, ou seja, determinada por elas. Se você agrupa por \`c.id\`, a chave primária de clientes, cada grupo tem um único \`c.nome\`, e não há ambiguidade.
+
+- PostgreSQL aceita colunas determinadas pela chave primária agrupada (\`GROUP BY c.id\` com \`c.nome\` no SELECT) e recusa as demais com erro.
+- MySQL, desde a 5.7 (modo \`ONLY_FULL_GROUP_BY\`), também detecta dependências funcionais e recusa o resto, a menos que o modo seja desligado.
+- SQL Server e Oracle seguem a regra prática: a coluna precisa estar no GROUP BY ou agregada.
+- O SQLite **aceita** qualquer coluna e escolhe o valor de uma linha qualquer do grupo. Há uma exceção útil: com um único \`MIN()\` ou \`MAX()\`, as outras colunas vêm da linha que tem o mínimo ou o máximo.
 
 \`\`\`sql:gatos
 SELECT cor, nome, MAX(peso_kg) AS peso
@@ -1737,7 +1796,7 @@ Dados reais podem ter ciclos (A gerencia B, que gerencia A), e a recursão roda 
 
 - Um contador de profundidade com limite: \`WHERE nivel < 20\`.
 - Guardar o caminho e não revisitar: \`WHERE caminho NOT LIKE '%/' || f.id || '/%'\`.
-- Usar \`UNION\` em vez de \`UNION ALL\`: linhas exatamente repetidas são descartadas, o que interrompe ciclos simples (mas custa mais).
+- Usar \`UNION\` em vez de \`UNION ALL\`: linhas exatamente repetidas são descartadas, o que interrompe o ciclo **só** se a linha não carregar contador de nível nem caminho. Com eles, cada volta no ciclo gera uma linha diferente (o nível ou o caminho mudou), e o UNION não para nada. Além disso, custa mais.
 - PostgreSQL 14+ tem a cláusula \`CYCLE\` e o SQL Server tem \`OPTION (MAXRECURSION n)\` (padrão 100).
 
 ### Somando por toda a árvore
@@ -1952,7 +2011,7 @@ Note a ordem invertida dos argumentos de \`DATEDIFF\` entre MySQL e SQL Server: 
 
 ### Resumo
 
-- No SQLite, datas são texto ISO; use \`date\`, \`datetime\`, \`strftime\`, \`julianday\`.
+- No SQLite não há tipo DATE; o mais comum (e recomendado) é guardar texto ISO e usar \`date\`, \`datetime\`, \`strftime\`, \`julianday\`.
 - Modificadores são aplicados em sequência; meses curtos podem surpreender.
 - Diferenças: \`julianday(b) - julianday(a)\`.
 - Agrupe com \`strftime('%Y-%m', ...)\`; filtre com intervalos semiabertos.
@@ -3391,6 +3450,8 @@ Agora a chave da tabela passa a ser \`(pedido, produto)\`.
 
 **Regra**: estar na 1FN e toda coluna que não é chave depender da **chave inteira**, não de um pedaço dela. Só importa quando a chave é composta.
 
+Na linguagem formal: nenhum atributo **não primo** (que não faz parte de *nenhuma* chave candidata) pode depender de parte de uma chave candidata.
+
 Com a chave \`(pedido, produto)\`, a coluna \`data\` depende só de \`pedido\`; o preço do catálogo depende só de \`produto\`. São **dependências parciais**. A solução é separar:
 
 - \`pedidos(pedido, data, cliente)\`
@@ -3409,6 +3470,8 @@ Em \`pedidos(pedido, data, cliente, cidade_cliente, telefone)\`, temos \`pedido 
 - \`pedidos(id, data, cliente_id)\`
 
 Um resumo muito citado: na 3FN, toda coluna depende **da chave, da chave inteira e de nada além da chave**.
+
+Essa é a versão de bolso. A definição formal diz: para toda dependência X → A (com A fora de X), **X é superchave** ou **A é primo** (faz parte de alguma chave candidata). Essa brecha do "A é primo" é exatamente o que separa a 3FN da BCNF.
 
 > A Frida resume normalização assim: cada coisa no seu potinho. Ração num, água noutro, e o vaso... bom, o vaso no chão.
 
@@ -3437,7 +3500,7 @@ GROUP BY pedido_id;
 
 ### Além da 3FN
 
-- **BCNF** (Boyce-Codd): uma versão mais estrita da 3FN, para casos com várias chaves candidatas sobrepostas.
+- **BCNF** (Boyce-Codd): para toda dependência X → A (com A fora de X), X precisa ser superchave, sem a brecha do "A é primo". O exemplo clássico: em \`aulas(aluno, disciplina, professor)\`, cada aluno tem um único professor por disciplina (\`aluno, disciplina → professor\`) e cada professor dá uma só disciplina (\`professor → disciplina\`). As chaves candidatas são (aluno, disciplina) e (aluno, professor), então \`disciplina\` é primo e a tabela está na 3FN. Mas viola a BCNF: \`professor\` determina \`disciplina\` sem ser superchave. Separar em \`(professor, disciplina)\` e \`(aluno, professor)\` é **sem perda** (juntando, os dados voltam), mas a regra "um professor por disciplina para cada aluno" deixa de ser garantida por uma chave.
 - **4FN e 5FN**: tratam dependências multivaloradas e de junção; aparecem pouco no dia a dia.
 
 Na prática, chegar à 3FN resolve a imensa maioria dos sistemas transacionais.
@@ -3684,6 +3747,8 @@ A estrutura mais comum é a **árvore B** (B-tree; o SQLite usa B-trees nos índ
 - **Ordenação pronta**: \`ORDER BY\` na mesma ordem do índice dispensa ordenar.
 - **Prefixos de texto**: \`LIKE 'abc%'\` (em condições específicas).
 
+Nos bancos servidores (PostgreSQL, MySQL/InnoDB, SQL Server, Oracle), o índice chamado de "B-tree" é, na prática, uma **B+tree**: os valores ficam todos nas folhas, e as folhas são encadeadas em ordem. Achado o começo de um intervalo, o banco só segue a corrente de folhas, e é isso que torna as buscas por intervalo baratas.
+
 Uma busca numa árvore B custa algo proporcional a log(n): em uma tabela de 1 milhão de linhas, umas poucas leituras de página em vez de milhares.
 
 ### Vendo o efeito no SQLite
@@ -3758,7 +3823,7 @@ Um índice em \`(cliente_id, data_pedido)\` está ordenado primeiro por cliente 
 - \`WHERE cliente_id = 7 AND data_pedido >= '2026-01-01'\`
 - \`WHERE cliente_id = 7 ORDER BY data_pedido\`
 
-Mas **não** serve bem para \`WHERE data_pedido >= '2026-01-01'\` sozinho, porque as datas estão espalhadas entre os clientes. É a **regra do prefixo à esquerda**: o índice é útil a partir da primeira coluna. Na chave composta de \`itens_pedido (pedido_id, produto_id)\` dá para ver isso:
+Mas **não** permite descer direto até as datas num \`WHERE data_pedido >= '2026-01-01'\` sozinho, porque as datas estão espalhadas entre os clientes. É a **regra do prefixo à esquerda**: a busca direta no índice começa pela primeira coluna. Na chave composta de \`itens_pedido (pedido_id, produto_id)\` dá para ver isso:
 
 \`\`\`sql:loja
 EXPLAIN QUERY PLAN
@@ -3771,6 +3836,18 @@ O plano é \`SCAN\`: \`produto_id\` é a segunda coluna do índice. Já com \`pe
 EXPLAIN QUERY PLAN
 SELECT * FROM itens_pedido WHERE pedido_id = 3;
 \`\`\`
+
+A regra do prefixo é a regra principal, mas não a história toda. Há dois jeitos de um índice ainda ajudar quando o filtro é só na segunda coluna:
+
+**Varredura completa do índice.** Se o índice tem todas as colunas de que a consulta precisa (ele *cobre* a consulta), ler o índice inteiro costuma ser mais barato que ler a tabela. Veja o SQLite fazer isso:
+
+\`\`\`sql:loja
+EXPLAIN QUERY PLAN
+SELECT pedido_id FROM itens_pedido WHERE produto_id = 3;
+\`\`\`
+
+O plano diz \`SCAN itens_pedido USING COVERING INDEX\`: ainda é uma varredura (lê tudo), só que de uma estrutura menor.
+***Skip scan.*** Quando a primeira coluna tem **poucos valores distintos**, o otimizador pode fazer uma busca direta para cada valor dela, "pulando" de grupo em grupo. Oracle (desde o 9i), MySQL (8.0.13+), PostgreSQL (18+) e o próprio SQLite (quando o \`ANALYZE\` mostrou poucos valores distintos) sabem fazer isso. Com muitos valores distintos na primeira coluna, não compensa.
 
 Regra prática para ordenar colunas num índice composto: **igualdades primeiro, depois intervalos ou ordenação**.
 
@@ -3792,7 +3869,7 @@ O SQL Server permite acrescentar colunas só para cobertura com \`INCLUDE (...)\
 - **Funções na coluna**: \`WHERE lower(email) = 'x'\` não usa o índice em \`email\`. Solução: índice de expressão (\`CREATE INDEX ... ON clientes (lower(email))\`, aceito por SQLite, PostgreSQL e Oracle, e pelo MySQL 8.0.13+ com parênteses extras) ou normalizar o dado na gravação.
 - **Curinga no começo**: \`LIKE '%gato'\`.
 - **Conversões implícitas** de tipo entre a coluna e o valor.
-- **Baixa seletividade**: se o filtro devolve metade da tabela, ler tudo sequencialmente pode ser mais barato, e o otimizador escolhe o \`SCAN\` de propósito.
+- **Filtro pouco seletivo**: a *seletividade* de um filtro é a fração das linhas que passa nele. Um filtro que devolve 0,1% da tabela é muito seletivo; um que devolve metade é pouco seletivo, e aí ler tudo sequencialmente pode ser mais barato, e o otimizador escolhe o \`SCAN\` de propósito.
 
 \`\`\`sql:loja
 EXPLAIN QUERY PLAN
@@ -3828,7 +3905,7 @@ Cada índice precisa ser atualizado em todo \`INSERT\`, \`UPDATE\` (das colunas 
           "WHERE frete > 10"
         ],
         "a": 0,
-        "exp": "Pela regra do prefixo à esquerda, o índice serve a partir da primeira coluna (cliente_id)."
+        "exp": "Pela regra do prefixo à esquerda, a busca direta no índice começa pela primeira coluna (cliente_id), e a data refina dentro de cada cliente. Só pela data, no máximo o banco varreria o índice ou tentaria um skip scan, que não compensa com muitos clientes distintos."
       },
       {
         "t": "mc",
@@ -4117,6 +4194,8 @@ Quando duas transações rodam ao mesmo tempo, sem isolamento suficiente, aparec
 
 ### Níveis de isolamento do padrão SQL
 
+O padrão define quatro níveis pelos fenômenos que cada um proíbe:
+
 | Nível | Leitura suja | Não repetível | Fantasma |
 |---|---|---|---|
 | READ UNCOMMITTED | pode | pode | pode |
@@ -4124,13 +4203,27 @@ Quando duas transações rodam ao mesmo tempo, sem isolamento suficiente, aparec
 | REPEATABLE READ | não | não | pode |
 | SERIALIZABLE | não | não | não |
 
-O padrão define o mínimo; cada banco implementa do seu jeito:
+Essa tabela é **incompleta**. Um estudo clássico (Berenson e outros, 1995) mostrou que proibir esses três fenômenos não basta para que o resultado seja *serializável*, isto é, equivalente a rodar as transações uma depois da outra em **alguma** ordem. Faltam a atualização perdida e o desvio de escrita, e falta um nível que quase todo banco moderno usa:
 
-- **PostgreSQL**: padrão READ COMMITTED. Nunca permite leitura suja (READ UNCOMMITTED se comporta como READ COMMITTED). Seu REPEATABLE READ usa *snapshot* e também evita fantasmas; SERIALIZABLE detecta conflitos e aborta uma das transações.
-- **MySQL (InnoDB)**: padrão REPEATABLE READ, com *snapshot* para leituras e travas de intervalo (*gap locks*) para escritas.
-- **SQL Server**: padrão READ COMMITTED com travas; com a opção \`READ_COMMITTED_SNAPSHOT\` passa a usar versões de linha (é o padrão no Azure SQL Database). Também oferece o nível SNAPSHOT.
-- **Oracle**: padrão READ COMMITTED baseado em versões; oferece também SERIALIZABLE (na prática, isolamento de *snapshot*).
+| Nível | Leitura suja | Não repetível | Fantasma | Atualização perdida | Desvio de escrita |
+|---|---|---|---|---|---|
+| READ COMMITTED | não | pode | pode | pode | pode |
+| Snapshot (SI) | não | não | não | não | **pode** |
+| Serializável de verdade | não | não | não | não | não |
+
+No **isolamento de snapshot** (SI), cada transação lê uma foto do banco tirada no início dela, e, se duas transações alteram a **mesma** linha, a segunda a confirmar é abortada. Duas transações que alteram linhas **diferentes** não conflitam, e é por isso que o SI deixa passar o desvio de escrita do médico de plantão.
+
+### Cada banco implementa do seu jeito
+
+- **PostgreSQL**: padrão READ COMMITTED. Nunca permite leitura suja (READ UNCOMMITTED se comporta como READ COMMITTED). Seu REPEATABLE READ é *snapshot*: evita fantasmas e aborta a transação quando detecta uma atualização concorrente da mesma linha, mas permite o desvio de escrita. O SERIALIZABLE usa o SSI (*serializable snapshot isolation*): detecta os padrões perigosos e aborta uma das transações, que a aplicação deve repetir. Esse sim é serializável.
+- **MySQL (InnoDB)**: padrão REPEATABLE READ. O SELECT comum lê o *snapshot*, mas UPDATE, DELETE e \`SELECT ... FOR UPDATE\` leem a versão **atual** da linha e usam travas de intervalo (*next-key locks*). Por isso o fluxo "ler no app → calcular → gravar o valor" sofre **atualização perdida** mesmo em REPEATABLE READ, se você não usar \`FOR UPDATE\`. O SERIALIZABLE do InnoDB transforma os SELECTs em leituras com trava compartilhada.
+- **SQL Server**: padrão READ COMMITTED com travas; com a opção \`READ_COMMITTED_SNAPSHOT\` passa a usar versões de linha (é o padrão no Azure SQL Database). O nível SNAPSHOT é isolamento de snapshot (permite desvio de escrita); o SERIALIZABLE usa travas de intervalo de chave e é serializável.
+- **Oracle**: padrão READ COMMITTED baseado em versões. O nível que ele chama de SERIALIZABLE é, na verdade, isolamento de *snapshot*: evita leitura suja, não repetível e fantasma, mas **permite o desvio de escrita**.
 - **SQLite**: as transações são **serializáveis**, porque só um escritor atua por vez no banco inteiro.
+
+> Moral da Frida: o nome do nível não garante o comportamento. Leia a documentação do seu banco antes de confiar no "SERIALIZABLE".
+
+Para evitar o desvio de escrita onde o nível não ajuda, trave as linhas lidas com \`SELECT ... FOR UPDATE\`, *materialize* o conflito (todas as transações gravam numa mesma linha "árbitro", como a do plantão do dia) ou use um SERIALIZABLE de verdade e repita a transação quando ela for abortada.
 
 \`\`\`sql
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
@@ -4208,7 +4301,19 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
           "Só acontece em READ UNCOMMITTED; em READ COMMITTED o saldo fica certo"
         ],
         "a": 0,
-        "exp": "É a atualização perdida: cada sessão grava um valor calculado sobre uma leitura antiga, e quem grava por último apaga o efeito da outra. Em READ COMMITTED, o padrão de PostgreSQL, SQL Server e Oracle, isso acontece sem erro nenhum. `SET saldo = saldo - 200` usa o valor atual no momento da gravação; `SELECT ... FOR UPDATE` ou o controle otimista com uma coluna `versao` também resolvem."
+        "exp": "É a atualização perdida: cada sessão grava um valor calculado sobre uma leitura antiga, e quem grava por último apaga o efeito da outra. Em READ COMMITTED, o padrão de PostgreSQL, SQL Server e Oracle, isso acontece sem erro nenhum, e no REPEATABLE READ padrão do MySQL também. `SET saldo = saldo - 200` usa o valor atual no momento da gravação; `SELECT ... FOR UPDATE` ou o controle otimista com uma coluna `versao` também resolvem."
+      },
+      {
+        "t": "mc",
+        "q": "Regra: pelo menos um médico de plantão. Ana e Bruno estão de plantão; cada um, numa transação, confere que o outro continua de plantão e se tira da escala. Os dois confirmam no Oracle em SERIALIZABLE. O que acontece?",
+        "opts": [
+          "Os dois confirmam e ninguém fica de plantão (desvio de escrita)",
+          "O Oracle aborta a segunda transação, porque SERIALIZABLE sempre equivale a rodar em série",
+          "As duas transações entram em deadlock",
+          "A segunda transação lê o dado não confirmado da primeira"
+        ],
+        "a": 0,
+        "exp": "O SERIALIZABLE do Oracle é isolamento de snapshot. Cada transação alterou uma linha diferente, então o snapshot não vê conflito. Para impedir, use `SELECT ... FOR UPDATE` nas linhas lidas, uma linha árbitro que todos atualizam, ou um SERIALIZABLE de verdade, como o do PostgreSQL (SSI)."
       }
     ]
   },
@@ -4307,6 +4412,8 @@ WHEN NOT MATCHED THEN INSERT (id, nome, categoria_id, preco)
 \`\`\`
 
 No Oracle, a fonte usa \`FROM dual\` e a palavra \`AS\` não é aceita para apelidos de tabela; o SQL Server exige \`;\` no fim do \`MERGE\`. No MySQL, a forma antiga com \`VALUES(preco)\` dentro do \`UPDATE\` ainda funciona, mas está marcada como obsoleta.
+
+Com várias sessões ao mesmo tempo, as formas não são equivalentes. O \`ON CONFLICT\` e o \`ON DUPLICATE KEY UPDATE\` são atômicos: o banco resolve o conflito na própria chave. Já o \`MERGE\` decide "existe ou não" antes de gravar: no SQL Server, sem a dica \`WITH (HOLDLOCK)\` no alvo, duas sessões podem decidir juntas que a linha não existe e uma delas bate na chave; no PostgreSQL, o MERGE também pode dar violação de unicidade sob concorrência. E o "SELECT para ver se existe, depois INSERT" feito na aplicação tem a mesma corrida.
 
 > Upsert é como a Frida no sofá: se o lugar está vago, ela deita; se já tem alguém, ela "atualiza" o ocupante.
 

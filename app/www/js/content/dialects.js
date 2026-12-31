@@ -963,7 +963,7 @@ O cliente de linha de comando se chama **mysql**.
               'Cria um índice no campo'
             ],
             a: 0,
-            exp: 'No MySQL, `->` extrai (ainda como JSON) e `->>` extrai e "desaspa". O caminho começa com `$`.'
+            exp: 'No MySQL, `->` extrai (ainda como JSON) e `->>` extrai e "desaspa". O caminho começa com `$`, como no SQLite. Cuidado ao migrar para o PostgreSQL: lá `->>` recebe o **nome da chave** (`dados ->> \'cidade\'`), não um caminho com `$`, e sempre devolve texto.'
           }
         ]
       },
@@ -1081,13 +1081,13 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'Você precisa de um `FULL OUTER JOIN` no MySQL. O que fazer?',
             opts: [
-              'Combinar um LEFT JOIN e um RIGHT JOIN com UNION, porque o MySQL não tem FULL OUTER JOIN',
+              'Fazer o LEFT JOIN e juntar, com UNION ALL, só as linhas do RIGHT JOIN que ficaram sem par (`WHERE a.id IS NULL`)',
+              'Juntar um LEFT JOIN e um RIGHT JOIN com UNION (sem ALL), que tira as linhas repetidas',
               'Escrever FULL OUTER JOIN normalmente',
-              'Usar CROSS JOIN',
-              'Usar NATURAL JOIN'
+              'Usar CROSS JOIN'
             ],
             a: 0,
-            exp: 'O MySQL não implementa FULL OUTER JOIN. O `UNION` (sem ALL) remove as linhas que aparecem nos dois lados.'
+            exp: 'O MySQL não implementa FULL OUTER JOIN. O LEFT JOIN já traz os pares e as sobras da esquerda; falta acrescentar só as sobras da direita, com UNION ALL. O `UNION` sem ALL parece funcionar, mas remove também as linhas repetidas legítimas: dois pares idênticos virariam um só.'
           }
         ]
       },
@@ -1099,7 +1099,7 @@ O cliente de linha de comando se chama **mysql**.
             q: 'Qual é o nível de isolamento padrão do InnoDB?',
             opts: ['REPEATABLE READ', 'READ COMMITTED', 'SERIALIZABLE', 'READ UNCOMMITTED'],
             a: 0,
-            exp: 'O MySQL é o "diferentão": PostgreSQL, SQL Server e Oracle começam em READ COMMITTED. No REPEATABLE READ, leituras repetidas na mesma transação veem o mesmo retrato dos dados.'
+            exp: 'O MySQL é o "diferentão": PostgreSQL, SQL Server e Oracle começam em READ COMMITTED. No REPEATABLE READ, os SELECTs comuns da transação veem o mesmo retrato dos dados. Já UPDATE, DELETE e `SELECT ... FOR UPDATE` leem a versão atual da linha: ler no app, calcular e gravar o valor ainda sofre atualização perdida se você não usar `FOR UPDATE`.'
           },
           {
             t: 'fill',
@@ -1203,7 +1203,7 @@ O cliente de linha de comando se chama **mysql**.
               'WHERE cliente_id + 0 = 7'
             ],
             a: 0,
-            exp: 'Índices compostos funcionam da esquerda para a direita (prefixo mais à esquerda). Funções ou contas sobre a coluna também impedem o uso direto do índice.'
+            exp: 'Índices compostos funcionam da esquerda para a direita (prefixo mais à esquerda): a busca direta começa por `cliente_id`. Desde o 8.0.13, o MySQL até consegue um *skip scan* só pela segunda coluna, mas ele só compensa quando a primeira tem poucos valores distintos, o que não é o caso de clientes. Funções ou contas sobre a coluna também impedem o uso direto do índice.'
           }
         ]
       }
@@ -1616,7 +1616,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
               'WHEN MATCHED THEN UPDATE SET qtd = origem.qtd',
               'WHEN NOT MATCHED THEN INSERT (produto_id, qtd) VALUES (origem.produto_id, origem.qtd);'
             ],
-            exp: 'Alvo, origem, condição de casamento e o que fazer em cada caso. Também existe `WHEN NOT MATCHED BY SOURCE` (linhas que só existem no alvo).'
+            exp: 'Alvo, origem, condição de casamento e o que fazer em cada caso. Também existe `WHEN NOT MATCHED BY SOURCE` (linhas que só existem no alvo). Com várias sessões ao mesmo tempo, use `MERGE estoque WITH (HOLDLOCK) AS alvo`: sem essa trava, duas sessões podem decidir "não existe" juntas e inserir em dobro (ou bater na chave).'
           },
           {
             t: 'fill',
@@ -2386,7 +2386,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             q: 'Qual destes níveis de isolamento o Oracle **não** oferece?',
             opts: ['READ UNCOMMITTED', 'READ COMMITTED', 'SERIALIZABLE', 'READ ONLY'],
             a: 0,
-            exp: 'O padrão é READ COMMITTED. O Oracle nunca deixa ler dados não confirmados, então READ UNCOMMITTED simplesmente não existe.'
+            exp: 'O padrão é READ COMMITTED. O Oracle nunca deixa ler dados não confirmados, então READ UNCOMMITTED simplesmente não existe. E o nível que ele chama de SERIALIZABLE é, na verdade, isolamento de snapshot: ainda permite o desvio de escrita (*write skew*).'
           },
           {
             t: 'mc',
@@ -2781,7 +2781,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
               'SELECT nome, date(nascimento, \'+1 year\') FROM gatos WHERE strftime(\'%Y\', nascimento) = \'2024\' ORDER BY nascimento;'
             ],
             ordered: true,
-            exp: 'No SQLite, datas são textos no formato ISO (AAAA-MM-DD) e as funções `date`, `datetime` e `strftime` recebem modificadores como `\'+1 year\'` e `\'-7 days\'`.'
+            exp: 'O SQLite não tem um tipo DATE; aqui as datas estão guardadas como texto ISO (AAAA-MM-DD), o formato recomendado, e as funções `date`, `datetime` e `strftime` recebem modificadores como `\'+1 year\'` e `\'-7 days\'`.'
           },
           {
             t: 'fill',

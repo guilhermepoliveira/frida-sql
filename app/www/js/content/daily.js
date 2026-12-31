@@ -147,7 +147,7 @@ A primeira divide por 7 (os preenchidos); a segunda, por 8. Decida qual pergunta
       { t: 'predict', q: 'Os 7 estoques preenchidos somam 488; o do Petisco Dental é NULL. Qual a média de estoque (2 casas)?', db: 'gatos', code: 'SELECT ROUND(AVG(estoque), 2) FROM petiscos;', opts: ['69.71', '61', '488', 'NULL'], a: 0, exp: '488 / 7 = 69,71: o Petisco Dental (NULL) não entra.' },
       { t: 'predict', q: 'Mesmos dados: soma 488, em 8 petiscos. E tratando NULL como zero?', db: 'gatos', code: 'SELECT AVG(COALESCE(estoque, 0)) FROM petiscos;', opts: ['61', '69.71', '488', '8'], a: 0, exp: '488 / 8 = 61: o COALESCE troca o NULL por 0 antes do AVG, e o Petisco Dental passa a contar no denominador.' },
       { t: 'predict', q: 'Qual o resultado?', db: 'gatos', code: 'SELECT AVG(x) FROM (SELECT 2 AS x UNION ALL SELECT NULL UNION ALL SELECT 4);', opts: ['3', '2', '6', 'NULL'], a: 0, exp: '(2 + 4) / 2 = 3. O NULL não conta nem no numerador nem no denominador.' },
-      { t: 'mc', q: '`SELECT AVG(peso_kg) FROM gatos WHERE cor = \'verde\'` (nenhum gato verde) devolve…', opts: ['Uma linha com NULL', 'Uma linha com 0', 'Nenhuma linha', 'Erro de divisão por zero'], a: 0, exp: 'Agregação sem GROUP BY sempre devolve uma linha; sem dados, AVG é NULL.' },
+      { t: 'mc', q: '`SELECT AVG(peso_kg) FROM gatos WHERE cor = \'verde\'` (nenhum gato verde) devolve…', opts: ['Uma linha com NULL', 'Uma linha com 0', 'Nenhuma linha', 'Erro de divisão por zero'], a: 0, exp: 'Agregação sem GROUP BY devolve uma linha mesmo sem dados (só um HAVING poderia descartá-la); sem valores, AVG é NULL.' },
       { t: 'mc', q: 'Para "nota média entre quem avaliou", qual é a escolha certa?', opts: ['AVG(nota)', 'AVG(COALESCE(nota, 0))', 'SUM(nota) / COUNT(*)', 'MAX(nota) / 2'], a: 0, exp: 'Quem não avaliou não deve puxar a média para baixo. Zerar o NULL mudaria a pergunta.' }
     ]
   },
@@ -163,7 +163,7 @@ FROM pedidos;
 
 Alternativa explícita: \`CAST(x AS REAL) / y\`. Depois, arredonde só na apresentação.
 
-> No MySQL, \`/\` sempre dá decimal (e a divisão inteira é \`DIV\`). Mais um motivo para não confiar na memória.` },
+> No MySQL e no Oracle, \`/\` dá decimal (no MySQL, a divisão inteira é \`DIV\`). E no SQL Server até o \`AVG\` de uma coluna inteira devolve inteiro. Mais um motivo para não confiar na memória.` },
     items: [
       { t: 'predict', q: 'Qual o resultado? (SQLite)', db: 'loja', code: 'SELECT 12 / 120;', opts: ['0', '0.1', '10', '1'], a: 0, exp: '12 e 120 são inteiros, então a divisão é inteira e a parte decimal (0,1) é descartada: 0. Numa taxa de cancelamento, isso vira "0%" sem nenhum erro.' },
       { t: 'predict', q: 'E assim? (SQLite)', db: 'loja', code: 'SELECT 100 * 7 / 120, ROUND(100.0 * 7 / 120, 2);', opts: ['(5, 5.83)', '(5.83, 5.83)', '(0, 5.83)', '(5, 5)'], a: 0, exp: '700 / 120 com inteiros dá 5. Com 100.0, a conta toda fica decimal.' },
@@ -244,7 +244,7 @@ Teste sempre uma coluna que nunca é NULL na tabela da direita (a chave primári
   },
   {
     title: 'NOT IN e o NULL traiçoeiro', topic: 'NULL',
-    card: { title: 'Um NULL na lista apaga tudo', md: `\`x NOT IN (a, b, NULL)\` significa \`x <> a AND x <> b AND x <> NULL\`. A última parte é sempre "desconhecida", então **nenhuma linha passa**. O bug é silencioso: a consulta roda e devolve vazio.
+    card: { title: 'Um NULL na lista apaga tudo', md: `\`x NOT IN (a, b, NULL)\` significa \`x <> a AND x <> b AND x <> NULL\`. A última parte é sempre UNKNOWN (desconhecida), então o resultado nunca é TRUE (é FALSE ou UNKNOWN) e **nenhuma linha passa**. O bug é silencioso: a consulta roda e devolve vazio.
 
 \`\`\`sql:rh
 SELECT COUNT(*) FROM funcionarios
@@ -370,7 +370,7 @@ FROM gatos WHERE id = 1;
 Em outros bancos: \`DATEDIFF(day, a, b)\` no SQL Server, \`DATEDIFF(b, a)\` no MySQL, \`b - a\` (datas) ou \`AGE()\` no PostgreSQL. Para somar dias no SQLite: \`date(d, '+30 days')\`.` },
     items: [
       { t: 'predict', q: 'Qual o resultado da subtração, de 1º a 25 de dezembro?', db: 'gatos', code: 'SELECT julianday(\'2026-12-25\') - julianday(\'2026-12-01\');', opts: ['24', '25', '26', '0'], a: 0, exp: 'É a diferença, não a contagem inclusiva: 24 dias.' },
-      { t: 'predict', q: 'A Frida nasceu em 14/06/2021. Quantos anos completos ela tinha em 27/12/2026?', db: 'gatos', code: 'SELECT CAST((julianday(\'2026-12-27\') - julianday(nascimento)) / 365.25 AS INTEGER) FROM gatos WHERE id = 1;', opts: ['5', '6', '4', '2021'], a: 0, exp: 'Ela nasceu em 14/06/2021: 5 anos e meio, e o CAST corta a fração.' },
+      { t: 'predict', q: 'A Frida nasceu em 14/06/2021. Quantos anos completos ela tinha em 27/12/2026?', db: 'gatos', code: 'SELECT CAST((julianday(\'2026-12-27\') - julianday(nascimento)) / 365.25 AS INTEGER) FROM gatos WHERE id = 1;', opts: ['5', '6', '4', '2021'], a: 0, exp: 'Ela nasceu em 14/06/2021: 5 anos e meio, e no SQLite o CAST corta a fração. Atenção ao portar: no PostgreSQL e no MySQL o CAST para inteiro arredonda (daria 6), então lá use `FLOOR`.' },
       { t: 'predict', q: 'Que data é 30 dias antes de 27/12/2026?', db: 'gatos', code: 'SELECT date(\'2026-12-27\', \'-30 days\');', opts: ['2026-11-27', '2026-11-28', '2026-11-26', 'NULL'], a: 0, exp: 'Novembro tem 30 dias, então cai no mesmo dia 27.' },
       { t: 'predict', q: 'E quando há hora?', db: 'gatos', code: 'SELECT julianday(\'2026-12-02 12:00\') - julianday(\'2026-12-01\');', opts: ['1.5', '1', '2', '0.5'], a: 0, exp: 'Sem hora, a data vale meia-noite. Do dia 1º à 0h até o dia 2 ao meio-dia passam um dia e meio: 1.5. Para dias inteiros, use `CAST(... AS INTEGER)` ou compare só a parte da data com `date()`.' },
       { t: 'fill', q: 'Complete para obter os dias desde o cadastro.', code: 'SELECT nome, ___(\'2026-12-27\') - julianday(desde) FROM tutores;', a: ['julianday'], exp: 'Os dois lados precisam estar em dias julianos: subtrair a data em texto de um número não dá a diferença de dias.' }
@@ -596,7 +596,7 @@ Em tabelas pequenas, SCAN é normal. Em tabelas grandes, num filtro frequente, �
 
 - \`WHERE estado = 'PE'\` ✓
 - \`WHERE estado = 'PE' AND cidade = 'Recife'\` ✓
-- \`WHERE cidade = 'Recife'\` ✗ (em geral precisa varrer)
+- \`WHERE cidade = 'Recife'\` ✗ (não dá para descer direto; em geral precisa varrer)
 
 \`\`\`sql
 CREATE INDEX idx_cli_estado_cidade
@@ -605,7 +605,7 @@ CREATE INDEX idx_cli_estado_cidade
 
 Regra prática: colunas de **igualdade** primeiro, a de **intervalo** ou ordenação por último. E não crie índice para tudo: cada um deixa INSERT, UPDATE e DELETE mais lentos.` },
     items: [
-      { t: 'mc', q: 'Com índice em `(estado, cidade)`, qual filtro **não** aproveita bem o índice?', opts: ['WHERE cidade = \'Recife\'', 'WHERE estado = \'PE\'', 'WHERE estado = \'PE\' AND cidade = \'Recife\'', 'WHERE estado IN (\'PE\', \'BA\')'], a: 0, exp: 'Sem a primeira coluna, o índice não sabe por onde começar.' },
+      { t: 'mc', q: 'Com índice em `(estado, cidade)`, qual filtro **não** aproveita bem o índice?', opts: ['WHERE cidade = \'Recife\'', 'WHERE estado = \'PE\'', 'WHERE estado = \'PE\' AND cidade = \'Recife\'', 'WHERE estado IN (\'PE\', \'BA\')'], a: 0, exp: 'Sem a primeira coluna, o índice não sabe por onde começar a busca direta. Alguns otimizadores tentam um *skip scan* (uma busca para cada estado), que só compensa quando a primeira coluna tem poucos valores distintos.' },
       { t: 'mc', q: 'Para `WHERE status = ? AND data_pedido >= ?`, qual índice é melhor?', opts: ['(status, data_pedido)', '(data_pedido, status)', '(data_pedido)', '(frete, status)'], a: 0, exp: 'Igualdade primeiro, intervalo depois: o banco vai direto ao status e percorre só o trecho de datas.' },
       { t: 'mc', q: 'Qual o custo de ter muitos índices?', opts: ['Escritas mais lentas e mais espaço em disco', 'Leituras mais lentas', 'Resultados errados', 'Nenhum'], a: 0, exp: 'Cada INSERT/UPDATE/DELETE precisa atualizar todos os índices afetados.' },
       { t: 'fill', q: 'Crie o índice composto para a busca `WHERE status = ? AND data_pedido >= ?`.', code: 'CREATE INDEX idx_ped ON pedidos (status, ___);', a: ['data_pedido'], exp: 'Coluna de igualdade (status) antes da de intervalo (data_pedido): o banco salta para o status e lê só o trecho de datas pedido.' },
@@ -678,7 +678,7 @@ A âncora roda uma vez; o passo roda repetidamente sobre as linhas novas, até n
       { t: 'predict', q: 'Qual o nível mais profundo abaixo de Rafael Torres (CTO)?', db: 'rh', show: ['SELECT id, nome, gerente_id FROM funcionarios WHERE id IN (1, 2, 7, 8, 9, 10, 11, 25)'], code: 'WITH RECURSIVE e(id, nivel) AS (SELECT 2, 0 UNION ALL SELECT f.id, e.nivel + 1 FROM funcionarios f JOIN e ON f.gerente_id = e.id) SELECT MAX(nivel) FROM e;', opts: ['3', '2', '4', '1'], a: 0, exp: 'Rafael (0) → Lucas (1) → Bianca (2) → Ulisses (3).' },
       { t: 'fill', q: 'Complete a palavra que habilita a recursão.', code: 'WITH ___ equipe(id) AS (SELECT 2 UNION ALL SELECT f.id FROM funcionarios f JOIN equipe e ON f.gerente_id = e.id) SELECT * FROM equipe;', a: ['RECURSIVE'], exp: 'Obrigatória no padrão, no PostgreSQL e no MySQL. O SQLite aceita a recursão mesmo sem ela, mas escrevê-la deixa a intenção clara. O SQL Server e o Oracle não usam a palavra.' },
       { t: 'mc', q: 'Qual parte da CTE recursiva roda uma única vez?', opts: ['A âncora (antes do UNION ALL)', 'O passo recursivo', 'O SELECT final', 'Todas rodam uma vez'], a: 0, exp: 'A âncora semeia; o passo cresce a partir das linhas recém-criadas.' },
-      { t: 'mc', q: 'Como evitar loop infinito se os dados tiverem ciclo (A gerencia B, B gerencia A)?', opts: ['Limitar o nível no passo recursivo ou usar UNION em vez de UNION ALL', 'Usar ORDER BY', 'Usar LEFT JOIN', 'Não há como'], a: 0, exp: 'UNION descarta linhas repetidas; um contador de nível dá um teto. O PostgreSQL também tem a cláusula CYCLE para isso.' }
+      { t: 'mc', q: 'Como evitar loop infinito se os dados tiverem ciclo (A gerencia B, B gerencia A)?', opts: ['Limitar o nível no passo recursivo (ou usar UNION em vez de UNION ALL, se a linha não carregar nível nem caminho)', 'Usar ORDER BY', 'Usar LEFT JOIN', 'Não há como'], a: 0, exp: 'O UNION só descarta linhas idênticas. Se a linha carrega o nível, (A, nível 1) e (A, nível 3) são diferentes e o laço continua; aí quem dá o teto é o limite de nível. O PostgreSQL também tem a cláusula CYCLE para isso.' }
     ]
   },
   {
@@ -765,7 +765,7 @@ FROM gatos
 GROUP BY cor;
 \`\`\`
 
-PostgreSQL, SQL Server e Oracle recusam colunas soltas. O SQLite e o MySQL "relaxado" aceitam e escolhem um valor de alguma linha do grupo, o que parece funcionar até o dia em que mente para você.` },
+Essa é a regra de bolso. A regra formal do padrão é mais fina: a coluna precisa ser **determinada** pelas colunas do GROUP BY (dependência funcional). Agrupando por \`clientes.id\`, a chave primária, o nome do cliente já está determinado, e o PostgreSQL e o MySQL aceitam \`c.nome\` no SELECT. SQL Server e Oracle seguem a regra de bolso. O SQLite aceita qualquer coluna solta e pega o valor de uma linha do grupo, o que parece funcionar até o dia em que mente para você.` },
     items: [
       { t: 'mc', q: 'Qual consulta é válida no padrão SQL?', opts: ['SELECT cor, COUNT(*) FROM gatos GROUP BY cor', 'SELECT cor, nome FROM gatos GROUP BY cor', 'SELECT nome, COUNT(*) FROM gatos GROUP BY cor', 'SELECT *, COUNT(*) FROM gatos GROUP BY cor'], a: 0, exp: 'Nas outras, `nome` (ou `*`) não é agrupado nem agregado.' },
       { t: 'predict', q: 'Qual o peso do gato mais pesado entre os laranja?', db: 'gatos', show: ['SELECT nome, cor, peso_kg FROM gatos WHERE cor = \'laranja\''], code: 'SELECT MAX(peso_kg) FROM gatos WHERE cor = \'laranja\';', opts: ['8.1', '7.9', '4.7', '3.7'], a: 0, exp: 'Simba, com 8,1 kg. Para o **nome** dele, use janela ou subconsulta, não coluna solta.' },

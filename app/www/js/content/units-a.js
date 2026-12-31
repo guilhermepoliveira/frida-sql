@@ -139,7 +139,7 @@ A tabela \`gatos\` tem 25 linhas, e toda linha tem as mesmas colunas. Se um valo
 
 Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\`, e só ela. É esse número que as outras tabelas usam para apontar para ela, como \`consultas.gato_id\`.
 
-Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se repetem; um id não.
+Às vezes mais de uma coluna (ou combinação) identificaria a linha; uma delas é escolhida para ser a chave primária. Muitos sistemas preferem um \`id\` sem significado (chave *substituta*), porque nome, telefone e e-mail mudam ou se repetem. Na unidade 13 você vê quando uma chave *natural* (do próprio negócio) também serve.
 
 > Eu sou única. O banco só confirmou.`
           },
@@ -186,7 +186,7 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
               'Seria uma boa chave: cada tutor tem um telefone'
             ],
             a: 0,
-            exp: 'Chave primária precisa ser única, sempre preenchida e, de preferência, estável. Três tutores nem têm telefone, e telefones mudam: se a chave mudasse, tudo que aponta para ela (como gatos.tutor_id) teria de mudar junto. Por isso se usa um id sem significado.'
+            exp: 'Chave primária precisa ser única, sempre preenchida e, de preferência, estável. Três tutores nem têm telefone, e telefones mudam: se a chave mudasse, tudo que aponta para ela (como gatos.tutor_id) teria de mudar junto. Por isso muitos sistemas usam um id sem significado.'
           },
           {
             t: 'mc',
@@ -223,7 +223,7 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
               'Nada: tabela sem id não funciona'
             ],
             a: 0,
-            exp: 'Uma chave pode ser composta por várias colunas. gato_id sozinho se repete (a Frida, gato 1, come muitas vezes), e até gato_id + petisco_id se repete (1 e 6 aparecem em dois dias). Nos nossos dados, a combinação gato + petisco + data nunca se repete, então identifica cada registro.'
+            exp: 'Uma chave pode ser composta por várias colunas. gato_id sozinho se repete (a Frida, gato 1, come muitas vezes), e até gato_id + petisco_id se repete (1 e 6 aparecem em dois dias). A combinação gato + petisco + data pode ser a chave se a regra do negócio for "um registro por gato, petisco e dia". Nos nossos dados ela nunca se repete, o que combina com essa regra; mas quem decide a chave é a regra, e os dados só mostram quando ela é quebrada.'
           }
         ]
       },
@@ -264,7 +264,7 @@ O SQLite tem a função \`typeof()\`, que diz o tipo de um valor:
 SELECT typeof('Frida'), typeof(25), typeof(4.2), typeof('2021-06-14');
 \`\`\`
 
-O SQLite não tem tipo de data: datas são texto. Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, mas AAAA-MM-DD também é o formato mais seguro neles.`
+O SQLite não tem um tipo \`DATE\`: o costume (e o recomendado) é guardar datas como texto AAAA-MM-DD, mas também dá para usar número (dia juliano ou segundos Unix). Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, e AAAA-MM-DD também é o formato mais seguro neles.`
           },
           {
             t: 'mc',
@@ -764,6 +764,8 @@ SELECT DISTINCT cor FROM gatos;
 \`\`\`
 
 O DISTINCT vem logo depois do SELECT e remove linhas **idênticas** do resultado.
+
+Por que ele existe? Na teoria relacional, uma tabela é um **conjunto**: sem ordem e sem repetição. No SQL, tabelas e resultados são **multiconjuntos**: aceitam linhas repetidas (uma tabela sem chave pode guardar até duas linhas idênticas). O DISTINCT transforma o resultado num conjunto.
 
 > 9 cores no banco, e a mais elegante é a preta. Fato científico.`
           },
@@ -1422,7 +1424,7 @@ No SQLite, o LIKE **não diferencia maiúsculas de minúsculas**, mas só nas le
             title: 'NULL não é zero',
             md: `**NULL** significa "sem valor / desconhecido". Não é 0, nem texto vazio.
 
-Qualquer comparação comum com NULL (\`=\`, \`<>\`, \`<\`, \`>\`) dá **NULL** (desconhecido), e o WHERE só mantém o que é **verdadeiro**. No banco *rh*, alguns projetos ainda não têm data de fim, e mesmo assim isto **não funciona**:
+Qualquer comparação comum com NULL (\`=\`, \`<>\`, \`<\`, \`>\`) dá **desconhecido** (UNKNOWN), e o WHERE só mantém o que é **verdadeiro**. No banco *rh*, alguns projetos ainda não têm data de fim, e mesmo assim isto **não funciona**:
 
 \`\`\`sql:rh
 SELECT nome FROM projetos WHERE fim = NULL;  -- 0 linhas!
@@ -1439,17 +1441,20 @@ SELECT nome FROM projetos WHERE fim IS NULL;
           {
             t: 'card',
             title: 'Verdadeiro, falso e desconhecido',
-            md: `SQL usa lógica de **três valores**: TRUE, FALSE e UNKNOWN (NULL).
+            md: `SQL usa lógica de **três valores**: TRUE, FALSE e UNKNOWN (desconhecido). O SQLite mostra UNKNOWN como NULL.
 
 | Expressão | Resultado |
 |---|---|
-| \`NULL = NULL\` | NULL |
-| \`TRUE AND NULL\` | NULL |
-| \`FALSE AND NULL\` | FALSE |
-| \`TRUE OR NULL\` | TRUE |
-| \`NOT NULL\` | NULL |
+| \`NULL = NULL\` | UNKNOWN |
+| \`TRUE AND UNKNOWN\` | UNKNOWN |
+| \`FALSE AND UNKNOWN\` | FALSE |
+| \`TRUE OR UNKNOWN\` | TRUE |
+| \`FALSE OR UNKNOWN\` | UNKNOWN |
+| \`NOT UNKNOWN\` | UNKNOWN |
 
-Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WHERE NOT (estoque < 50)\`, somados, não dão todas as linhas — quem tem estoque NULL some dos dois.`
+Na tabela \`petiscos\`, \`WHERE estoque < 50\` e \`WHERE NOT (estoque < 50)\`, somados, não dão todas as linhas: quem tem estoque NULL some dos dois.
+
+Atenção à assimetria: o **WHERE** mantém só o que é TRUE, mas uma regra **CHECK** (unidade 12) só recusa o que é FALSE. Com UNKNOWN, o CHECK deixa passar.`
           },
           {
             t: 'predict',
@@ -1458,7 +1463,7 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
             code: 'SELECT nome FROM tutores WHERE telefone = NULL;',
             opts: ['0', '3', '12', '9'],
             a: 0,
-            exp: 'telefone = NULL dá NULL (desconhecido) em todas as linhas, e o WHERE descarta o que não é verdadeiro. Use IS NULL.'
+            exp: 'telefone = NULL dá UNKNOWN (desconhecido) em todas as linhas, e o WHERE descarta o que não é verdadeiro. Use IS NULL.'
           },
           {
             t: 'query',
@@ -1489,20 +1494,32 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
             code: 'SELECT nome FROM petiscos WHERE NOT (estoque > 50);',
             opts: ['4', '5', '3', '8'],
             a: 0,
-            exp: 'Os 3 com estoque acima de 50 saem, e o Petisco Dental (NULL) também sai: NOT (NULL > 50) continua NULL. Sobram 4.'
+            exp: 'Os 3 com estoque acima de 50 saem, e o Petisco Dental (NULL) também sai: NOT (NULL > 50) continua UNKNOWN. Sobram 4.'
           },
           {
             t: 'mc',
             q: 'Qual o resultado de `NULL = NULL` em SQL?',
-            opts: ['NULL (desconhecido)', 'TRUE', 'FALSE', 'Erro'],
+            opts: ['UNKNOWN (desconhecido; o SQLite mostra NULL)', 'TRUE', 'FALSE', 'Erro'],
             a: 0,
             exp: 'Dois valores desconhecidos não são necessariamente iguais, então o resultado é desconhecido. Para tratar NULLs como iguais, o SQLite tem o operador IS, e o padrão SQL tem IS NOT DISTINCT FROM (que o SQLite também aceita).'
           },
           {
             t: 'match',
             q: 'Ligue cada expressão ao seu resultado.',
-            pairs: [['TRUE AND NULL', 'NULL'], ['FALSE AND NULL', 'FALSE'], ['TRUE OR NULL', 'TRUE']],
-            exp: 'Se o resultado já está decidido sem o NULL (FALSE AND …, TRUE OR …), ele não atrapalha. Caso contrário, vira NULL.'
+            pairs: [['TRUE AND UNKNOWN', 'UNKNOWN'], ['FALSE AND UNKNOWN', 'FALSE'], ['TRUE OR UNKNOWN', 'TRUE']],
+            exp: 'Se o resultado já está decidido sem o valor desconhecido (FALSE AND …, TRUE OR …), ele não atrapalha. Caso contrário, o resultado também fica UNKNOWN.'
+          },
+          {
+            t: 'mc',
+            q: 'Uma tabela tem a regra `CHECK (peso_kg > 0)`. Alguém cadastra um gato com `peso_kg` NULL. O que acontece?',
+            opts: [
+              'O cadastro é aceito: NULL > 0 dá UNKNOWN, e o CHECK só recusa FALSE',
+              'O cadastro é recusado: NULL não é maior que 0',
+              'O banco grava 0 no lugar do NULL',
+              'O cadastro é aceito, mas a linha some de todos os SELECT'
+            ],
+            a: 0,
+            exp: 'O CHECK funciona ao contrário do WHERE: o WHERE só deixa passar TRUE, o CHECK só barra FALSE. Para proibir o NULL, a coluna precisa de NOT NULL (unidade 12). E a linha aparece normalmente nos SELECT.'
           },
           {
             t: 'fill',
@@ -1956,7 +1973,7 @@ Sempre que a ordem importa, adicione um **desempate único** (como o id): \`ORDE
           {
             t: 'card',
             title: 'Cada banco, um jeito',
-            md: `Limitar linhas demorou a ganhar um padrão, e cada banco criou o seu jeito. No trabalho você vai topar com todos:
+            md: `Limitar linhas demorou a ganhar um padrão, e cada banco criou o seu jeito:
 
 | Banco | Top 5 |
 |---|---|
@@ -1966,7 +1983,9 @@ Sempre que a ordem importa, adicione um **desempate único** (como o id): \`ORDE
 
 *No SQL Server, \`OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY\`, que exige ORDER BY.
 
-O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.`
+O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.
+
+E para levar **todos** os empatados da linha de corte? \`FETCH FIRST 5 ROWS WITH TIES\` (PostgreSQL 13+, Oracle 12c+) ou \`TOP 5 WITH TIES\` (SQL Server), sempre com ORDER BY. No SQLite, use funções de janela (unidade 10).`
           },
           {
             t: 'query',
@@ -2016,6 +2035,13 @@ O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.`
             code: 'SELECT ___ 3 titulo, duracao_min FROM titulos ORDER BY duracao_min DESC;',
             a: ['TOP'],
             exp: 'O SQL Server usa TOP logo depois do SELECT. (Isso não roda no SQLite, que usa LIMIT.)'
+          },
+          {
+            t: 'mc',
+            q: 'Há 40 avaliações com nota 5. No PostgreSQL, quantas linhas `SELECT * FROM avaliacoes ORDER BY nota DESC FETCH FIRST 5 ROWS WITH TIES` devolve?',
+            opts: ['40', '5', '6', '130'],
+            a: 0,
+            exp: 'WITH TIES inclui todas as linhas empatadas com a última que entrou no corte. A quinta linha tem nota 5, e as 40 notas 5 empatam com ela. Sem WITH TIES, seriam só 5, escolhidas ao acaso entre as empatadas.'
           },
           {
             t: 'predict',
@@ -2251,6 +2277,8 @@ Cuidado: \`'texto' || NULL\` dá **NULL**. Postgres e Oracle também usam \`||\`
 
 O SQLite também traz \`CEIL\`, \`FLOOR\`, \`POWER\`, \`SQRT\` e outras funções matemáticas.
 
+O desempate do 0.5 muda de banco para banco: o SQLite afasta do zero (\`ROUND(-2.5)\` dá -3.0), e alguns tipos arredondam para o par mais próximo (no PostgreSQL, \`round(2.5::float8)\` costuma dar 2).
+
 > ROUND no SQLite sempre devolve um número real: \`ROUND(36)\` vira \`36.0\`.`
           },
           {
@@ -2264,7 +2292,7 @@ SELECT 7 / 2 AS inteira,
        CAST(7 AS REAL) / 2 AS real2;
 \`\`\`
 
-\`CAST(valor AS tipo)\` converte: \`CAST('42' AS INTEGER)\` vira o número 42; \`CAST(4.9 AS INTEGER)\` **corta** para 4 (não arredonda).
+\`CAST(valor AS tipo)\` converte: \`CAST('42' AS INTEGER)\` vira o número 42. No SQLite (e no SQL Server), \`CAST(4.9 AS INTEGER)\` **corta** para 4; no PostgreSQL, no MySQL e no Oracle, a conversão **arredonda** para 5. Para cortar de propósito em qualquer banco, use uma função como FLOOR.
 
 Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com dois inteiros e receber 0.`
           },
@@ -2296,7 +2324,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
             q: 'Liste `nome` e a **parte inteira** do preço (cortando os centavos, sem arredondar) de cada produto. Use CAST.',
             db: 'loja',
             sol: 'SELECT nome, CAST(preco AS INTEGER) FROM produtos;',
-            exp: 'CAST para INTEGER trunca: o Fone Bluetooth (368.71) vira 368. ROUND daria 369.0.'
+            exp: 'No SQLite, CAST para INTEGER trunca: o Fone Bluetooth (368.71) vira 368. ROUND daria 369.0 (e o CAST do PostgreSQL também daria 369).'
           },
           {
             t: 'query',
@@ -2319,7 +2347,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
             code: 'SELECT CAST(9.99 AS INTEGER) AS x;',
             opts: ['9', '10', '9.99', '10.0'],
             a: 0,
-            exp: 'CAST para inteiro descarta a parte decimal (trunca em direção ao zero).'
+            exp: 'No SQLite, CAST para inteiro descarta a parte decimal (trunca em direção ao zero). No PostgreSQL, no MySQL e no Oracle, o mesmo CAST arredondaria para 10.'
           },
           {
             t: 'mc',
@@ -2664,7 +2692,9 @@ SELECT COUNT(*) AS consultas, AVG(valor) AS valor_medio,
 FROM consultas;
 \`\`\`
 
-Sem GROUP BY, a tabela inteira vira **uma linha** de resultado.`
+Sem GROUP BY, a tabela inteira vira **uma linha** de resultado.
+
+No SQLite, AVG sempre devolve número real. No SQL Server, AVG de coluna **inteira** devolve inteiro (a média de 1 e 2 dá 1): lá, use \`AVG(col * 1.0)\`. É a divisão inteira da unidade 5 de novo.`
           },
           {
             t: 'card',
@@ -2769,7 +2799,7 @@ Uma linha para os produtos ativos (1) e outra para os inativos (0). Você pode a
           {
             t: 'card',
             title: 'A regra de ouro do GROUP BY',
-            md: `Toda coluna do SELECT precisa estar **no GROUP BY** ou **dentro de uma agregação**.
+            md: `Regra de bolso: toda coluna do SELECT precisa estar **no GROUP BY** ou **dentro de uma agregação**.
 
 \`\`\`sql
 SELECT status, cliente_id, COUNT(*)   -- cliente_id de qual pedido?
@@ -2777,7 +2807,9 @@ FROM pedidos
 GROUP BY status;
 \`\`\`
 
-Postgres, SQL Server e Oracle dão erro (o Postgres só aceita quando você agrupa pela chave primária da tabela). O SQLite, e o MySQL com o modo \`ONLY_FULL_GROUP_BY\` desligado (ligado por padrão nas versões atuais), aceitam e devolvem um valor **qualquer** do grupo. Não confie nisso!
+A regra formal: a coluna precisa ser **determinada** pelas colunas do GROUP BY. Agrupando pela chave primária de \`clientes\`, o nome já está determinado, e o PostgreSQL e o MySQL aceitam. O SQL Server e o Oracle exigem a regra de bolso.
+
+O SQLite aceita até o exemplo acima e pega o valor de uma linha arbitrária do grupo. Exceção: com um único MIN ou MAX, a coluna solta vem da linha que tem o mínimo ou o máximo. Não conte com isso em outros bancos!
 
 > GROUP BY é como separar a ração por gato. Uma tigela por cabeça.`
           },
@@ -2830,7 +2862,17 @@ Postgres, SQL Server e Oracle dão erro (o Postgres só aceita quando você agru
               'categoria_id não pode ser agrupado'
             ],
             a: 0,
-            exp: 'Cada categoria tem vários produtos, logo vários nomes, e o banco não sabe qual mostrar. O SQLite escolheria um qualquer, sem avisar.'
+            exp: 'Cada categoria tem vários produtos, logo vários nomes, e categoria_id não determina o nome. O banco não sabe qual mostrar; o SQLite escolheria um qualquer, sem avisar.'
+          },
+          {
+            t: 'predict',
+            q: 'Abaixo, os 3 produtos mais caros. O que esta consulta mostra **no SQLite**?',
+            db: 'loja',
+            show: ['SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 3'],
+            code: 'SELECT nome, MAX(preco) FROM produtos;',
+            opts: ['Smartwatch Fit e 899', 'Teclado Mecânico e 899', 'Erro: nome precisa estar no GROUP BY', 'Uma linha para cada produto'],
+            a: 0,
+            exp: 'Com um único MAX, o SQLite tira a coluna solta da linha que tem o máximo: o Smartwatch Fit. A agregação sem GROUP BY dá uma linha só. No PostgreSQL, no SQL Server e no Oracle esta consulta daria erro.'
           },
           {
             t: 'predict',
@@ -2874,16 +2916,18 @@ HAVING COUNT(*) >= 10;          -- grupos
           },
           {
             t: 'card',
-            title: 'A ordem que o banco segue',
+            title: 'A ordem lógica da consulta',
             md: `1. \`FROM\` — junta as tabelas
 2. \`WHERE\` — filtra linhas
 3. \`GROUP BY\` — forma grupos
 4. \`HAVING\` — filtra grupos
-5. \`SELECT\` — calcula colunas, aliases e \`DISTINCT\`
+5. \`SELECT\` — calcula colunas (inclusive as funções de janela, da unidade 10), aliases e \`DISTINCT\`
 6. \`ORDER BY\` — ordena
 7. \`LIMIT\` / \`OFFSET\` — corta
 
-Decorar isso resolve metade das dúvidas de SQL. Por exemplo: dá para filtrar com \`WHERE\` uma coluna que não está no SELECT? Sim — o SELECT só vem depois.
+Essa ordem define o **resultado**; o otimizador pode fazer o trabalho de outro jeito (por exemplo, filtrar antes de juntar), desde que o resultado seja o mesmo.
+
+Ela resolve metade das dúvidas de SQL. Dá para filtrar com \`WHERE\` uma coluna que não está no SELECT? Sim: o SELECT só vem depois.
 
 > Eu também sigo uma ordem: comer, cochilar, derrubar algo, cochilar.`
           },
@@ -3057,6 +3101,40 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
             code: 'SELECT titulo_id, ___(CASE WHEN nota = 5 THEN 1 ELSE 0 END) FROM avaliacoes GROUP BY titulo_id;',
             a: ['SUM', 'TOTAL'],
             exp: 'Com ELSE 0, é o SUM que soma os 1s. (O TOTAL do SQLite também serve, mas não existe nos outros bancos.)'
+          },
+          {
+            t: 'card',
+            title: 'Subtotais e total geral',
+            md: `Relatórios costumam pedir o detalhe, os subtotais e o total na mesma tabela. PostgreSQL, SQL Server e Oracle estendem o GROUP BY para isso:
+
+- \`GROUP BY ROLLUP (a, b)\`: grupos (a, b), depois só (a) e, por fim, o total geral;
+- \`GROUP BY CUBE (a, b)\`: todas as combinações, inclusive só (b);
+- \`GROUP BY GROUPING SETS ((a, b), ())\`: você escolhe a lista.
+
+O MySQL tem \`GROUP BY a, b WITH ROLLUP\`. Nas linhas de subtotal, a coluna resumida vem NULL, e \`GROUPING(a)\` diz se aquele NULL é de subtotal ou dos dados.
+
+O SQLite não tem nada disso. Aqui se simula empilhando agregações com \`UNION ALL\`, que junta resultados com as mesmas colunas (mais na unidade 8):
+
+\`\`\`sql:streaming
+SELECT tipo, COUNT(*) FROM titulos GROUP BY tipo
+UNION ALL
+SELECT NULL, COUNT(*) FROM titulos;   -- total geral
+\`\`\``
+          },
+          {
+            t: 'query',
+            q: 'Banco `loja`: mostre a quantidade de pedidos por ano (`strftime(\'%Y\', data_pedido)`) e `status`, mais uma linha de **subtotal por ano** (com `status` NULL) e uma de **total geral** (ano e status NULL). 3 colunas: ano, status, quantidade.',
+            db: 'loja',
+            sol: 'SELECT strftime(\'%Y\', data_pedido) AS ano, status, COUNT(*) FROM pedidos GROUP BY ano, status UNION ALL SELECT strftime(\'%Y\', data_pedido), NULL, COUNT(*) FROM pedidos GROUP BY 1 UNION ALL SELECT NULL, NULL, COUNT(*) FROM pedidos;',
+            hint: 'Três SELECT empilhados com UNION ALL: um por ano e status, um só por ano e um sem GROUP BY.',
+            exp: 'É o ROLLUP (ano, status) feito à mão: 10 linhas de detalhe, os subtotais de 2025 (51) e 2026 (69) e o total de 120. Use UNION ALL: o UNION sem ALL também removeria linhas repetidas, e aqui nenhuma linha deve sumir.'
+          },
+          {
+            t: 'mc',
+            q: 'No PostgreSQL, uma tabela de vendas tem 2 anos com os 12 meses cada. Quantas linhas `GROUP BY ROLLUP (ano, mes)` devolve?',
+            opts: ['27', '24', '26', '39'],
+            a: 0,
+            exp: 'São 24 grupos (ano, mês), mais 2 subtotais por ano e 1 total geral: 27. 39 seria o CUBE, que soma ainda os 12 subtotais por mês, juntando os dois anos.'
           }
         ]
       },
@@ -3149,7 +3227,7 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
             q: 'Uma consulta com agregação **sem GROUP BY** numa tabela vazia devolve…',
             opts: ['uma linha (COUNT dá 0; SUM, AVG, MIN e MAX dão NULL)', 'nenhuma linha', 'um erro', 'uma linha com zeros em tudo'],
             a: 0,
-            exp: 'Agregação sem GROUP BY sempre devolve exatamente uma linha. Com GROUP BY e nenhuma linha, aí sim o resultado é vazio.'
+            exp: 'Agregação sem GROUP BY devolve uma linha, mesmo sem dados, a menos que um HAVING descarte esse único grupo. Com GROUP BY e nenhuma linha, aí sim o resultado é vazio.'
           }
         ]
       }
@@ -3402,7 +3480,7 @@ FULL OUTER JOIN departamentos d ON d.id = p.departamento_id;
 
 Diretoria e Pesquisa não têm projeto e aparecem com \`projeto\` NULL.
 
-O SQLite atual suporta RIGHT e FULL. O **MySQL não tem FULL JOIN**: lá se simula com LEFT JOIN + UNION + RIGHT JOIN.`
+O SQLite atual suporta RIGHT e FULL. O **MySQL não tem FULL JOIN**: lá se simula com o LEFT JOIN, \`UNION ALL\` e só as linhas da direita que ficaram sem par (um RIGHT JOIN com \`WHERE\` a chave da esquerda \`IS NULL\`).`
           },
           {
             t: 'card',
@@ -3414,6 +3492,8 @@ SELECT t.nome, p.nome
 FROM tutores t
 CROSS JOIN petiscos p;
 \`\`\`
+
+Todo JOIN parte daqui: o INNER JOIN é esse produto filtrado pelo ON. Por isso um JOIN pode **multiplicar** linhas.
 
 Útil para gerar grades (todos os produtos × todos os meses), mas perigoso por acidente: um JOIN sem condição em tabelas grandes explode. \`FROM a, b\` sem WHERE também é um CROSS JOIN.
 
@@ -3478,7 +3558,7 @@ RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
               ['FULL OUTER JOIN', 'Tudo dos dois lados'],
               ['CROSS JOIN', 'Todas as combinações possíveis']
             ],
-            exp: 'Pense em diagramas de Venn para os quatro primeiros e em uma tabela de multiplicação para o CROSS.'
+            exp: 'Pense no CROSS JOIN como todas as combinações; o INNER fica só com as combinações em que o ON é verdadeiro; LEFT, RIGHT e FULL devolvem também as linhas que ficaram sem par, completando com NULL. Diagramas de Venn enganam aqui: eles não mostram que um JOIN pode multiplicar linhas.'
           },
           {
             t: 'mc',
@@ -3498,6 +3578,18 @@ RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
             opts: ['um CROSS JOIN: 25 × 12 = 300 linhas', 'um INNER JOIN automático pelo tutor_id', 'erro de sintaxe', '25 linhas'],
             a: 0,
             exp: 'A vírgula no FROM é a sintaxe antiga de junção. Sem condição, vira produto cartesiano. Prefira JOIN … ON, que deixa a condição explícita.'
+          },
+          {
+            t: 'mc',
+            q: 'No MySQL, sem FULL JOIN, um colega escreveu `… a LEFT JOIN b … UNION … a RIGHT JOIN b …`. Por que isso pode perder linhas?',
+            opts: [
+              'O UNION sem ALL remove também linhas repetidas que eram legítimas no resultado',
+              'O RIGHT JOIN não devolve as linhas da direita sem par',
+              'O LEFT JOIN descarta as linhas da esquerda sem par',
+              'Não perde: é exatamente um FULL JOIN'
+            ],
+            a: 0,
+            exp: 'O UNION elimina duplicatas, inclusive dois pares iguais que o FULL JOIN manteria (duas pessoas com o mesmo nome no mesmo departamento, por exemplo). O certo é LEFT JOIN, UNION ALL e, na segunda parte, só as linhas da direita sem par (WHERE a chave da esquerda IS NULL).'
           }
         ]
       },
@@ -3743,7 +3835,7 @@ FROM clientes
 WHERE id IN (SELECT cliente_id FROM pedidos WHERE frete = 0);
 \`\`\`
 
-São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **não duplica** linhas: um cliente com três pedidos de frete grátis aparece uma vez só.
+São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **não duplica** linhas: um cliente com três pedidos de frete grátis aparece uma vez só. Esse "fica quem tem algum par, uma vez só" tem nome: **semijunção** (*semi-join*). O oposto, "fica quem não tem par", é o anti-join da unidade 7.
 
 > Subconsulta é como eu dentro da caixa de papelão: uma coisa dentro da outra, e as duas perfeitas.`
           },
@@ -3853,7 +3945,7 @@ SELECT nome FROM tutores
 WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0);
 \`\`\`
 
-O Zeca não é castrado e tem \`tutor_id\` NULL, então a lista ganha um NULL. Para um tutor de id 2, num exemplo menor, \`2 NOT IN (1, 5, NULL)\` vira \`2 <> 1 AND 2 <> 5 AND 2 <> NULL\` → \`TRUE AND TRUE AND NULL\` → **NULL**. Resultado: 0 linhas.
+O Zeca não é castrado e tem \`tutor_id\` NULL, então a lista ganha um NULL. Para um tutor de id 2, num exemplo menor, \`2 NOT IN (1, 5, NULL)\` vira \`2 <> 1 AND 2 <> 5 AND 2 <> NULL\` → \`TRUE AND TRUE AND UNKNOWN\` → **UNKNOWN**. Resultado: 0 linhas.
 
 Soluções: \`NOT EXISTS\`, ou filtrar \`WHERE tutor_id IS NOT NULL\` dentro da subconsulta.
 
@@ -3906,21 +3998,45 @@ WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE cor = 'branca');`,
           {
             t: 'mc',
             q: 'Qual o resultado de `3 NOT IN (1, 2, NULL)`?',
-            opts: ['NULL', 'TRUE', 'FALSE', 'Erro'],
+            opts: ['UNKNOWN (o SQLite mostra NULL)', 'TRUE', 'FALSE', 'Erro'],
             a: 0,
             exp: '3 <> NULL é desconhecido, então o AND inteiro fica desconhecido. Já 1 NOT IN (1, 2, NULL) é FALSE, porque 1 <> 1 é falso.'
           },
           {
+            t: 'card',
+            title: 'ANY, SOME e ALL',
+            md: `O padrão SQL compara um valor com **todos** ou com **algum** dos valores de uma subconsulta:
+
+- \`x > ALL (S)\`: x é maior que todos os valores de S;
+- \`x > ANY (S)\` (ou \`SOME\`): maior que pelo menos um.
+
+\`IN\` é o mesmo que \`= ANY\`. PostgreSQL, MySQL, SQL Server e Oracle aceitam essa sintaxe; o **SQLite não**. Aqui, troque por MAX/MIN ou por EXISTS. Os gatos mais pesados que todos os persas:
+
+\`\`\`sql:gatos
+SELECT nome, peso_kg FROM gatos
+WHERE peso_kg > (SELECT MAX(peso_kg) FROM gatos WHERE raca = 'Persa');
+\`\`\`
+
+Atenção: ALL e MAX só dão resultados diferentes quando a subconsulta não devolve nenhuma linha.`
+          },
+          {
             t: 'mc',
-            q: 'Em `EXISTS (SELECT 1 FROM …)`, por que `SELECT 1`?',
+            q: 'Nenhum gato é da raça Sagrado da Birmânia. No PostgreSQL, compare `peso_kg > ALL (SELECT peso_kg FROM gatos WHERE raca = \'Sagrado da Birmânia\')` com `peso_kg > (SELECT MAX(peso_kg) FROM gatos WHERE raca = \'Sagrado da Birmânia\')`. Quantos gatos passam em cada filtro?',
             opts: [
-              'Porque EXISTS só verifica se há linhas; o valor selecionado é irrelevante',
-              'Porque EXISTS só aceita o número 1',
-              'Para limitar a uma linha',
-              'Porque é mais rápido que SELECT * em todos os bancos'
+              'Com ALL, todos os gatos passam; com MAX, nenhum',
+              'Nenhum passa nos dois',
+              'Todos passam nos dois',
+              'Os dois dão erro, porque a subconsulta está vazia'
             ],
             a: 0,
-            exp: 'SELECT 1, SELECT * ou SELECT coluna dão o mesmo resultado em EXISTS, e os otimizadores modernos tratam todos da mesma forma. O 1 é só uma convenção que deixa a intenção clara.'
+            exp: 'Ser maior que todos de um conjunto vazio é verdadeiro: não há ninguém para contrariar. Já o MAX de nenhuma linha é NULL, e peso_kg > NULL é UNKNOWN, que o WHERE descarta.'
+          },
+          {
+            t: 'mc',
+            q: '`NOT IN (subconsulta)` equivale a qual comparação do padrão SQL?',
+            opts: ['<> ALL (subconsulta)', '<> ANY (subconsulta)', '= ALL (subconsulta)', 'NOT EXISTS (subconsulta)'],
+            a: 0,
+            exp: '"Não está na lista" é "diferente de todos": <> ALL. Por isso o NOT IN herda a armadilha do NULL: um único x <> NULL vira UNKNOWN. O <> ANY seria "diferente de pelo menos um", quase sempre verdadeiro. O NOT EXISTS é parecido, mas não sofre com NULL.'
           },
           {
             t: 'match',
@@ -4050,6 +4166,24 @@ FROM (SELECT departamento_id, AVG(salario) AS media
             ],
             a: 0,
             exp: 'A média de médias dá cerca de 18.029, contra 14.592 da média real: o departamento 1 (uma pessoa, 42.000) vale tanto quanto o 2 (sete pessoas). Média de médias só bate com a média geral quando todos os grupos têm o mesmo tamanho. Nomeie sempre a tabela derivada (AS t): vários bancos dão erro sem o apelido.'
+          },
+          {
+            t: 'mc',
+            q: 'Uma tabela derivada comum não enxerga as outras tabelas do FROM. No PostgreSQL, o que a palavra `LATERAL` muda nesta consulta?',
+            code: `SELECT d.nome, t.nome, t.salario
+FROM departamentos d
+CROSS JOIN LATERAL (
+  SELECT f.nome, f.salario FROM funcionarios f
+  WHERE f.departamento_id = d.id
+  ORDER BY f.salario DESC LIMIT 2) AS t;`,
+            opts: [
+              'A subconsulta do FROM pode usar d.id, como uma correlacionada, e devolver até 2 linhas por departamento',
+              'Ela faz a subconsulta rodar uma única vez para todos os departamentos',
+              'Ela troca o CROSS JOIN por um LEFT JOIN',
+              'Nada: LATERAL é só um apelido para a tabela derivada'
+            ],
+            a: 0,
+            exp: 'LATERAL deixa a tabela derivada ser correlacionada: ela é recalculada para cada departamento e, ao contrário da subconsulta no SELECT, pode devolver várias linhas e colunas. PostgreSQL, Oracle e MySQL 8.0.14+ têm LATERAL; o SQL Server usa CROSS APPLY. O SQLite não tem: aqui, o top 2 por grupo sai com funções de janela (unidade 10).'
           }
         ]
       },
@@ -4086,6 +4220,8 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 3
 EXCEPT
 SELECT usuario_id FROM avaliacoes WHERE titulo_id = 17;
 \`\`\`
+
+Como o UNION, os dois **removem duplicatas**. O padrão tem ainda \`INTERSECT ALL\` e \`EXCEPT ALL\`, que contam as repetições (PostgreSQL, Oracle 21c+ e MySQL 8.0.31+); o SQLite não tem.
 
 No Oracle, o EXCEPT tradicionalmente se chama \`MINUS\`, e versões antigas do MySQL não têm INTERSECT nem EXCEPT. Ao contrário do NOT IN, o EXCEPT trata NULLs como iguais.
 
@@ -4168,6 +4304,15 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
             tokens: ['SELECT usuario_id FROM avaliacoes', 'WHERE titulo_id = 4', 'EXCEPT', 'SELECT usuario_id FROM avaliacoes', 'WHERE titulo_id = 12'],
             extra: ['UNION', 'INTERSECT'],
             exp: 'Primeiro conjunto, EXCEPT, segundo conjunto. A ordem dos lados importa no EXCEPT!'
+          },
+          {
+            t: 'predict',
+            q: 'No padrão SQL (e no PostgreSQL, no SQL Server e no MySQL), o INTERSECT é calculado **antes** do UNION e do EXCEPT, como a multiplicação antes da soma. O SQLite (e o Oracle) dá a todos o mesmo peso e vai da **esquerda para a direita**. O que esta consulta devolve no SQLite?',
+            db: 'streaming',
+            code: 'SELECT 1 AS x UNION SELECT 2 INTERSECT SELECT 2;',
+            opts: ['Só o 2', 'O 1 e o 2', 'Só o 1', 'Nenhuma linha'],
+            a: 0,
+            exp: 'Da esquerda para a direita: (1 UNION 2) dá {1, 2}, e o INTERSECT com {2} deixa só o 2. No PostgreSQL, 2 INTERSECT 2 seria feito primeiro, e o resultado seria 1 e 2. O SQLite não aceita parênteses em volta dos SELECTs: para mudar a ordem, use uma subconsulta ou uma CTE.'
           }
         ]
       },
@@ -4249,6 +4394,45 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
             alt: ['SELECT DISTINCT cidade FROM clientes WHERE estado IN (\'SP\', \'RJ\') ORDER BY cidade;'],
             ordered: true,
             exp: 'UNION remove duplicatas e o ORDER BY final ordena tudo: Campinas, Niterói, Rio de Janeiro e São Paulo.'
+          },
+          {
+            t: 'card',
+            title: 'A álgebra por trás do SQL',
+            md: `O modelo relacional tem uma **álgebra**: operações que recebem relações e devolvem uma relação. Como o resultado é sempre uma tabela, as consultas se encaixam umas nas outras, como nas subconsultas.
+
+| Álgebra | SQL |
+|---|---|
+| seleção σ (escolhe linhas) | WHERE |
+| projeção π (escolhe colunas) | lista do SELECT |
+| junção ⋈ (produto × filtrado) | JOIN … ON |
+| união ∪, diferença −, interseção ∩ | UNION, EXCEPT, INTERSECT |
+| divisão ÷ (quem tem **todos**) | NOT EXISTS duplo, ou GROUP BY … HAVING COUNT |
+
+A divisão não tem palavra própria: "viu todos" vira "não existe título que ele não viu". Na álgebra não há linhas repetidas nem NULL; no SQL, há os dois.`
+          },
+          {
+            t: 'query',
+            q: 'Banco `streaming`: liste `id` e `nome` dos usuários que assistiram (tabela `visualizacoes`) a **todos** os títulos do gênero `suspense`.',
+            db: 'streaming',
+            show: ['SELECT id, titulo, genero FROM titulos WHERE genero = \'suspense\''],
+            sol: 'SELECT u.id, u.nome FROM usuarios u WHERE NOT EXISTS (SELECT 1 FROM titulos t WHERE t.genero = \'suspense\' AND NOT EXISTS (SELECT 1 FROM visualizacoes v WHERE v.usuario_id = u.id AND v.titulo_id = t.id));',
+            alt: [
+              'SELECT u.id, u.nome FROM usuarios u JOIN visualizacoes v ON v.usuario_id = u.id JOIN titulos t ON t.id = v.titulo_id WHERE t.genero = \'suspense\' GROUP BY u.id, u.nome HAVING COUNT(DISTINCT t.id) = (SELECT COUNT(*) FROM titulos WHERE genero = \'suspense\');'
+            ],
+            hint: 'Reformule: não existe título de suspense que esse usuário não tenha assistido. Ou conte, por usuário, quantos títulos de suspense diferentes ele viu e compare com o total de títulos de suspense.',
+            exp: 'Só o Vinícius Costa viu os 3. Com HAVING, o COUNT(DISTINCT) é essencial: quem viu o mesmo título duas vezes contaria em dobro sem ele.'
+          },
+          {
+            t: 'mc',
+            q: 'Qual expressão da álgebra relacional corresponde a `SELECT DISTINCT cidade FROM clientes WHERE estado = \'SP\'`?',
+            opts: [
+              'π cidade (σ estado = \'SP\' (clientes))',
+              'σ cidade (π estado = \'SP\' (clientes))',
+              'π estado = \'SP\' (σ cidade (clientes))',
+              'clientes ⋈ π cidade'
+            ],
+            a: 0,
+            exp: 'Primeiro a seleção σ escolhe as linhas de SP; depois a projeção π fica só com a cidade. O DISTINCT é o que deixa o SQL igual à álgebra: na álgebra, a projeção já elimina repetições; no SQL, sem DISTINCT, São Paulo apareceria uma vez por cliente.'
           },
           {
             t: 'predict',
