@@ -662,7 +662,7 @@ ORDER BY categoria_id, preco DESC;`,
   },
   {
     id: 'bug-37', title: 'O débito que sumiu do extrato', level: 5, db: 'banco',
-    q: "Deveria mostrar o fluxo líquido de cada conta em **novembro de 2026**: créditos ('depósito', 'pix recebido', 'transferência recebida') somam e **todos os outros tipos** subtraem. Colunas `conta_id`, `titular`, `liquido` (2 casas), só contas com movimento no mês, ordenado por `liquido` decrescente. Contas que fizeram saque ou transferência aparecem com dinheiro sobrando.",
+    q: "Deveria mostrar o fluxo líquido de cada conta em **novembro de 2026**: créditos ('depósito', 'pix recebido', 'transferência recebida') somam e **todos os outros tipos** subtraem. Colunas `conta_id`, `titular`, `liquido` (2 casas), só contas com movimento no mês, ordenado por `liquido` decrescente. Contas que fizeram saque ou transferência aparecem com dinheiro sobrando, e uma delas veio sem valor nenhum.",
     broken: `SELECT t.conta_id, c.titular,
        ROUND(SUM(CASE WHEN t.tipo IN ('depósito', 'pix recebido', 'transferência recebida') THEN t.valor
                       WHEN t.tipo IN ('pix enviado', 'pagamento') THEN -t.valor
@@ -683,7 +683,7 @@ GROUP BY t.conta_id, c.titular
 ORDER BY liquido DESC;`,
     ordered: true,
     hint: "Para uma linha de 'saque', qual WHEN é verdadeiro? O que um CASE devolve quando nenhum é, e o que o SUM faz com esse valor?",
-    exp: "Um `CASE` sem `ELSE` devolve NULL quando nenhum `WHEN` casa, e o `SUM` ignora NULL sem dar erro nem aviso: os saques e as transferências enviadas simplesmente não entraram na conta. Quando a regra é 'o resto', escreva `ELSE`. Se preferir listar cada tipo (para não tratar errado um tipo novo que alguém criar), confira o domínio antes com `SELECT DISTINCT tipo` e verifique que `COUNT(*) - COUNT(expressão)` dá 0: assim nenhum valor cai no NULL sem você perceber."
+    exp: "Um `CASE` sem `ELSE` devolve NULL quando nenhum `WHEN` casa, e o `SUM` ignora NULL sem dar erro nem aviso: os saques e as transferências enviadas simplesmente não entraram na conta. A Carla Mendes, cujo único movimento em novembro foi um saque, ficou com `liquido` NULL: um `SUM` em que todos os valores são NULL dá NULL. Quando a regra é 'o resto', escreva `ELSE`. Se preferir listar cada tipo (para não tratar errado um tipo novo que alguém criar), confira o domínio antes com `SELECT DISTINCT tipo` e verifique que `COUNT(*) - COUNT(expressão)` dá 0: assim nenhum valor cai no NULL sem você perceber."
 
   }
 ];

@@ -64,34 +64,24 @@ De quem é o Simba? Siga o número: 4 → Diego Rocha. Assim, cada informação 
           },
           {
             t: 'mc',
-            q: 'Siga o `tutor_id`: quem é o tutor da **Mel**?',
-            code: `gatos
- id | nome  | tutor_id
-  8 | Mel   | 7
- 13 | Cacau | 2
- 16 | Jade  | 7
-
-tutores
- id | nome
-  2 | Bruno Lima
-  7 | Gabriela Costa
-  8 | Heitor Martins`,
+            q: 'Abaixo, três gatos e três tutores do banco. Siga o `tutor_id`: quem é o tutor da **Mel**?',
+            show: ['SELECT id, nome, tutor_id FROM gatos WHERE id IN (8, 13, 16)', 'SELECT id, nome FROM tutores WHERE id IN (2, 7, 8)'],
             opts: ['Gabriela Costa', 'Heitor Martins', 'Bruno Lima', 'Não dá para saber: o nome do tutor não está na linha da Mel'],
             a: 0,
             exp: 'O tutor_id da Mel é 7, e o tutor de id 7 é a Gabriela Costa. Quem marcou Heitor usou o id da própria Mel (8): esse número identifica a gata, não o tutor.'
           },
           {
-            t: 'predict',
-            q: 'Agora no banco de verdade e no sentido contrário. Esta consulta lista o nome e o `tutor_id` de todos os gatos (toque em Ver tabelas para espiar). Quantos gatos são do Guilherme e da Giovana (tutor 1)?',
-            db: 'gatos',
-            code: 'SELECT nome, tutor_id FROM gatos;',
-            opts: ['3', '1', '2', '0'],
+            t: 'mc',
+            q: 'Agora no sentido contrário. Abaixo, alguns gatos do banco com o `tutor_id` de cada um. Quais deles são do Guilherme e da Giovana (tutor 1)?',
+            show: ['SELECT id, nome, tutor_id FROM gatos WHERE id IN (1, 2, 3, 4, 5, 13, 15, 25)'],
+            opts: ['Frida, Luna e Lola', 'Só a Frida', 'Frida, Tom e Mia', 'Nenhum: quem guarda os gatos de cada tutor é a tabela tutores'],
             a: 0,
-            exp: 'Frida, Luna e Lola têm tutor_id 1. Quem aponta é o gato: várias linhas de gatos podem ter o mesmo tutor_id (um tutor, muitos gatos). A tabela tutores não guarda nada sobre os gatos; a ligação está toda em gatos.tutor_id. Quem marcou 1 imaginou que cada tutor aponta para um gato só.'
+            exp: 'Frida, Luna e Lola têm tutor_id 1. Quem aponta é o gato: várias linhas de gatos podem ter o mesmo tutor_id (um tutor, muitos gatos). A tabela tutores não guarda nada sobre os gatos; a ligação está toda em gatos.tutor_id. Quem marcou só a Frida imaginou que cada tutor tem um gato só; Frida, Tom e Mia são os gatos de id 1, 2 e 3, o que confunde o id do gato com o do tutor.'
           },
           {
             t: 'mc',
-            q: 'Qual pergunta **precisa** das duas tabelas, `gatos` e `tutores`, para ser respondida?',
+            q: 'Olhe as colunas das duas tabelas abaixo. Qual pergunta **precisa** de `gatos` e de `tutores` ao mesmo tempo para ser respondida?',
+            show: ['SELECT id, nome, cor, peso_kg, tutor_id FROM gatos WHERE id IN (1, 4, 5)', 'SELECT id, nome, cidade, telefone FROM tutores LIMIT 4'],
             opts: [
               'Em que cidade mora o tutor do Simba?',
               'Quanto pesa o Simba?',
@@ -155,8 +145,9 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
           },
           {
             t: 'predict',
-            q: 'Esta consulta mostra **tudo** da tabela `petiscos`. Espie a tabela (botão Ver tabelas) e diga o tamanho do resultado.',
+            q: 'Esta consulta mostra **tudo** da tabela `petiscos`, que aparece inteira logo abaixo. Qual é o tamanho do resultado?',
             db: 'gatos',
+            show: ['SELECT * FROM petiscos'],
             code: 'SELECT * FROM petiscos;',
             opts: ['8 linhas e 5 colunas', '5 linhas e 8 colunas', '8 linhas e 8 colunas', '40 linhas e 1 coluna'],
             a: 0,
@@ -164,16 +155,18 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
           },
           {
             t: 'predict',
-            q: 'Esta consulta lista o nome e o telefone de todos os tutores. Em quantas linhas o telefone vem **NULL**?',
+            q: 'A tabela `tutores` tem 12 tutores, e 3 deles estão sem telefone (veja o começo da tabela abaixo). Quantas linhas esta consulta devolve?',
             db: 'gatos',
+            show: ['SELECT id, nome, telefone FROM tutores LIMIT 6'],
             code: 'SELECT nome, telefone FROM tutores;',
-            opts: ['3', '0', '9', '12'],
+            opts: ['12', '9', '3', '15'],
             a: 0,
-            exp: 'Carla Mendes, Felipe Alves e João Pereira não têm telefone informado. As 12 linhas continuam no resultado: NULL é um valor ausente numa coluna, não uma linha a menos. 9 é quem tem telefone.'
+            exp: 'Carla Mendes, Felipe Alves e João Pereira aparecem com telefone NULL, mas aparecem: as 12 linhas continuam no resultado. NULL é um valor ausente numa coluna, não uma linha a menos. Quem marcou 9 tirou do resultado quem não tem telefone.'
           },
           {
             t: 'mc',
             q: 'Na tabela `petiscos`, o Patê Carne tem `estoque` 0 e o Petisco Dental tem `estoque` NULL. Qual leitura está certa?',
+            show: ['SELECT nome, estoque FROM petiscos WHERE id IN (5, 8)'],
             opts: [
               'O Patê Carne está esgotado; do Petisco Dental não sabemos quanto há',
               'Os dois estão esgotados',
@@ -211,17 +204,18 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
             t: 'mc',
             q: 'O gato Zeca tem `tutor_id` NULL. O que isso significa?',
             opts: [
-              'Ele não tem tutor cadastrado: é um gato de rua',
+              'Nenhum tutor está ligado a ele (no banco, é o caso dos gatos de rua)',
               'O tutor dele tem id 0',
               'O Zeca foi apagado do banco',
               'O tutor dele se chama NULL'
             ],
             a: 0,
-            exp: 'NULL representa ausência de valor. Não é zero (não existe tutor 0) nem um texto: significa "não existe" ou "não sabemos". No banco, é assim que ficam os gatos de rua.'
+            exp: 'NULL representa ausência de valor. Não é zero (não existe tutor 0) nem um texto: significa "não existe" ou "não sabemos". No banco, é assim que ficam os gatos de rua atendidos pela clínica, que não têm tutor.'
           },
           {
             t: 'mc',
-            q: 'A tabela `consumo` (gato_id, petisco_id, data, quantidade) não tem coluna `id`. O que poderia identificar cada linha?',
+            q: 'A tabela `consumo` registra cada vez que um gato comeu um petisco, e não tem coluna `id` (veja as primeiras linhas abaixo). O que poderia identificar cada linha?',
+            show: ['SELECT gato_id, petisco_id, data, quantidade FROM consumo LIMIT 6'],
             opts: [
               'Uma combinação de colunas, como gato_id + petisco_id + data',
               'Só a coluna gato_id',
@@ -229,7 +223,7 @@ Boa chave não tem significado de negócio: nome, telefone e e-mail mudam ou se 
               'Nada: tabela sem id não funciona'
             ],
             a: 0,
-            exp: 'Uma chave pode ser composta por várias colunas. gato_id sozinho se repete (a Frida come muitas vezes), e quantidade também. Nos nossos dados, a combinação gato + petisco + data nunca se repete, então identifica cada registro.'
+            exp: 'Uma chave pode ser composta por várias colunas. gato_id sozinho se repete (a Frida, gato 1, come muitas vezes), e até gato_id + petisco_id se repete (1 e 6 aparecem em dois dias). Nos nossos dados, a combinação gato + petisco + data nunca se repete, então identifica cada registro.'
           }
         ]
       },
@@ -469,13 +463,12 @@ Em sistemas reais, evite \`SELECT *\`: ele traz dados que você não vai usar e 
             exp: 'Colunas sem aspas, separadas por vírgula, e a tabela depois do FROM. Com aspas simples, \'nome\' vira um texto fixo repetido em cada linha, não a coluna; a vírgula antes do FROM é erro de sintaxe; e a última inverte tabela e colunas.'
           },
           {
-            t: 'predict',
-            q: 'A coluna `desde` guarda quando cada tutor chegou à clínica (AAAA-MM-DD). Rode de cabeça ou espie: quem é o tutor **mais antigo**?',
-            db: 'gatos',
-            code: 'SELECT nome, desde FROM tutores;',
-            opts: ['Felipe Alves (2017-09-12)', 'Guilherme e Giovana (2019-03-10)', 'Carla Mendes (2018-11-05)', 'Marcos Ribeiro (2025-01-20)'],
+            t: 'mc',
+            q: 'A coluna `desde` guarda quando cada tutor chegou à clínica (AAAA-MM-DD). Entre os quatro tutores abaixo, quem é o **mais antigo** na clínica?',
+            show: ['SELECT nome, desde FROM tutores WHERE id IN (1, 3, 6, 12)'],
+            opts: ['Felipe Alves', 'Guilherme e Giovana', 'Carla Mendes', 'Marcos Ribeiro'],
             a: 0,
-            exp: 'No formato AAAA-MM-DD basta comparar o ano primeiro: 2017 é o menor. Guilherme e Giovana aparecem primeiro na lista, mas a posição da linha não diz nada sobre a data.'
+            exp: 'No formato AAAA-MM-DD basta comparar o ano primeiro: 2017 (Felipe) é o menor, antes de 2018 (Carla). Guilherme e Giovana aparecem primeiro na lista, mas a posição da linha não diz nada sobre a data.'
           },
           {
             t: 'query',
@@ -609,7 +602,7 @@ SELECT gata FROM gatos;`,
           },
           {
             t: 'mc',
-            q: 'Qual alias está escrito do jeito certo para ter um espaço no nome?',
+            q: 'Qual alias segue o padrão SQL para ter um espaço no nome?',
             opts: [
               'SELECT peso_kg AS "Peso em kg" FROM gatos;',
               'SELECT peso_kg AS \'Peso em kg\' FROM gatos;',
@@ -789,12 +782,13 @@ O **NULL** conta como um valor para o DISTINCT: todos os NULLs viram uma única 
           },
           {
             t: 'predict',
-            q: 'Quantas linhas esta consulta devolve?',
+            q: 'Abaixo, a tabela `petiscos` inteira. Quantas linhas esta consulta devolve?',
             db: 'gatos',
-            code: 'SELECT DISTINCT cor FROM gatos;',
-            opts: ['9', '25', '1', '11'],
+            show: ['SELECT nome, sabor FROM petiscos'],
+            code: 'SELECT DISTINCT sabor FROM petiscos;',
+            opts: ['7', '8', '1', '6'],
             a: 0,
-            exp: 'Existem 9 cores diferentes entre os 25 gatos. 11 é o número de raças diferentes.'
+            exp: 'São 8 petiscos, mas frango aparece duas vezes (Sachê Frango e Petisco Dental). O DISTINCT deixa uma linha por sabor diferente: 7. Ele não junta sabores "parecidos", como peixe e salmão: só textos idênticos.'
           },
           {
             t: 'query',
@@ -826,12 +820,13 @@ O **NULL** conta como um valor para o DISTINCT: todos os NULLs viram uma única 
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem? (Pense nos gatos sem tutor.)',
+            q: 'Cada um dos 12 tutores tem pelo menos um gato, e dois gatos não têm tutor (abaixo). Quantas linhas aparecem?',
             db: 'gatos',
+            show: ['SELECT id, nome, tutor_id FROM gatos WHERE tutor_id IS NULL'],
             code: 'SELECT DISTINCT tutor_id FROM gatos;',
-            opts: ['13', '12', '25', '2'],
+            opts: ['13', '12', '25', '14'],
             a: 0,
-            exp: 'São 12 tutores diferentes mais uma linha com NULL (Zeca e Fumaça não têm tutor). DISTINCT agrupa os NULLs em uma linha só.'
+            exp: 'São 12 tutores diferentes mais uma linha com NULL (Zeca e Fumaça não têm tutor). DISTINCT agrupa os NULLs em uma linha só: por isso não são 14.'
           },
           {
             t: 'mc',
@@ -847,7 +842,7 @@ O **NULL** conta como um valor para o DISTINCT: todos os NULLs viram uma única 
           },
           {
             t: 'predict',
-            q: 'Uma atendente cadastrou a gata Pantera com a cor `\'Preta\'`, com P maiúsculo (o comando já rodou antes da consulta). Quantas cores diferentes aparecem agora?',
+            q: 'Antes, o banco tinha 9 cores, todas em minúsculas (como `\'preta\'`). Uma atendente cadastrou a gata Pantera com a cor `\'Preta\'`, com P maiúsculo (o comando já rodou antes da consulta). Quantas cores diferentes aparecem agora?',
             db: 'gatos',
             setup: 'INSERT INTO gatos (id, nome, raca, cor, nascimento, peso_kg, tutor_id, castrado) VALUES (26, \'Pantera\', \'SRD\', \'Preta\', \'2025-01-10\', 3.5, NULL, 0);',
             code: 'SELECT DISTINCT cor FROM gatos;',
@@ -1170,12 +1165,13 @@ No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'Abaixo, os gatos pretos do jeito que estão gravados no banco. Quantas linhas aparecem?',
             db: 'gatos',
+            show: ['SELECT nome, cor FROM gatos WHERE cor = \'preta\''],
             code: 'SELECT nome FROM gatos WHERE cor = \'Preta\';',
-            opts: ['0', '5', '1', 'Erro'],
+            opts: ['0', '4', '1', 'Erro'],
             a: 0,
-            exp: 'No banco a cor está gravada como \'preta\'. A comparação com = diferencia maiúsculas de minúsculas no SQLite, então \'Preta\' não encontra nada.'
+            exp: 'No banco a cor está gravada como \'preta\'. A comparação com = diferencia maiúsculas de minúsculas no SQLite, então \'Preta\' não encontra nada. Quem marcou 4 contou os gatos pretos como se a comparação ignorasse maiúsculas.'
           },
           {
             t: 'mc',
@@ -1225,13 +1221,14 @@ WHERE raca = 'SRD' AND (cor = 'preta' OR cor = 'laranja');
           },
           {
             t: 'predict',
-            q: 'Quantos gatos aparecem? (Sem parênteses!)',
+            q: 'Abaixo, todos os gatos pretos e laranja do banco. Quantos gatos a consulta devolve? (Sem parênteses!)',
             db: 'gatos',
+            show: ['SELECT nome, raca, cor FROM gatos WHERE cor IN (\'preta\', \'laranja\')'],
             code: `SELECT nome, raca, cor FROM gatos
 WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja';`,
-            opts: ['7', '5', '3', '9'],
+            opts: ['7', '5', '3', '8'],
             a: 0,
-            exp: 'O AND é feito antes: 3 SRD pretas + todos os 4 gatos laranja (inclusive Simba, Maine Coon, e Garfield, Exótico) = 7. Com parênteses seriam 5.'
+            exp: 'O AND é feito antes: 3 SRD pretas (Frida, Luna e Lola) + todos os 4 gatos laranja (inclusive Simba, Maine Coon, e Garfield, Exótico) = 7. O Salem é preto, mas é Bombay, então fica de fora. Com parênteses seriam 5; 8 seria ignorar a raça e contar todos os gatos da tabela.'
           },
           {
             t: 'query',
@@ -1287,8 +1284,9 @@ WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja';`,
           },
           {
             t: 'predict',
-            q: 'O pedido era "gatos laranja ou cinza com **mais de 6 kg**". Um colega escreveu a consulta abaixo. Quais gatos aparecem **sem que deveriam**?',
+            q: 'O pedido era "gatos laranja ou cinza com **mais de 6 kg**". Um colega escreveu a consulta abaixo. Olhando os gatos laranja e cinza do banco (tabelas abaixo), quais aparecem **sem que deveriam**?',
             db: 'gatos',
+            show: ['SELECT nome, cor, peso_kg FROM gatos WHERE cor = \'laranja\'', 'SELECT nome, cor, peso_kg FROM gatos WHERE cor = \'cinza\''],
             code: `SELECT nome, cor, peso_kg FROM gatos
 WHERE cor = 'laranja' OR cor = 'cinza' AND peso_kg > 6;`,
             opts: [
@@ -1485,8 +1483,9 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
           },
           {
             t: 'predict',
-            q: 'São 8 petiscos. Quantos aparecem aqui?',
+            q: 'Abaixo, os 8 petiscos e seus estoques. Quantos aparecem aqui?',
             db: 'gatos',
+            show: ['SELECT nome, estoque FROM petiscos'],
             code: 'SELECT nome FROM petiscos WHERE NOT (estoque > 50);',
             opts: ['4', '5', '3', '8'],
             a: 0,
@@ -1573,13 +1572,14 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'O resumo abaixo mostra quantos pedidos há em cada status e o maior frete de cada um. Quantas linhas a consulta devolve?',
             db: 'loja',
+            show: ['SELECT status, COUNT(*) AS pedidos, MAX(frete) AS maior_frete FROM pedidos GROUP BY status'],
             code: `SELECT id FROM pedidos
 WHERE status = 'cancelado' OR status = 'pendente' AND frete > 100;`,
             opts: ['12', '22', '0', '10'],
             a: 0,
-            exp: 'O AND é avaliado antes: (pendente E frete > 100) não pega ninguém, mas os 12 cancelados entram pelo OR.'
+            exp: 'O AND é avaliado antes: (pendente E frete > 100) não pega ninguém, porque nenhum frete passa de 29.90, mas os 12 cancelados entram pelo OR. Quem marcou 0 aplicou o frete > 100 aos dois status; quem marcou 22 ignorou o frete.'
           },
           {
             t: 'mc',
@@ -1710,8 +1710,9 @@ Também dá para ordenar por uma coluna que nem aparece no resultado, ou pela **
           },
           {
             t: 'predict',
-            q: 'Qual título aparece **primeiro**?',
+            q: 'Abaixo, os títulos lançados de 2025 em diante (os outros são mais antigos). Qual título aparece **primeiro**?',
             db: 'streaming',
+            show: ['SELECT titulo, ano, duracao_min FROM titulos WHERE ano >= 2025'],
             code: 'SELECT titulo FROM titulos ORDER BY ano DESC, duracao_min;',
             opts: ['O Último Commit', 'Transação Interrompida', 'Normal Forma', 'Café com Dados'],
             a: 0,
@@ -1817,8 +1818,9 @@ ORDER BY fim NULLS LAST;
           },
           {
             t: 'predict',
-            q: 'Qual gênero aparece **por último**?',
+            q: 'O catálogo tem 10 gêneros. Abaixo, fora de ordem, os que começam com a, s ou t (os outros começam com c, d, f ou r). Qual aparece **por último** nesta consulta?',
             db: 'streaming',
+            show: ['SELECT DISTINCT genero FROM titulos WHERE genero LIKE \'a%\' OR genero LIKE \'s%\' OR genero LIKE \'t%\''],
             code: 'SELECT DISTINCT genero FROM titulos ORDER BY genero;',
             opts: ['terror', 'ação', 'suspense', 'animação'],
             a: 0,
@@ -1914,8 +1916,9 @@ O SQLite e o MySQL também aceitam \`LIMIT 20, 10\` — atenção: aí o **offse
           },
           {
             t: 'predict',
-            q: 'Qual produto aparece?',
+            q: 'Abaixo, os produtos que custam mais de R$ 300 (todos os outros custam menos). Qual produto aparece?',
             db: 'loja',
+            show: ['SELECT nome, preco FROM produtos WHERE preco > 300'],
             code: 'SELECT nome FROM produtos ORDER BY preco DESC LIMIT 1 OFFSET 1;',
             opts: ['Teclado Mecânico', 'Smartwatch Fit', 'Fone Bluetooth', 'Post-its Neon'],
             a: 0,
@@ -2009,15 +2012,16 @@ O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.`
           },
           {
             t: 'fill',
-            q: 'No SQL Server, complete para pegar os 3 mais caros.',
-            code: 'SELECT ___ 3 nome, preco FROM produtos ORDER BY preco DESC;',
+            q: 'No SQL Server, complete para pegar os 3 títulos mais longos.',
+            code: 'SELECT ___ 3 titulo, duracao_min FROM titulos ORDER BY duracao_min DESC;',
             a: ['TOP'],
             exp: 'O SQL Server usa TOP logo depois do SELECT. (Isso não roda no SQLite, que usa LIMIT.)'
           },
           {
             t: 'predict',
-            q: 'Qual o último título da lista?',
+            q: 'Abaixo, os filmes lançados de 2024 em diante (os outros filmes são mais antigos). Qual o último título da lista?',
             db: 'streaming',
+            show: ['SELECT titulo, ano FROM titulos WHERE tipo = \'filme\' AND ano >= 2024'],
             code: `SELECT titulo FROM titulos
 WHERE tipo = 'filme'
 ORDER BY ano DESC, titulo
@@ -2104,8 +2108,9 @@ LIMIT 3;`,
           },
           {
             t: 'predict',
-            q: 'Quantas linhas voltam?',
+            q: 'O resumo abaixo mostra quantos pedidos há em cada status. Quantas linhas voltam?',
             db: 'loja',
+            show: ['SELECT status, COUNT(*) AS pedidos FROM pedidos GROUP BY status'],
             code: `SELECT id FROM pedidos
 WHERE status = 'pago'
 ORDER BY id
@@ -2290,7 +2295,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
             q: 'Liste `nome` e a **parte inteira** do preço (cortando os centavos, sem arredondar) de cada produto. Use CAST.',
             db: 'loja',
             sol: 'SELECT nome, CAST(preco AS INTEGER) FROM produtos;',
-            exp: 'CAST para INTEGER trunca: 35.75 vira 35. ROUND daria 36.'
+            exp: 'CAST para INTEGER trunca: o Fone Bluetooth (368.71) vira 368. ROUND daria 369.0.'
           },
           {
             t: 'query',
@@ -2530,7 +2535,8 @@ FROM titulos WHERE duracao_min = 45;`,
           },
           {
             t: 'fill',
-            q: 'Complete para mostrar 0 quando o estoque for NULL.',
+            q: 'Banco `gatos`: complete para mostrar 0 quando o estoque do petisco for NULL.',
+            db: 'gatos',
             code: 'SELECT nome, ___(estoque, 0) FROM petiscos;',
             a: ['COALESCE', 'IFNULL'],
             exp: 'COALESCE(estoque, 0) é o padrão SQL; IFNULL também funciona no SQLite (e no MySQL).'
@@ -2677,8 +2683,9 @@ Resultado: 12 tutores, 9 com telefone, 9 cidades diferentes. Todas as agregaçõ
           },
           {
             t: 'predict',
-            q: 'Qual o resultado?',
+            q: 'Abaixo, a tabela `petiscos` com os estoques. Qual o resultado?',
             db: 'gatos',
+            show: ['SELECT nome, estoque FROM petiscos'],
             code: 'SELECT COUNT(*), COUNT(estoque) FROM petiscos;',
             opts: ['8 e 7', '8 e 8', '7 e 7', '8 e 6'],
             a: 0,
@@ -2826,12 +2833,13 @@ Postgres, SQL Server e Oracle dão erro (o Postgres só aceita quando você agru
           },
           {
             t: 'predict',
-            q: 'Quantas linhas o resultado tem?',
+            q: 'Os clientes moram em 11 estados. Abaixo, os únicos estados com clientes em mais de uma cidade (nos outros, todos são da mesma cidade). Quantas linhas esta consulta devolve?',
             db: 'loja',
+            show: ['SELECT estado, COUNT(DISTINCT cidade) AS cidades FROM clientes GROUP BY estado HAVING COUNT(DISTINCT cidade) > 1'],
             code: 'SELECT estado, cidade, COUNT(*) FROM clientes GROUP BY estado, cidade;',
             opts: ['13', '11', '40', '1'],
             a: 0,
-            exp: 'Um grupo por combinação estado + cidade: 13 combinações. Agrupar só por estado daria 11.'
+            exp: 'Um grupo por combinação estado + cidade: 9 estados com uma cidade e SP e RJ com duas cada, 9 + 2 + 2 = 13. Agrupar só por estado daria 11.'
           },
           {
             t: 'order',
@@ -2922,8 +2930,9 @@ Decorar isso resolve metade das dúvidas de SQL. Por exemplo: dá para filtrar c
           },
           {
             t: 'predict',
-            q: 'O que acontece?',
+            q: 'Abaixo, quantos pedidos há em cada status. O que acontece com a consulta?',
             db: 'loja',
+            show: ['SELECT status, COUNT(*) AS n FROM pedidos GROUP BY status'],
             code: `SELECT status, COUNT(*) AS n
 FROM pedidos
 GROUP BY status
@@ -3021,8 +3030,9 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
           },
           {
             t: 'predict',
-            q: 'Qual o resultado?',
+            q: 'Abaixo, quantos usuários há em cada plano. Qual o resultado?',
             db: 'streaming',
+            show: ['SELECT plano, COUNT(*) AS usuarios FROM usuarios GROUP BY plano'],
             code: 'SELECT COUNT(CASE WHEN plano = \'básico\' THEN 1 END) AS n FROM usuarios;',
             opts: ['4', '30', '0', 'NULL'],
             a: 0,
@@ -3113,12 +3123,13 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
           },
           {
             t: 'predict',
-            q: 'Qual o resultado?',
+            q: 'Em `funcionarios`, a coluna `gerente_id` tem 12 valores diferentes se contarmos o NULL da CEO (abaixo, o começo da lista, com quantas pessoas têm cada gerente). Qual o resultado?',
             db: 'rh',
+            show: ['SELECT gerente_id, COUNT(*) AS pessoas FROM funcionarios GROUP BY gerente_id ORDER BY gerente_id LIMIT 5'],
             code: 'SELECT COUNT(DISTINCT gerente_id) FROM funcionarios;',
             opts: ['11', '12', '25', '24'],
             a: 0,
-            exp: 'Há 11 gerentes diferentes. O NULL do CEO não entra no COUNT(DISTINCT).'
+            exp: 'São 12 valores diferentes, mas um deles é o NULL da CEO, e COUNT(DISTINCT) ignora NULL: 11 gerentes diferentes. 25 seria contar as pessoas, não os gerentes.'
           },
           {
             t: 'mc',
@@ -3180,7 +3191,7 @@ JOIN tutores AS t ON t.id = g.tutor_id;
 - \`ON\` diz como as linhas casam;
 - \`JOIN\` = \`INNER JOIN\`: só ficam as linhas que **têm par** nas duas tabelas.
 
-Zeca e Fumaça (sem tutor) somem do resultado: 23 linhas, não 25. Quando as duas tabelas têm uma coluna com o mesmo nome (\`nome\`, \`id\`), é **obrigatório** dizer de qual tabela ela é ao usá-la: \`g.nome\`.`
+Os gatos sem tutor somem do resultado, porque não têm par em \`tutores\`. Quando as duas tabelas têm uma coluna com o mesmo nome (\`nome\`, \`id\`), é **obrigatório** dizer de qual tabela ela é ao usá-la: \`g.nome\`.`
           },
           {
             t: 'mc',
@@ -3196,7 +3207,7 @@ Zeca e Fumaça (sem tutor) somem do resultado: 23 linhas, não 25. Quando as dua
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'São 25 gatos e 12 tutores; dois gatos (Zeca e Fumaça) têm `tutor_id` NULL. Quantas linhas aparecem?',
             db: 'gatos',
             code: `SELECT g.nome, t.nome
 FROM gatos g
@@ -3433,23 +3444,24 @@ CROSS JOIN petiscos p;
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'São 25 gatos e 8 petiscos. Quantas linhas aparecem?',
             db: 'gatos',
-            code: 'SELECT t.nome, p.nome FROM tutores t CROSS JOIN petiscos p;',
-            opts: ['96', '20', '12', '8'],
+            code: 'SELECT g.nome, p.nome FROM gatos g CROSS JOIN petiscos p;',
+            opts: ['200', '33', '25', '8'],
             a: 0,
-            exp: 'Produto cartesiano: 12 × 8 = 96.'
+            exp: 'Produto cartesiano: cada um dos 25 gatos com cada um dos 8 petiscos, 25 × 8 = 200. Quem marcou 33 somou as tabelas em vez de multiplicar.'
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'Abaixo, os 7 departamentos e quantos funcionários cada um tem (todo funcionário tem departamento). Quantas linhas aparecem?',
             db: 'rh',
+            show: ['SELECT d.id, d.nome, COUNT(f.id) AS funcionarios FROM departamentos d LEFT JOIN funcionarios f ON f.departamento_id = d.id GROUP BY d.id, d.nome'],
             code: `SELECT d.nome, f.nome
 FROM funcionarios f
 RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
             opts: ['26', '25', '7', '32'],
             a: 0,
-            exp: 'Os 25 funcionários casam com seus departamentos, e o RIGHT JOIN acrescenta a Pesquisa, que não tem ninguém: 26.'
+            exp: 'Cada departamento aparece uma vez por funcionário: 1 + 7 + 6 + 5 + 3 + 3 = 25 linhas. O RIGHT JOIN ainda acrescenta a Pesquisa, que não tem ninguém, com funcionário NULL: 26. Quem marcou 32 somou os 7 departamentos aos 25 funcionários.'
           },
           {
             t: 'match',
@@ -3561,7 +3573,7 @@ JOIN projetos p ON p.id = a.projeto_id;
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem? (A Marina é a única sem gerente.)',
+            q: 'São 25 funcionários, e a Marina (CEO) é a única sem gerente. Quantas linhas aparecem?',
             db: 'rh',
             code: `SELECT f.nome, g.nome
 FROM funcionarios f
@@ -3655,7 +3667,7 @@ Antes de escrever, pergunte: preciso de **todos** de um lado (LEFT) ou só dos p
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'A loja tem 40 clientes e 120 pedidos (todo pedido tem cliente), e 3 clientes nunca compraram. Quantas linhas aparecem?',
             db: 'loja',
             code: `SELECT c.nome, p.id
 FROM clientes c
@@ -3838,13 +3850,14 @@ Soluções: \`NOT EXISTS\`, ou filtrar \`WHERE tutor_id IS NOT NULL\` dentro da 
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'Agora a subconsulta pega o tutor dos gatos **brancos**. Abaixo, os gatos brancos e os gatos sem tutor. Quantos dos 12 tutores aparecem?',
             db: 'gatos',
+            show: ['SELECT nome, cor, tutor_id FROM gatos WHERE cor = \'branca\' OR tutor_id IS NULL'],
             code: `SELECT nome FROM tutores
-WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0);`,
-            opts: ['0', '7', '5', '12'],
+WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE cor = 'branca');`,
+            opts: ['8', '0', '4', '12'],
             a: 0,
-            exp: 'A subconsulta inclui o NULL do Zeca. Um NOT IN com NULL na lista nunca é verdadeiro (no máximo NULL). O resultado esperado (7) só sai com NOT EXISTS ou filtrando o NULL.'
+            exp: 'Zeca e Fumaça são cinza, então não entram na subconsulta: a lista é (8, 9, 6, 3), sem NULL. Aí o NOT IN funciona normalmente: 12 - 4 = 8 tutores. A armadilha do card só aparece quando um NULL entra na lista, como acontecia com castrado = 0.'
           },
           {
             t: 'query',
@@ -3993,8 +4006,9 @@ FROM (SELECT cliente_id, COUNT(*) AS n
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'Abaixo, um resumo dos salários por departamento. Quantas linhas aparecem?',
             db: 'rh',
+            show: ['SELECT departamento_id, COUNT(*) AS pessoas, MIN(salario) AS menor, MAX(salario) AS maior FROM funcionarios GROUP BY departamento_id'],
             code: `SELECT departamento_id, MAX(salario)
 FROM (SELECT * FROM funcionarios WHERE salario < 20000) AS t
 GROUP BY departamento_id;`,
@@ -4226,8 +4240,9 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
           },
           {
             t: 'predict',
-            q: 'Quantas linhas aparecem?',
+            q: 'Os clientes 12, 28 e 29 (abaixo) nunca fizeram pedido. Pense: pode haver NULL na lista da subconsulta? Quantas linhas aparecem?',
             db: 'loja',
+            show: ['SELECT id, nome, email FROM clientes WHERE id IN (12, 28, 29)'],
             code: `SELECT id FROM clientes
 WHERE id NOT IN (SELECT cliente_id FROM pedidos)
   AND email IS NOT NULL;`,
@@ -4237,7 +4252,9 @@ WHERE id NOT IN (SELECT cliente_id FROM pedidos)
           },
           {
             t: 'mc',
-            q: 'Qual consulta encontra corretamente os funcionários do `rh` que **não** são gerentes de ninguém?',
+            q: 'Banco `rh`: qual consulta encontra corretamente os funcionários que **não** são gerentes de ninguém? (Veja o começo da tabela abaixo.)',
+            db: 'rh',
+            show: ['SELECT id, nome, cargo, gerente_id FROM funcionarios LIMIT 4'],
             opts: [
               'SELECT nome FROM funcionarios f WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id);',
               'SELECT nome FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios);',

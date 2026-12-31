@@ -274,7 +274,7 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
           "`COUNT(*) > 3` no WHERE e `castrado = 1` no HAVING"
         ],
         "a": 0,
-        "exp": "`castrado = 1` olha cada linha, então vai no `WHERE`, antes de agrupar. `COUNT(*) > 3` só existe depois do `GROUP BY`, então vai no `HAVING`. Pôr o filtro de linha no `HAVING` até funciona no SQLite, mas em outros bancos dá erro (a coluna não está no `GROUP BY`) e agrupa linhas que seriam descartadas."
+        "exp": "`castrado = 1` olha cada linha, então vai no `WHERE`, antes de agrupar. `COUNT(*) > 3` só existe depois do `GROUP BY`, então vai no `HAVING`. Pôr o filtro de linha no `HAVING` até roda no SQLite, mas dá resultado errado: o `COUNT(*)` contaria também os não castrados, e o `castrado` testado seria o de uma linha qualquer do grupo. Em outros bancos, dá erro (a coluna não está no `GROUP BY`)."
       },
       {
         "t": "mc",
@@ -294,7 +294,7 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
         "q": "O SQLite é tolerante com aliases. O que acontece aqui?",
         "code": "SELECT nome, peso_kg * 1000 AS gramas\nFROM gatos\nWHERE gramas > 6000;",
         "opts": [
-          "Devolve 5 gatos: o SQLite aceita o alias no WHERE",
+          "Devolve os gatos com mais de 6 kg: o SQLite aceita o alias no WHERE",
           "Dá erro: a coluna gramas não existe no WHERE",
           "Devolve todos os 25 gatos",
           "Devolve 0 linhas, porque gramas ainda é NULL no WHERE"
@@ -363,7 +363,16 @@ FROM petiscos
 WHERE NOT (estoque > 10);
 \`\`\`
 
-O "Petisco Dental" tem \`estoque\` NULL e não aparece em nenhuma das duas consultas (\`> 10\` e \`NOT > 10\`). Ele simplesmente some.
+Para ver o porquê, calcule as duas condições como colunas, para todos os petiscos:
+
+\`\`\`sql:gatos
+SELECT nome, estoque,
+       estoque > 10       AS mais_de_10,
+       NOT (estoque > 10) AS nao_mais_de_10
+FROM petiscos;
+\`\`\`
+
+O "Petisco Dental" tem \`estoque\` NULL: as duas colunas dão NULL (desconhecido) para ele, então ele não passa nem em \`WHERE estoque > 10\` nem em \`WHERE NOT (estoque > 10)\`. Ele simplesmente some.
 
 ### Agregações ignoram NULL
 
@@ -463,6 +472,7 @@ No Oracle, uma string vazia \`''\` é tratada como NULL. Em PostgreSQL, SQL Serv
         "t": "predict",
         "db": "gatos",
         "q": "Qual é o resultado?",
+        "show": ["SELECT id, nome, estoque FROM petiscos"],
         "code": "SELECT COUNT(*) - COUNT(estoque) FROM petiscos;",
         "opts": [
           "1",
@@ -782,7 +792,9 @@ Restrições também documentam o modelo. Quem lê \`REFERENCES clientes(id)\` e
     quiz: [
       {
         "t": "mc",
-        "q": "`itens_pedido` tem chave primária `(pedido_id, produto_id)`. O pedido 1 já tem o produto 37. O que acontece com `INSERT INTO itens_pedido VALUES (1, 37, 5, 36.97)`?",
+        "db": "loja",
+        "show": ["SELECT pedido_id, produto_id, quantidade, preco_unit FROM itens_pedido WHERE pedido_id = 1"],
+        "q": "`itens_pedido` tem chave primária `(pedido_id, produto_id)`. Veja os itens do pedido 1. O que acontece com `INSERT INTO itens_pedido VALUES (1, 37, 5, 36.97)`?",
         "opts": [
           "Erro de restrição: o par (1, 37) já existe",
           "Entra como uma segunda linha do mesmo produto",
@@ -905,11 +917,11 @@ SELECT c.nome, COUNT(p.id) AS pedidos_cancelados
 FROM clientes c
 LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado'
 GROUP BY c.id
-ORDER BY pedidos_cancelados DESC, c.nome
+ORDER BY c.nome
 LIMIT 8;
 \`\`\`
 
-Se \`p.status = 'cancelado'\` fosse para o \`WHERE\`, os clientes sem cancelamento sumiriam em vez de aparecer com zero.
+Repare que os clientes sem nenhum pedido cancelado aparecem com zero. Se \`p.status = 'cancelado'\` fosse para o \`WHERE\`, eles sumiriam do resultado.
 
 ### RIGHT e FULL JOIN
 
@@ -983,6 +995,7 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
         "t": "predict",
         "db": "gatos",
         "q": "Quantas linhas esta consulta devolve?",
+        "show": ["SELECT COUNT(*) AS gatos, COUNT(tutor_id) AS com_tutor FROM gatos"],
         "code": "SELECT g.nome FROM gatos g LEFT JOIN tutores t ON t.id = g.tutor_id;",
         "opts": [
           "25",
@@ -1008,7 +1021,8 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
       {
         "t": "predict",
         "db": "loja",
-        "q": "A `loja` tem 120 pedidos. Quantas linhas esta consulta devolve?",
+        "q": "Veja quantas linhas cada tabela tem. Quantas linhas esta consulta devolve?",
+        "show": ["SELECT (SELECT COUNT(*) FROM pedidos) AS pedidos, (SELECT COUNT(*) FROM itens_pedido) AS itens"],
         "code": "SELECT p.id, p.frete\nFROM pedidos p\nJOIN itens_pedido i ON i.pedido_id = p.id;",
         "opts": [
           "293",
@@ -1361,6 +1375,7 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
         "t": "predict",
         "db": "gatos",
         "q": "Quantas linhas esta consulta devolve?",
+        "show": ["SELECT COUNT(DISTINCT tutor_id) AS tutores_diferentes, COUNT(*) - COUNT(tutor_id) AS gatos_sem_tutor FROM gatos"],
         "code": "SELECT tutor_id, COUNT(*) FROM gatos GROUP BY tutor_id;",
         "opts": [
           "13",
@@ -1488,9 +1503,9 @@ A primeira linha não tem anterior e recebe NULL. Dá para passar um valor padr�
 
 \`\`\`sql:banco
 SELECT data, tipo, valor,
-       SUM(CASE WHEN tipo IN ('depósito','pix recebido','transferência recebida')
-                THEN valor ELSE -valor END)
-         OVER (ORDER BY data, id) AS saldo_movimentado
+       ROUND(SUM(CASE WHEN tipo IN ('depósito','pix recebido','transferência recebida')
+                      THEN valor ELSE -valor END)
+               OVER (ORDER BY data, id), 2) AS saldo_movimentado
 FROM transacoes
 WHERE conta_id = 3
 ORDER BY data, id;
@@ -2094,7 +2109,7 @@ LIMIT 5;
 
 ### Concatenação e NULL
 
-Com \`||\`, qualquer NULL contamina o resultado inteiro (\`'a' || NULL\` é NULL). As funções \`concat()\` e \`concat_ws()\` (no SQLite desde a 3.44, e presentes em PostgreSQL, MySQL e SQL Server) **ignoram NULLs**:
+Com \`||\`, qualquer NULL contamina o resultado inteiro (\`'a' || NULL\` é NULL). A função \`concat_ws()\` (no SQLite desde a 3.44, e presente também em PostgreSQL, MySQL e SQL Server) **ignora NULLs**. A \`concat()\` também ignora no SQLite, no PostgreSQL e no SQL Server, mas no MySQL devolve NULL se algum argumento for NULL:
 
 \`\`\`sql:gatos
 SELECT nome,
@@ -2452,7 +2467,7 @@ LEFT JOIN ativos b
   ON b.usuario_id = a.usuario_id
  AND b.mes = strftime('%Y-%m', a.mes || '-01', '+1 month')
 GROUP BY a.mes
-ORDER BY a.mes
+ORDER BY a.mes DESC
 LIMIT 12;
 \`\`\`
 
@@ -2462,7 +2477,7 @@ Três detalhes importantes:
 2. \`COUNT(b.usuario_id)\` conta só quem achou par no mês seguinte.
 3. O mês seguinte é calculado com o modificador \`'+1 month'\` aplicado ao dia 1, evitando problemas com meses de tamanhos diferentes.
 
-O último mês da série sempre parece péssimo: o "mês seguinte" ainda não aconteceu. Corte-o da análise ou marque-o como incompleto.
+Os meses aparecem do mais recente para o mais antigo. Repare no primeiro, 2026-12: retenção zero. O último mês da série sempre parece péssimo, porque o "mês seguinte" ainda não aconteceu. Corte-o da análise ou marque-o como incompleto.
 
 ### Conversão
 
@@ -3279,7 +3294,8 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
       {
         "t": "predict",
         "db": "gatos",
-        "q": "Esta é uma célula do pivô em que nenhuma linha casa com a condição. Qual é o resultado?",
+        "q": "Esta é uma célula do pivô em que nenhuma linha casa com a condição (veja os gatos laranja abaixo). Qual é o resultado?",
+        "show": ["SELECT nome, cor, castrado FROM gatos WHERE cor = 'laranja'"],
         "code": "SELECT cor,\n       SUM(CASE WHEN castrado = 0 THEN 1 END) AS nao_castrados\nFROM gatos\nWHERE cor = 'laranja'\nGROUP BY cor;",
         "opts": [
           "laranja | NULL",
@@ -3338,7 +3354,7 @@ Dizemos que **B depende funcionalmente de A** (A → B) quando, conhecendo A, vo
 
 - \`pedido → data, cliente\` (cada pedido tem uma data e um cliente).
 - \`cliente → cidade_cliente, telefone\` (a cidade é do cliente, não do pedido).
-- \`(pedido, produto) → quantidade\` (a quantidade é do item).
+- \`(pedido, produto) → quantidade\` (a quantidade é de cada item do pedido; a planilha nem chega a registrá-la, outro sinal de que falta uma tabela de itens).
 
 As formas normais são regras sobre **de quem cada coluna depende**.
 
@@ -3696,7 +3712,15 @@ CREATE UNIQUE INDEX ux_produtos_nome ON produtos (nome);
 DROP INDEX idx_clientes_cidade;
 \`\`\`
 
-Depois de criar o índice em \`cidade\`, o mesmo plano passaria a mostrar \`SEARCH clientes USING INDEX idx_clientes_cidade (cidade=?)\`. Os índices existentes ficam no catálogo:
+Rode o mesmo plano depois de criar o índice em \`cidade\` (no app, o banco volta ao original a cada execução, então pode testar à vontade):
+
+\`\`\`sql:loja
+CREATE INDEX idx_clientes_cidade ON clientes (cidade);
+EXPLAIN QUERY PLAN
+SELECT * FROM clientes WHERE cidade = 'Brasília';
+\`\`\`
+
+Agora o plano mostra \`SEARCH clientes USING INDEX idx_clientes_cidade (cidade=?)\`. Os índices existentes ficam no catálogo:
 
 \`\`\`sql:loja
 SELECT name, tbl_name FROM sqlite_schema WHERE type = 'index';
@@ -4062,7 +4086,7 @@ WHERE id IN (2, 3);
 
 Dentro de uma transação, \`SAVEPOINT\` cria um ponto de retorno:
 
-\`\`\`sql
+\`\`\`sql:banco
 BEGIN;
 INSERT INTO transacoes (conta_id, tipo, valor, data, descricao)
 VALUES (2, 'pix enviado', 500, '2026-12-20 10:00:00', 'aluguel');
@@ -4071,7 +4095,13 @@ INSERT INTO transacoes (conta_id, tipo, valor, data, descricao)
 VALUES (2, 'pagamento', 2, '2026-12-20 10:00:00', 'taxa');
 ROLLBACK TO antes_da_taxa;   -- desfaz só a taxa
 COMMIT;                      -- o Pix fica
+
+SELECT tipo, valor, descricao
+FROM transacoes
+WHERE data = '2026-12-20 10:00:00';
 \`\`\`
+
+O SELECT final mostra só o Pix do aluguel: a taxa foi desfeita pelo \`ROLLBACK TO\`.
 
 No SQL Server a sintaxe é \`SAVE TRANSACTION nome\` e \`ROLLBACK TRANSACTION nome\`.
 
@@ -5022,7 +5052,7 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
       {
         "t": "query",
         "db": "loja",
-        "q": "Mostre `nome` do cliente e a quantidade de pedidos distintos dele (2 colunas), só pedidos não cancelados.",
+        "q": "Mostre `nome` do cliente e a quantidade de pedidos distintos dele (2 colunas), contando só pedidos não cancelados. Clientes sem nenhum pedido não cancelado ficam de fora.",
         "sol": "SELECT c.nome, COUNT(DISTINCT p.id) FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status <> 'cancelado' GROUP BY c.id, c.nome",
         "alt": [
           "SELECT c.nome, COUNT(*) FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status <> 'cancelado' GROUP BY c.id, c.nome"
@@ -5126,7 +5156,7 @@ Os bancos servidores (PostgreSQL, MySQL, SQL Server, Oracle) têm usuários, **p
 CREATE ROLE app_loja LOGIN PASSWORD '...';
 GRANT SELECT, INSERT, UPDATE ON pedidos, itens_pedido TO app_loja;
 GRANT SELECT ON produtos, categorias TO app_loja;
-REVOKE DELETE ON pedidos FROM app_loja;
+REVOKE DELETE ON pedidos FROM app_loja;   -- tira o DELETE, caso alguém o tenha dado antes
 
 -- um papel só de leitura para analistas
 CREATE ROLE analistas;
@@ -5177,6 +5207,7 @@ O SQLite não tem usuários nem \`GRANT\`: quem acessa o arquivo acessa tudo. A 
         "t": "predict",
         "db": "loja",
         "q": "Quantas linhas esta consulta injetada devolve?",
+        "show": ["SELECT COUNT(*) AS clientes FROM clientes"],
         "code": "SELECT id FROM clientes WHERE email = 'x' OR '1'='1';",
         "opts": [
           "40",

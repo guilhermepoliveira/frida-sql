@@ -51,8 +51,19 @@ initSqlJs().then(SQL => {
     if (it.alt) for (const a of it.alt) { try { const db3 = freshDb(it.db, it.setup); let r3 = run(db3, a); if (it.check) r3 = run(db3, it.check); const d = same(r3, res, !!it.ordered); if (d) err(where, 'alt difere da sol: ' + d); } catch (e) { err(where, 'alt falhou: ' + e.message); } }
     db.close();
   }
-  function checkItem(it, where) {
+  function checkShow(it, where, dbDef) {
+    if (!it.show) return;
+    const db0 = it.db || dbDef;
+    if (!Array.isArray(it.show) || !it.show.length) return err(where, 'show deve ser lista');
+    if (!db0) return err(where, 'show sem banco');
+    for (const spec of it.show) {
+      const code = /^\w+$/.test(spec) ? 'SELECT * FROM ' + spec + ' LIMIT 6' : spec;
+      try { const db = freshDb(db0, it.setup); run(db, code); db.close(); } catch (e) { err(where, 'show falhou (' + spec + '): ' + e.message); }
+    }
+  }
+  function checkItem(it, where, dbDef) {
     count++;
+    checkShow(it, where, dbDef);
     if (!it || !it.t) return err(where, 'item sem t');
     const need = (k) => { if (it[k] === undefined || it[k] === null || it[k] === '') err(where, 'faltando ' + k); };
     switch (it.t) {
@@ -76,7 +87,7 @@ initSqlJs().then(SQL => {
   const ids = new Set();
   const uid = (id, where) => { if (!id) return err(where, 'sem id'); if (ids.has(id)) err(where, 'id duplicado ' + id); ids.add(id); };
   (FR.units || []).forEach(u => { uid(u.id, u.id); if (!u.lessons || !u.lessons.length) err(u.id, 'sem lições');
-    (u.lessons || []).forEach(l => { uid(l.id, l.id); if (!l.items || l.items.length < 5) warn(l.id, 'poucos itens'); (l.items || []).forEach((it, i) => checkItem(it, l.id + '#' + i)); }); });
+    (u.lessons || []).forEach(l => { uid(l.id, l.id); if (!l.items || l.items.length < 5) warn(l.id, 'poucos itens'); (l.items || []).forEach((it, i) => checkItem(it, l.id + '#' + i, l.db)); }); });
   Object.entries(FR.timed || {}).forEach(([lv, arr]) => arr.forEach((it, i) => checkItem(it, 'timed' + lv + '#' + i)));
   (FR.daily || []).forEach((d, di) => { if (d.card) checkItem(Object.assign({ t: 'card' }, d.card), 'daily' + di + '.card'); (d.items || []).forEach((it, i) => checkItem(it, 'daily' + di + '#' + i)); });
   Object.entries(FR.dialects || {}).forEach(([k, dl]) => (dl.levels || []).forEach((lv, li) => (lv.items || []).forEach((it, i) => checkItem(it, 'dialect.' + k + '.' + li + '#' + i))));

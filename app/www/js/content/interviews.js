@@ -609,7 +609,7 @@ ORDER BY meses DESC, usuario_id, inicio;`,
   },
   {
     id: 'int-38', title: 'Comprados juntos', level: 5, tags: ['self join', 'market basket'], db: 'loja',
-    q: "Análise de cesta: encontre os **pares de produtos** que aparecem juntos no mesmo pedido em **3 ou mais pedidos**. Colunas: `produto_a`, `produto_b` (nomes, com o id de A menor que o de B) e `pedidos`. Ordene por `pedidos` decrescente, depois por `produto_a` e por `produto_b`.",
+    q: "Análise de cesta: encontre os **pares de produtos** que aparecem juntos no mesmo pedido em **3 ou mais pedidos** (pedidos de qualquer status). Colunas: `produto_a`, `produto_b` (nomes, com o id de A menor que o de B) e `pedidos`. Ordene por `pedidos` decrescente, depois por `produto_a` e por `produto_b`.",
     sol: `SELECT pa.nome AS produto_a, pb.nome AS produto_b, COUNT(*) AS pedidos
 FROM itens_pedido a
 JOIN itens_pedido b ON b.pedido_id = a.pedido_id AND a.produto_id < b.produto_id
@@ -645,7 +645,7 @@ FROM par;`,
   },
   {
     id: 'int-40', title: 'A maior sequência de débitos', level: 5, tags: ['gaps and islands', 'janela', 'banco'], db: 'banco',
-    q: "Para cada conta, qual foi a **maior sequência de débitos seguidos** (sem nenhum crédito no meio, em ordem de `data`)? Débitos: 'pix enviado', 'saque', 'pagamento', 'transferência enviada'. Colunas: `conta_id`, `titular`, `maior_sequencia`. Ordene por `conta_id`. Contas sem débito não precisam aparecer.",
+    q: "Para cada conta, qual foi a **maior sequência de débitos seguidos** (sem nenhum crédito no meio, em ordem de `data`)? Débitos: 'pix enviado', 'saque', 'pagamento', 'transferência enviada'. Colunas: `conta_id`, `titular`, `maior_sequencia`. Uma linha por conta que tem débito, ordenada por `conta_id`.",
     sol: `WITH t AS (
   SELECT conta_id, id, data,
          CASE WHEN tipo IN ('pix enviado', 'saque', 'pagamento', 'transferência enviada') THEN 1 ELSE 0 END AS debito
@@ -694,7 +694,7 @@ SELECT d.nome AS departamento,
 FROM antes a
 JOIN hoje h ON h.departamento_id = a.departamento_id
 JOIN departamentos d ON d.id = a.departamento_id
-ORDER BY crescimento_pct DESC, departamento;;`,
+ORDER BY crescimento_pct DESC, departamento;`,
     alt: ["SELECT d.nome, COUNT(*), ROUND(SUM(h.salario), 2), ROUND((SELECT SUM(x.salario) FROM funcionarios x WHERE x.departamento_id = d.id), 2), ROUND(100.0 * ((SELECT SUM(x.salario) FROM funcionarios x WHERE x.departamento_id = d.id) - SUM(h.salario)) / SUM(h.salario), 1) AS pct FROM historico_salarios h JOIN funcionarios f ON f.id = h.funcionario_id JOIN departamentos d ON d.id = f.departamento_id WHERE h.data = (SELECT MAX(h2.data) FROM historico_salarios h2 WHERE h2.funcionario_id = h.funcionario_id AND h2.data <= '2024-01-01') GROUP BY d.id, d.nome ORDER BY pct DESC, d.nome;"],
     ordered: true,
     hints: ["Divida em duas perguntas: qual era o salário de cada pessoa na data (uma linha por pessoa) e quanto cada departamento paga hoje. Calcule as duas folhas separadas e só depois junte.", "Salário em vigor = o último registro com `data <= '2024-01-01'`: filtre a data primeiro e numere com `ROW_NUMBER() OVER (PARTITION BY funcionario_id ORDER BY data DESC)`, ficando com `rn = 1`. Quem não tem registro até a data some sozinho.", "Agregue o salário em vigor por departamento numa CTE, a folha atual em outra, junte as duas pelo departamento e calcule `100.0 * (atual - antiga) / antiga`."],
@@ -702,7 +702,7 @@ ORDER BY crescimento_pct DESC, departamento;;`,
   },
   {
     id: 'int-42', title: 'Risco de churn', level: 5, tags: ['churn', 'datas', 'subconsulta'], db: 'streaming',
-    q: "Considere como 'hoje' a data da visualização mais recente da base. Liste usuários que **não assistem nada há mais de 90 dias**. Colunas: `usuario_id`, `nome`, `ultima_vez` ('AAAA-MM-DD') e `dias_sem_assistir` (inteiro). Ordene por `dias_sem_assistir` decrescente e depois por `usuario_id`.",
+    q: "Considere como 'hoje' a data da visualização mais recente da base. Liste usuários que **não assistem nada há mais de 90 dias**. Compare só as datas, sem a hora. Colunas: `usuario_id`, `nome`, `ultima_vez` ('AAAA-MM-DD', a data da última visualização do usuário) e `dias_sem_assistir` (inteiro: dias de calendário entre `ultima_vez` e 'hoje'). Ordene por `dias_sem_assistir` decrescente e depois por `usuario_id`.",
     sol: `WITH ref AS (
   SELECT date(MAX(assistido_em)) AS hoje FROM visualizacoes
 ), u AS (
@@ -741,7 +741,7 @@ ORDER BY menor_saldo;`,
   },
   {
     id: 'int-44', title: 'Quanto dura cada projeto', level: 5, tags: ['datas', 'coalesce', 'fan-out'], db: 'rh',
-    q: "Para cada projeto, calcule a duração em dias de `inicio` até `fim`; se `fim` for NULL (projeto em andamento), use '2026-12-31' como data de corte. Mostre `projeto`, `departamento` (nome), `dias` (inteiro), `horas_alocadas` (soma das horas em `alocacoes`, 0 se não houver) e `situacao` ('em andamento' ou 'encerrado'). Ordene por `dias` decrescente.",
+    q: "Para cada projeto, calcule a duração em dias de `inicio` até `fim` (a diferença entre as duas datas, sem somar 1); se `fim` for NULL (projeto em andamento), use '2026-12-31' como data de corte. Mostre `projeto`, `departamento` (nome), `dias` (inteiro), `horas_alocadas` (soma das horas em `alocacoes`, 0 se não houver) e `situacao` ('em andamento' ou 'encerrado'). Ordene por `dias` decrescente.",
     sol: `SELECT p.nome AS projeto, d.nome AS departamento,
        CAST(julianday(COALESCE(p.fim, '2026-12-31')) - julianday(p.inicio) AS INTEGER) AS dias,
        COALESCE((SELECT SUM(horas) FROM alocacoes a WHERE a.projeto_id = p.id), 0) AS horas_alocadas,

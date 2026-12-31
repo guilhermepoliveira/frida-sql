@@ -8,6 +8,46 @@ var Player = (function () {
     return h('button', { class: 'peek', onclick: function () { showSchemaSheet(db, setup); } }, icon('table'), ' Ver tabelas (' + db + ')');
   }
 
+  /* Tabelas na própria tela: it.show = ['gatos', 'SELECT id, nome FROM tutores LIMIT 4', ...].
+     Um nome solto mostra as primeiras linhas da tabela; um SELECT mostra exatamente o recorte pedido. */
+  function showTables(it) {
+    if (!it.show || !it.show.length || !it.db) return null;
+    var box = h('div', { class: 'show-tabs' });
+    it.show.forEach(function (spec) {
+      var isName = /^\w+$/.test(spec);
+      var code = isName ? 'SELECT * FROM ' + spec + ' LIMIT 6' : spec;
+      var label = isName ? spec : ((spec.match(/\bFROM\s+(\w+)/i) || [])[1] || '');
+      var slot = h('div', { class: 'show-tab' }, label ? h('div', { class: 'show-label' }, icon('table'), ' ', h('b', { text: label })) : null, h('div', { class: 'muted small', text: 'Carregando…' }));
+      box.appendChild(slot);
+      Engine.run({ db: it.db, setup: it.setup, code: code }).then(function (r) {
+        slot.removeChild(slot.lastChild);
+        if (r.error) { slot.appendChild(h('div', { class: 'err', text: r.error })); return; }
+        var res = r.results[r.results.length - 1];
+        if (isName) Engine.schema(it.db, it.setup).then(function (sc) { var t = (sc.tables || []).filter(function (x) { return x.name === spec; })[0]; if (t && res) { res.total = t.rows; } slot.appendChild(resultTable(res, { max: 6 })); });
+        else {
+          var tb = resultTable(res, { max: 12 }), ft = tb.querySelector && tb.querySelector('.res-foot');
+          if (ft && /\bLIMIT\b/i.test(spec) && res) ft.textContent = 'primeiras ' + res.values.length + ' linhas da tabela';
+          slot.appendChild(tb);
+        }
+      });
+    });
+    return box;
+  }
+  /* Botão "Ver tabelas" também quando o enunciado fala de uma tabela do banco, mesmo sem código. */
+  var tableNames = {};
+  function namesOf(db) {
+    if (tableNames[db]) return tableNames[db];
+    var src = (FR.datasets[db] && FR.datasets[db].sql) || '';
+    var n = []; src.replace(/CREATE\s+(?:TABLE|VIEW)\s+(?:IF NOT EXISTS\s+)?(\w+)/gi, function (_, t) { n.push(t.toLowerCase()); });
+    return (tableNames[db] = n);
+  }
+  function mentionsTable(it) {
+    if (!it.db) return false;
+    var txt = ((it.q || '') + ' ' + (it.opts || []).join(' ') + ' ' + (it.tokens || []).join(' ') + ' ' + JSON.stringify(it.pairs || [])).toLowerCase();
+    return namesOf(it.db).some(function (t) { return new RegExp('\\b' + t + '\\b').test(txt); });
+  }
+  function peekFor(it) { return (it.show || it.code || it.t === 'predict' || mentionsTable(it)) ? peekBtn(it.db, it.setup) : null; }
+
   /* ------- dicas em degraus ------- */
   var KW = ['WITH', 'RECURSIVE', 'SELECT', 'DISTINCT', 'FROM', 'LEFT', 'RIGHT', 'FULL', 'INNER', 'CROSS', 'OUTER', 'JOIN', 'ON', 'USING', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'EXISTS', 'BETWEEN', 'LIKE', 'IS', 'NULL',
     'GROUP', 'BY', 'HAVING', 'ORDER', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'UNION', 'ALL', 'INTERSECT', 'EXCEPT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'OVER', 'PARTITION', 'AS',
@@ -95,7 +135,7 @@ var Player = (function () {
       b._i = i; btns.push(b); return b;
     }));
     var el = h('div', { class: 'ex' }, h('div', { class: 'kind', text: it.t === 'predict' ? 'Qual é o resultado?' : 'Escolha a resposta' }),
-      qText(it), it.code ? codeView(it.code, ctx.dark) : null, it.t === 'predict' || it.code ? peekBtn(it.db, it.setup) : null, opts);
+      qText(it), showTables(it), it.code ? codeView(it.code, ctx.dark) : null, peekFor(it), opts);
     api.el = el;
     api.check = function () {
       api.locked = true;
@@ -112,7 +152,7 @@ var Player = (function () {
       onkeydown: function (e) { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); ctx.submit(); } } });
     var pre = h('pre', null);
     pre.appendChild(h('span', { html: MD.hlSQL(parts[0]) })); pre.appendChild(inp); pre.appendChild(h('span', { html: MD.hlSQL(parts[1] || '') }));
-    var el = h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Complete a lacuna' }), qText(it), h('div', { class: 'codeblock fill' + (ctx.dark ? ' dark' : '') }, pre), peekBtn(it.db, it.setup),
+    var el = h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Complete a lacuna' }), qText(it), showTables(it), h('div', { class: 'codeblock fill' + (ctx.dark ? ' dark' : '') }, pre), peekBtn(it.db, it.setup),
       it.hint ? h('button', { class: 'hintbtn', onclick: function (e) { e.target.replaceWith(h('div', { class: 'hint', text: '💡 ' + it.hint })); } }, icon('bulb'), ' Dica') : null);
     setTimeout(function () { if (!ctx.timed) return; inp.focus(); }, 50);
     return {
@@ -139,7 +179,7 @@ var Player = (function () {
       if (!chosen.length) line.appendChild(h('span', { class: 'muted', text: 'Toque nos blocos na ordem certa' }));
       ctx.ready(chosen.length > 0);
     }
-    var api = { el: h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Monte a consulta' }), qText(it), line, bank) };
+    var api = { el: h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Monte a consulta' }), qText(it), showTables(it), peekFor(it), line, bank) };
     draw();
     api.check = function () {
       api.locked = true;
@@ -172,7 +212,7 @@ var Player = (function () {
     var colL = h('div', { class: 'mcol' }, left.map(function (x) { var b = h('button', { class: 'mitem', html: MD.inline(x.t), onclick: function () { bl.forEach(function (y) { y.classList.remove('sel'); }); b.classList.add('sel'); selL = b; tryPair(); } }); b._i = x.i; bl.push(b); return b; }));
     var colR = h('div', { class: 'mcol' }, right.map(function (x) { var b = h('button', { class: 'mitem', html: MD.inline(x.t), onclick: function () { br.forEach(function (y) { y.classList.remove('sel'); }); b.classList.add('sel'); selR = b; tryPair(); } }); b._i = x.i; br.push(b); return b; }));
     return {
-      el: h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Ligue os pares' }), qText(it), h('div', { class: 'match' }, colL, colR)),
+      el: h('div', { class: 'ex' }, h('div', { class: 'kind', text: 'Ligue os pares' }), qText(it), showTables(it), peekFor(it), h('div', { class: 'match' }, colL, colR)),
       check: function () { return Promise.resolve({ ok: mistakes === 0, soft: true, mistakes: mistakes, pairs: it.pairs }); },
       autoOnly: true
     };

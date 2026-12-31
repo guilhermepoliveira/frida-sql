@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.4)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.5)</b></a>
 </p>
 
 <p align="center">
@@ -56,6 +56,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
 
 ## Versões
 
+- **1.5** · Revisão minuciosa de todas as questões: quem responde agora vê na própria tela as tabelas de que a pergunta depende (155 tabelas em 147 questões); cada questão foi respondida às cegas por um segundo revisor; alternativas com duas leituras, conferências injustas e enunciados ambíguos corrigidos.
 - **1.4** · Revisão da didática: decoreba e itens que não ensinavam viraram prática (prever resultados, achar o erro, ler planos de execução, casos de borda com NULL, empates e divisão inteira), mantendo exercícios fáceis como respiro. Unidade 1 mão na massa; modelagem e transações com SQL de verdade; níveis do Contra o Tempo alinhados à trilha. Erros de SQL explicados em português, dicas em degraus antes da solução, revisão espaçada que volta no dia seguinte e XP ligado à prática.
 - **1.3** · Quatro revisões completas: respostas válidas que eram recusadas, empates de arredondamento e um gabarito errado corrigidos; botões de confirmar (sair, recomeçar, apagar) voltaram a funcionar; Contra o Tempo não trava mais; lembrete no horário exato até o Android 12; progresso corrompido não trava mais a abertura; virada de dia, horário de verão e fuso corrigidos.
 - **1.2** · Os donos da Frida são Guilherme e Giovana em todo o app; revisão de português, precisão técnica e enunciados em todo o conteúdo; plurais e textos dos lembretes.
@@ -105,7 +106,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=6 VNAME=1.4 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=7 VNAME=1.5 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

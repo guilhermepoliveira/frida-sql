@@ -178,7 +178,7 @@ Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \
       q: "Liste `id`, `tipo` e `descricao` das pistas encontradas na sala (`comodo_id = 1`), em ordem de `id`.",
       sol: `SELECT id, tipo, descricao FROM pistas WHERE comodo_id = 1 ORDER BY id;`,
       ordered: true,
-      hint: "Filtre com WHERE comodo_id = 1 e ordene por id.",
+      hints: ["Você só quer as linhas da sala: qual cláusula filtra linhas?", "`WHERE comodo_id = 1` e, no fim, `ORDER BY id`."],
       exp: "Quatro pistas na sala: o vaso, pegadas de patinha com terra, pelos pretos no aparador e... calda de caramelo? Gatos não comem pudim. Anote."
     },
     {
@@ -187,7 +187,7 @@ Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \
       sol: `SELECT id, nome, especie FROM moradores WHERE descricao LIKE '%preta%' ORDER BY id;`,
       alt: [`SELECT id, nome, especie FROM moradores WHERE instr(descricao, 'preta') > 0 ORDER BY id;`],
       ordered: true,
-      hint: "Para procurar um pedaço de texto em qualquer posição, use LIKE com % dos dois lados.",
+      hints: ["Não existe coluna de cor: a palavra está no meio do texto de `descricao`. Qual operador procura um pedaço de texto?", "`LIKE` com `%` dos dois lados acha o trecho em qualquer posição: `WHERE descricao LIKE '%preta%'`."],
       exp: "Três suspeitas: Frida, Luna e Lola, todas gatas pretas. `LIKE '%preta%'` acha a palavra em qualquer ponto do texto; `descricao = 'preta'` não acharia nada, porque compara o texto inteiro. Agora é preciso descobrir qual delas podia estar na sala."
     },
     {
@@ -198,14 +198,15 @@ FROM eventos
 WHERE dispositivo = 'porta' AND comodo_id = 5
 ORDER BY momento;`,
       ordered: true,
-      hint: "São duas condições ao mesmo tempo: combine-as com AND.",
+      hints: ["São duas condições ao mesmo tempo: o dispositivo e o cômodo.", "`WHERE dispositivo = 'porta' AND comodo_id = 5 ORDER BY momento`."],
       exp: "A porta foi fechada às 23:38 e só foi aberta de novo às 07:05, quando o Guilherme acordou. Nenhuma abertura no meio: quem estava lá dentro (o casal, a Luna e a Lola) ficou lá dentro a noite toda."
     },
     {
       t: 'answer',
       story: `Junte as três consultas: pelos pretos na sala, três gatas pretas na casa e a porta do quarto do casal fechada das 23:38 às 07:05, com a Luna e a Lola lá dentro.`,
       q: "Das três gatas pretas, qual é a única que podia estar fora do quarto do casal durante a madrugada? Digite o nome.",
-      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata']
+      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata'],
+      exp: "A Luna e a Lola estavam trancadas no quarto do casal das 23:38 às 07:05, então só a Frida podia estar na sala. Mas cuidado: poder estar lá não é o mesmo que ter estado. Ela é a suspeita, ainda não a culpada."
     },
     {
       story: `Hora de ouvir todo mundo. Os depoimentos estão em \`depoimentos\`, mas lá só tem o \`morador_id\`. Para ler o nome de quem falou, junte com \`moradores\`.`,
@@ -215,7 +216,7 @@ FROM depoimentos d
 JOIN moradores m ON m.id = d.morador_id
 ORDER BY m.id;`,
       ordered: true,
-      hint: "JOIN moradores m ON m.id = d.morador_id.",
+      hints: ["`depoimentos` só tem o `morador_id`; o nome está em `moradores`. Junte as duas tabelas.", "`FROM depoimentos d JOIN moradores m ON m.id = d.morador_id`, ordenando por `m.id`."],
       exp: "Sete depoimentos. O Caio jura que só foi beber água e nem passou pela sala; a Lurdes ouviu um 'motor' lá pelas três; a Frida mantém a versão dela. Luna e Lola não depuseram: passaram a noite no quarto do casal, de porta fechada."
     },
     {
@@ -227,7 +228,7 @@ JOIN comodos c ON c.id = p.comodo_id
 WHERE p.comodo_id <> 1
 ORDER BY p.encontrada_em;`,
       ordered: true,
-      hint: "Junte pistas e comodos pelo id do cômodo e use <> para deixar a sala de fora.",
+      hints: ["O nome do cômodo está em `comodos`: junte pelo id do cômodo. Para deixar a sala de fora, use o operador de 'diferente'.", "`JOIN comodos c ON c.id = p.comodo_id WHERE p.comodo_id <> 1 ORDER BY p.encontrada_em`."],
       exp: "Quatro pistas fora da sala: um rastro de terra com marcas de escova giratória no corredor (pista 5), a forma de pudim com uma fatia a menos na cozinha, o comedouro da Frida quase vazio na lavanderia e um pratinho com restos de pudim **escondido debaixo da cama do quarto de hóspedes**, onde o Caio dormiu. Só água, é?"
     },
     {
@@ -240,7 +241,7 @@ WHERE p.minuto >= '2026-11-15 02:00:00' AND p.minuto < '2026-11-15 03:00:00'
 GROUP BY m.id, m.nome
 ORDER BY total_passos DESC;`,
       ordered: true,
-      hint: "Filtre o horário no WHERE, agrupe por morador e use SUM, MIN e MAX.",
+      hints: ["Primeiro filtre a janela de tempo no WHERE; depois resuma uma linha por morador.", "`GROUP BY` morador com `SUM(passos)`, `MIN(minuto)` e `MAX(minuto)`; junte `moradores` para ter o nome e ordene por `total_passos DESC`."],
       exp: "Duas pessoas andaram nessa hora. A Lurdes deu 62 passos entre 02:13 e 02:22, como disse. O Caio deu 159 passos entre 02:36 e 02:47: onze minutos para um copo d'água é tempo demais."
     },
     {
@@ -252,7 +253,7 @@ WHERE comodo_id = 1
   AND momento BETWEEN '2026-11-15 02:00:00' AND '2026-11-15 03:30:00'
 ORDER BY momento;`,
       ordered: true,
-      hint: "Datas em texto ISO podem ser comparadas com BETWEEN. Inclua as horas nos limites.",
+      hints: ["Datas em texto no formato 'AAAA-MM-DD HH:MM:SS' podem ser comparadas como texto, inclusive com BETWEEN. Inclua as horas nos limites.", "`WHERE comodo_id = 1 AND momento BETWEEN '2026-11-15 02:00:00' AND '2026-11-15 03:30:00' ORDER BY momento`."],
       exp: "A sequência conta a história: movimento e um celular entrando na sala às 02:41, mais movimento às 02:43, o alto-falante reconhecendo cerâmica quebrando às 02:45:12, uma pergunta, uma resposta de voz... e, depois disso, o próximo movimento na sala só aparece às 02:56. O robô só chega às 03:02."
     },
     {
@@ -265,12 +266,12 @@ WHERE e.morador_id = 4
   AND e.momento BETWEEN '2026-11-15 02:00:00' AND '2026-11-15 03:30:00'
 ORDER BY e.momento;`,
       ordered: true,
-      hint: "Junte eventos com comodos e filtre pelo morador e pela janela de tempo.",
-      exp: "A Frida entrou na lavanderia às 02:27, o chip dela foi lido no comedouro às 02:30, 02:38, 02:44 e 02:50, e ela só saiu pela portinhola às 02:54. O vaso quebrou às 02:45:12."
+      hints: ["Os eventos da Frida têm `morador_id = 4`; o nome do cômodo vem de `comodos`.", "Junte `eventos` com `comodos`, filtre `e.morador_id = 4` e a janela com BETWEEN, e ordene por `e.momento`."],
+      exp: "A Frida entrou na lavanderia às 02:27, o chip dela foi lido no comedouro às 02:30:30, 02:38:40, 02:44:20 e 02:50:10, e ela só saiu pela portinhola às 02:54. O vaso quebrou às 02:45:12."
     },
     {
       story: `A defesa da Frida quer mais: e se ela tivesse dado uma escapadinha entre uma leitura e outra? A balança do comedouro pesa a ração a cada 2 minutos (\`leituras_comedouro\`). Se a ração foi diminuindo sem parar, alguém estava comendo sem parar.`,
-      q: "Mostre `momento`, `gramas` e `comido` (quantos gramas sumiram desde a leitura anterior: leitura anterior − atual; NULL na primeira) para as leituras de '2026-11-15 02:30:00' a '2026-11-15 03:00:00', em ordem de `momento`.",
+      q: "Mostre `momento`, `gramas` e `comido` (quantos gramas sumiram desde a leitura anterior: leitura anterior − atual; NULL na primeira leitura do intervalo) para as leituras de '2026-11-15 02:30:00' a '2026-11-15 03:00:00', em ordem de `momento`.",
       sol: `SELECT momento, gramas, comido
 FROM (
   SELECT momento, gramas, LAG(gramas) OVER (ORDER BY momento) - gramas AS comido
@@ -279,14 +280,15 @@ FROM (
 )
 ORDER BY momento;`,
       ordered: true,
-      hint: "Use LAG(gramas) OVER (ORDER BY momento). Filtre a janela antes de calcular, para a primeira linha ficar NULL.",
+      hints: ["`LAG(gramas) OVER (ORDER BY momento)` traz a leitura anterior para a linha atual.", "O `LAG` é calculado depois do `WHERE`: filtrando a janela de tempo na mesma consulta, a leitura das 02:30 fica sem anterior (NULL). Calcule `LAG(gramas) OVER (ORDER BY momento) - gramas`."],
       exp: "Entre 02:30 e 02:52 a ração caiu 3 ou 4 gramas a cada leitura, sem nenhuma pausa: a Frida estava com a cara no pote, inclusive entre 02:44 e 02:46. Depois das 02:52 o peso estaciona em 5 g. A Frida estava faminta, não destruidora."
     },
     {
       t: 'answer',
       story: `Junte as duas últimas consultas: chip lido no comedouro às 02:44:20 e às 02:50:10, ração sumindo sem parar, saída pela portinhola só às 02:54.`,
       q: "Em que cômodo a Frida estava quando o vaso quebrou?",
-      a: ['lavanderia', 'na lavanderia', 'a lavanderia']
+      a: ['lavanderia', 'na lavanderia', 'a lavanderia', 'comedouro da lavanderia', 'no comedouro da lavanderia'],
+      exp: "Na lavanderia: o chip dela foi lido no comedouro às 02:44:20, menos de um minuto antes do estrondo, e de novo às 02:50:10, e a ração continuou sumindo entre uma leitura e outra. Ela só saiu pela portinhola às 02:54, nove minutos depois do vaso quebrar. Álibi confirmado."
     },
     {
       story: `E o Robertão? Robô aspirador desgovernado é suspeito clássico. A Lurdes ouviu um 'motor' lá pelas três. Vamos ver o que ele fez **depois** do barulho, sem copiar o horário à mão: use uma subconsulta que encontre o momento do som de cerâmica quebrando.`,
@@ -297,12 +299,12 @@ WHERE dispositivo = 'robô'
   AND momento > (SELECT momento FROM eventos WHERE detalhe LIKE '%cerâmica quebrando%')
 ORDER BY momento;`,
       ordered: true,
-      hint: "Não digite o horário: uma subconsulta entre parênteses no WHERE pode buscar o momento do evento cujo detalhe tem 'cerâmica quebrando'. Compare momento > (essa subconsulta).",
+      hints: ["Não digite o horário: uma subconsulta entre parênteses pode buscar o `momento` do evento cujo `detalhe` contém 'cerâmica quebrando'.", "`WHERE dispositivo = 'robô' AND momento > (SELECT momento FROM eventos WHERE detalhe LIKE '%cerâmica quebrando%')`."],
       exp: "O Robertão saiu da base às 03:00, quinze minutos depois do estrondo, e às 03:06 já encontrou 'fragmentos de cerâmica e terra no caminho'. Ele não quebrou o vaso: só espalhou a terra pelo corredor (a pista 5). A Lurdes ouviu o motor dele, não o crime."
     },
     {
       story: `Falta a testemunha mais tagarela: o alto-falante perguntou 'Está tudo bem?' e **alguém respondeu**. O aparelho reconhece o perfil de voz e grava o \`morador_id\`. Para não depender só da voz, cruze com a contagem de passos: quantos passos a mesma pessoa deu nos 5 minutos anteriores à resposta?`,
-      q: "Para cada evento do 'alto-falante' com `morador_id` preenchido, mostre `momento`, `nome`, `detalhe` e `passos_5min`: a soma de `passos` dessa mesma pessoa com `minuto` maior que 5 minutos antes do evento (`datetime(momento, '-5 minutes')`) e menor ou igual ao `momento` (0 se não houver). Ordene por `momento`.",
+      q: "Para cada evento do 'alto-falante' com `morador_id` preenchido, mostre `momento`, `nome`, `detalhe` e `passos_5min`: a soma dos `passos` dessa mesma pessoa com `minuto` depois de `datetime(momento, '-5 minutes')` (exclusive) e até o `momento` do evento (inclusive); 0 se não houver. Ordene por `momento`.",
       sol: `SELECT e.momento, m.nome, e.detalhe,
        COALESCE((SELECT SUM(p.passos)
                  FROM passos p
@@ -314,7 +316,7 @@ JOIN moradores m ON m.id = e.morador_id
 WHERE e.dispositivo = 'alto-falante' AND e.morador_id IS NOT NULL
 ORDER BY e.momento;`,
       ordered: true,
-      hint: "Uma subconsulta correlacionada no SELECT: SUM dos passos com p.morador_id = e.morador_id e o minuto dentro da janela. Envolva com COALESCE.",
+      hints: ["Para cada evento você precisa somar linhas de outra tabela: uma subconsulta correlacionada no SELECT (ou um LEFT JOIN com GROUP BY) resolve.", "Na subconsulta: `p.morador_id = e.morador_id AND p.minuto > datetime(e.momento, '-5 minutes') AND p.minuto <= e.momento`. Envolva o `SUM` com `COALESCE(..., 0)`."],
       exp: "Às 02:45:27, quinze segundos depois do estrondo, quem respondeu 'Tá tudo bem, foi a gata. Volume zero.' foi o **Caio**, e o celular dele marcou 56 passos nos 5 minutos anteriores: ele estava de pé, andando, na sala. O outro registro com voz identificada é do Guilherme, de manhã, pedindo um vaso novo."
     },
     {
@@ -335,14 +337,15 @@ JOIN comodos c ON c.id = u.comodo_id
 WHERE u.rn = 1
 ORDER BY m.nome;`,
       ordered: true,
-      hint: "Numere os eventos de cada morador do mais recente para o mais antigo com ROW_NUMBER() OVER (PARTITION BY morador_id ORDER BY momento DESC) e fique com rn = 1.",
+      hints: ["Duas etapas: primeiro o momento do crime (subconsulta ou CTE); depois, entre os eventos com `morador_id` até esse momento, o mais recente de cada morador.", "Numere os eventos de cada morador do mais recente para o mais antigo com `ROW_NUMBER() OVER (PARTITION BY morador_id ORDER BY momento DESC)` e fique com `rn = 1`. Junte `moradores` e `comodos` para os nomes."],
       exp: "Guilherme e Giovana dormindo no quarto do casal, Lurdes no escritório, Bolacha no quintal (com a porta trancada desde 22:50), Robertão na base do corredor, Frida no comedouro da lavanderia. Só uma pessoa estava na sala na hora do estrondo: o Caio, cujo celular entrou no Wi-Fi da sala às 02:41:10."
     },
     {
       t: 'answer',
       story: `Celular na sala às 02:41, passos sem parar, calda de caramelo perto dos cacos, pratinho de pudim debaixo da cama e uma voz respondendo ao alto-falante quinze segundos depois do barulho, jogando a culpa na gata. Hora da acusação.`,
       q: "Quem quebrou o vaso azul? Digite o nome.",
-      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'o Caio, neto da Lurdes']
+      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'neto da dona Lurdes', 'o Caio, neto da Lurdes', 'Caio, o neto da Lurdes'],
+      exp: "Foi o Caio: era o único com celular na sala entre 02:41 e o estrondo, andou o tempo todo, deixou calda de caramelo perto dos cacos, escondeu o prato de pudim debaixo da cama e respondeu ao alto-falante 15 segundos depois do barulho, culpando a gata. Pelos registros, todos os outros moradores estavam em outro cômodo."
     }
   ],
   ending: `### Caso encerrado

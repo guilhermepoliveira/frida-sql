@@ -159,7 +159,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'fill',
             q: 'Mostre só os 5 primeiros clientes em ordem alfabética.',
-            code: 'SELECT nome FROM clientes ORDER BY nome ___ 5;',
+            code: '-- clientes (id, nome, email, cidade)\nSELECT nome FROM clientes ORDER BY nome ___ 5;',
             a: ['LIMIT'],
             exp: '`LIMIT n` é a forma mais usada no Postgres. Sempre combine com `ORDER BY`, senão "os 5 primeiros" podem vir em qualquer ordem.'
           },
@@ -188,7 +188,8 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           },
           {
             t: 'mc',
-            q: 'Você criou `CREATE TABLE Clientes (...)` e agora `SELECT * FROM "Clientes";` dá "relation does not exist". Por quê?',
+            q: 'Você criou a tabela e, na consulta seguinte, recebeu o erro abaixo. Por quê?',
+            code: 'CREATE TABLE Clientes (id integer, nome text);\nSELECT * FROM "Clientes";\n-- ERROR:  relation "Clientes" does not exist',
             opts: [
               'Sem aspas o nome foi guardado como clientes (minúsculo); com aspas duplas a busca diferencia maiúsculas',
               'Aspas duplas são para textos, não para nomes',
@@ -208,7 +209,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'fill',
             q: 'No Postgres, `ativo` é uma coluna BOOLEAN. Complete para listar os produtos ativos.',
-            code: 'SELECT nome FROM produtos WHERE ativo = ___;',
+            code: '-- produtos (id integer, nome text, ativo boolean)\nSELECT nome FROM produtos WHERE ativo = ___;',
             a: ['true', '\'true\'', '\'t\'', '\'yes\'', '\'y\'', '\'on\'', '\'1\''],
             exp: 'O PostgreSQL tem o tipo BOOLEAN com os literais `TRUE` e `FALSE`. Também dá para escrever só `WHERE ativo`.'
           },
@@ -247,9 +248,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'order',
             q: 'Monte a consulta que mostra a 3ª página de clientes (10 por página), em ordem de nome.',
-            tokens: ['SELECT nome FROM clientes', 'ORDER BY nome', 'LIMIT 10', 'OFFSET 20'],
-            extra: ['TOP 10'],
-            exp: 'Página 3 pula as 20 primeiras linhas (`OFFSET 20`) e pega as 10 seguintes.'
+            tokens: ['SELECT nome', 'FROM clientes', 'ORDER BY nome', 'LIMIT 10 OFFSET 20'],
+            extra: ['TOP 10', 'LIMIT 20 OFFSET 10'],
+            exp: 'Página 3 pula as 20 primeiras linhas (`OFFSET 20`) e pega as 10 seguintes (`LIMIT 10`). A fórmula é `OFFSET (página − 1) × tamanho`. `LIMIT 20 OFFSET 10` pularia só 10 e traria 20. (O Postgres também aceita o OFFSET antes do LIMIT, mas o costume é o LIMIT primeiro.)'
           }
         ]
       },
@@ -414,7 +415,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
               'Erro: RETURNING só mostra o valor novo'
             ],
             a: 0,
-            exp: 'No RETURNING, `old` é a linha antes da alteração e `new`, depois; sem prefixo, vem o valor novo. Ótimo para auditoria e para conferir na hora o que mudou. É recurso recente: em servidores mais antigos, a última opção é o que acontece.'
+            exp: 'No RETURNING, `old` é a linha antes da alteração e `new`, depois; sem prefixo, vem o valor novo. Ótimo para auditoria e para conferir na hora o que mudou. É recurso recente (PostgreSQL 18): em versões anteriores, `old` e `new` não existem no RETURNING e o comando dá erro.'
           },
           {
             t: 'fill',
@@ -642,7 +643,7 @@ O cliente de linha de comando se chama **mysql**.
 | Nulo vira padrão | \`IFNULL(x, 0)\` ou \`COALESCE\` |
 | Upsert | \`ON DUPLICATE KEY UPDATE\` |
 | Juntar textos | \`GROUP_CONCAT(nome ORDER BY nome SEPARATOR ', ')\` |
-| Plano de execução | \`EXPLAIN\` / \`EXPLAIN ANALYZE\` (só MySQL 8) |
+| Plano de execução | \`EXPLAIN\` / \`EXPLAIN ANALYZE\` (MySQL 8.0.18+) |
 | Procedures | \`DELIMITER //\` ... \`CALL proc();\` |
 
 - Identificadores especiais entre crases.
@@ -987,7 +988,7 @@ O cliente de linha de comando se chama **mysql**.
               'O nome do índice único'
             ],
             a: 0,
-            exp: 'O apelido de linha substitui a função `VALUES(qtd)`, que está obsoleta e some nas versões novas. É o equivalente ao `EXCLUDED` do PostgreSQL: `estoque.qtd` é o valor gravado e `novo.qtd`, o que veio no INSERT.'
+            exp: 'O apelido de linha substitui a função `VALUES(qtd)`, que está obsoleta e pode ser removida numa versão futura. É o equivalente ao `EXCLUDED` do PostgreSQL: `estoque.qtd` é o valor gravado e `novo.qtd`, o que veio no INSERT.'
           },
           {
             t: 'mc',
@@ -1384,7 +1385,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'fill',
             q: 'Mostre só os 5 primeiros clientes em ordem alfabética.',
-            code: 'SELECT ___ 5 nome FROM clientes ORDER BY nome;',
+            code: '-- dbo.clientes (id, nome, email, cidade)\nSELECT ___ 5 nome FROM clientes ORDER BY nome;',
             a: ['TOP'],
             exp: '`TOP n` vem logo depois do SELECT. Com variável ou expressão, use parênteses: `TOP (@n)`.'
           },
@@ -1437,7 +1438,8 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           },
           {
             t: 'mc',
-            q: 'Como filtrar os produtos ativos se `ativo` é uma coluna `BIT`?',
+            q: 'Como filtrar os produtos ativos nesta tabela, em que `ativo` é uma coluna `BIT`?',
+            code: 'CREATE TABLE produtos (\n  id INT PRIMARY KEY,\n  nome NVARCHAR(100),\n  ativo BIT  -- 1 = ativo, 0 = inativo\n);',
             opts: ['WHERE ativo = 1', 'WHERE ativo = TRUE', 'WHERE ativo IS TRUE', 'WHERE ativo = \'yes\''],
             a: 0,
             exp: 'O SQL Server não tem tipo booleano nem os literais TRUE/FALSE em T-SQL: `BIT` guarda 0, 1 ou NULL.'
@@ -1606,7 +1608,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           },
           {
             t: 'order',
-            q: 'Monte um MERGE que atualiza o estoque existente e insere o que é novo.',
+            q: 'Monte um MERGE que atualiza o estoque existente e insere o que é novo (nesta ordem: primeiro o ramo que atualiza, depois o que insere).',
             tokens: [
               'MERGE estoque AS alvo',
               'USING novos AS origem',
@@ -2008,7 +2010,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'fill',
             q: 'Mostre só os 5 primeiros clientes em ordem alfabética (Oracle 12c+).',
-            code: 'SELECT nome FROM clientes ORDER BY nome\nFETCH ___ 5 ROWS ONLY;',
+            code: '-- clientes (id, nome, email, cidade)\nSELECT nome FROM clientes ORDER BY nome\nFETCH ___ 5 ROWS ONLY;',
             a: ['FIRST', 'NEXT'],
             exp: '`FETCH FIRST n ROWS ONLY` é do padrão SQL; `FIRST` e `NEXT` são sinônimos aqui. Ele roda **depois** do ORDER BY, ao contrário do ROWNUM.'
           },
@@ -2042,7 +2044,8 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           },
           {
             t: 'mc',
-            q: 'Você gravou `\'\'` (texto vazio) na coluna `telefone`. O que acontece com `WHERE telefone = \'\'`?',
+            q: 'Você gravou `\'\'` (texto vazio) na coluna `telefone`. O que o SELECT encontra?',
+            code: 'INSERT INTO tutores (nome, telefone) VALUES (\'Ana\', \'\');\nSELECT nome FROM tutores WHERE telefone = \'\';',
             opts: [
               'Não encontra nada: no Oracle, texto vazio é guardado como NULL; use IS NULL',
               'Encontra a linha normalmente',
@@ -2102,7 +2105,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
               'SELECT nome FROM produtos WHERE ROWNUM <= 3 ORDER BY preco DESC;'
             ],
             a: 0,
-            exp: 'A última opção é a armadilha do ROWNUM: limita antes de ordenar.'
+            exp: 'No Oracle 12c+, `FETCH FIRST n ROWS ONLY` vem depois do ORDER BY e corta o resultado já ordenado. Cuidado com a versão que usa `WHERE ROWNUM <= 3` junto do ORDER BY: o ROWNUM é atribuído antes da ordenação, então pega 3 linhas quaisquer. `LIMIT` e `TOP` não existem no Oracle.'
           },
           {
             t: 'fill',
@@ -2189,7 +2192,8 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           },
           {
             t: 'mc',
-            q: '`WHERE data_pedido = DATE \'2025-03-01\'` deixou de fora pedidos daquele dia. Qual o motivo provável?',
+            q: 'A consulta abaixo deixou de fora pedidos daquele dia. Qual o motivo provável?',
+            code: '-- pedidos.data_pedido é DATE; ex.: 01/03/2025 14:32:10\nSELECT id FROM pedidos\nWHERE data_pedido = DATE \'2025-03-01\';',
             opts: [
               'No Oracle, DATE guarda também a hora; pedidos às 14h não são iguais à meia-noite',
               'DATE não aceita literais',
@@ -2231,7 +2235,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
         items: [
           {
             t: 'order',
-            q: 'Monte o MERGE do Oracle que atualiza o estoque existente e insere o novo.',
+            q: 'Monte o MERGE do Oracle que atualiza o estoque existente e insere o novo (nesta ordem: primeiro o ramo que atualiza, depois o que insere).',
             tokens: [
               'MERGE INTO estoque e',
               'USING novos n',
@@ -2687,6 +2691,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'predict',
             q: 'Não existe coluna chamada `preta`. O que esta consulta devolve aqui no app (SQLite com a configuração padrão da biblioteca)?',
             db: 'gatos',
+            show: ['SELECT id, nome, cor FROM gatos LIMIT 6'],
             code: 'SELECT nome FROM gatos WHERE cor = "preta";',
             opts: [
               'Os 4 gatos pretos: o SQLite tratou "preta" como texto',
@@ -2700,6 +2705,8 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'fill',
             q: '`castrado` guarda 0 ou 1. Complete para listar os gatos castrados.',
+            db: 'gatos',
+            show: ['SELECT id, nome, castrado FROM gatos WHERE id BETWEEN 4 AND 9'],
             code: 'SELECT nome FROM gatos WHERE castrado = ___;',
             a: ['1', 'TRUE'],
             exp: 'O SQLite não tem tipo booleano: guarda 0 e 1, e `TRUE` e `FALSE` são apelidos para 1 e 0. Por isso `WHERE castrado` sozinho também funciona.'
@@ -2906,12 +2913,13 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           },
           {
             t: 'predict',
-            q: 'Qual valor de `pos` aparece na linha do Garfield?',
+            q: 'Qual valor de `pos` aparece na linha do Garfield? (Abaixo, os gatos com mais de 6 kg, em ordem de nome.)',
             db: 'gatos',
+            show: ['SELECT nome, peso_kg FROM gatos WHERE peso_kg > 6 ORDER BY nome'],
             code: 'SELECT nome, peso_kg, RANK() OVER (ORDER BY peso_kg DESC) AS pos\nFROM gatos ORDER BY pos LIMIT 3;',
-            opts: ['3', '1', '2', '12'],
+            opts: ['3', '1', '2', 'Nenhum: o Garfield fica de fora por causa do LIMIT 3'],
             a: 0,
-            exp: 'Thor (9 kg) é o 1º, Simba (8,1 kg) o 2º e Garfield (7,9 kg) o 3º. Sem empates, RANK e ROW_NUMBER dão o mesmo número; com empates, o RANK repete a posição e pula a seguinte.'
+            exp: 'Thor (9 kg) é o 1º, Simba (8,1 kg) o 2º e Garfield (7,9 kg) o 3º, então ele ainda entra no `LIMIT 3`, que corta depois do `ORDER BY pos`. Sem empates, RANK e ROW_NUMBER dão o mesmo número; com empates, o RANK repete a posição e pula a seguinte.'
           },
           {
             t: 'mc',
@@ -2924,7 +2932,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
               'Entra em laço infinito'
             ],
             a: 0,
-            exp: 'O padrão pede `WITH RECURSIVE` e o PostgreSQL e o MySQL exigem. O SQLite relaxa a regra por compatibilidade com SQL Server e Oracle.'
+            exp: 'O padrão pede `WITH RECURSIVE` e o PostgreSQL e o MySQL exigem. O SQLite, como o SQL Server e o Oracle, percebe sozinho que a CTE referencia a si mesma.'
           },
           {
             t: 'query',
@@ -2948,7 +2956,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           },
           {
             t: 'mc',
-            q: 'Sua consulta com `RIGHT JOIN` roda aqui, mas dá erro no SQLite antigo embutido num app. Qual reescrita funciona em qualquer versão e dá o mesmo resultado?',
+            q: 'Sua consulta com `RIGHT JOIN` roda aqui, mas dá erro no SQLite antigo embutido num app. Qual reescrita funciona em qualquer versão e dá o mesmo resultado **com quaisquer dados**?',
             code: 'SELECT t.nome, g.nome FROM gatos g RIGHT JOIN tutores t ON t.id = g.tutor_id;',
             opts: [
               'SELECT t.nome, g.nome FROM tutores t LEFT JOIN gatos g ON t.id = g.tutor_id;',
@@ -2957,7 +2965,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
               'SELECT t.nome, g.nome FROM gatos g FULL JOIN tutores t ON t.id = g.tutor_id;'
             ],
             a: 0,
-            exp: '`A RIGHT JOIN B` = `B LEFT JOIN A`: troque as tabelas de lugar. Só trocar a palavra RIGHT por LEFT, mantendo a ordem, muda o lado preservado: viriam todos os gatos, inclusive os 2 de rua (com tutor NULL), e um tutor sem gato sumiria. O FULL JOIN também não existe nas versões antigas.'
+            exp: '`A RIGHT JOIN B` = `B LEFT JOIN A`: troque as tabelas de lugar. Só trocar a palavra RIGHT por LEFT, mantendo a ordem, muda o lado preservado: viriam todos os gatos, inclusive os 2 de rua (com tutor NULL), e um tutor sem gato, se houvesse, sumiria. O `JOIN` simples até coincide com estes dados (todo tutor tem gato), mas deixaria de fora um tutor novo sem gato. O FULL JOIN também não existe nas versões antigas.'
           },
           {
             t: 'mc',
