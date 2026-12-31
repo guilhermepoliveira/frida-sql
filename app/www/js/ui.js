@@ -157,6 +157,12 @@ function fmtCell(v) {
   if (typeof v === 'number') return h('span', { class: 'num', text: String(Number.isInteger(v) ? v : Math.round(v * 1e8) / 1e8) });
   return document.createTextNode(String(v));
 }
+/* Célula com texto longo: quebra de linha permitida depois de @ . , / _ (e-mails e listas ficam legíveis). */
+function longCell(v) {
+  var td = h('td', { class: 'long' });
+  v.split(/([@.,\/_])/).forEach(function (part, i) { if (!part) return; td.appendChild(document.createTextNode(part)); if (i % 2) td.appendChild(document.createElement('wbr')); });
+  return td;
+}
 function resultTable(r, opts) {
   opts = opts || {};
   if (!r) return h('div', { class: 'res-empty', text: 'Sem resultado.' });
@@ -167,7 +173,7 @@ function resultTable(r, opts) {
   var t = h('table', { class: 'res' });
   t.appendChild(h('tr', null, r.columns.map(function (c) { return h('th', { text: c }); })));
   var max = opts.max || 200;
-  r.values.slice(0, max).forEach(function (row) { t.appendChild(h('tr', null, row.map(function (v) { return h('td', null, fmtCell(v)); }))); });
+  r.values.slice(0, max).forEach(function (row) { t.appendChild(h('tr', null, row.map(function (v) { return typeof v === 'string' && v.length > 24 ? longCell(v) : h('td', null, fmtCell(v)); }))); });
   wrap.appendChild(t);
   var total = r.total !== undefined ? r.total : r.values.length;
   var foot = total + (total === 1 ? ' linha' : ' linhas') + (total > Math.min(max, r.values.length) ? ' (mostrando ' + Math.min(max, r.values.length) + ')' : '');

@@ -486,7 +486,7 @@ O primeiro mês não tem anterior: LAG devolve NULL. \`LAG(total, 1, 0)\` usaria
     items: [
       { t: 'predict', q: 'Abaixo, o total de cada mês. Qual a variação de agosto em relação a julho?', db: 'banco', show: ['SELECT strftime(\'%Y-%m\', data) AS mes, ROUND(SUM(valor), 2) AS total FROM transacoes GROUP BY mes'], code: 'WITH m AS (SELECT strftime(\'%Y-%m\', data) AS mes, SUM(valor) AS total FROM transacoes GROUP BY mes) SELECT ROUND(total - LAG(total) OVER (ORDER BY mes), 2) FROM m WHERE mes <= \'2026-08\' ORDER BY mes DESC LIMIT 1;', opts: ['-3319.29', '3319.29', '12243.55', 'NULL'], a: 0, exp: 'Julho somou 15.562,84 e agosto, 12.243,55: queda de 3.319,29.' },
       { t: 'predict', q: 'O que LAG mostra para o primeiro mês?', db: 'banco', code: 'WITH m AS (SELECT strftime(\'%Y-%m\', data) AS mes, SUM(valor) AS total FROM transacoes GROUP BY mes) SELECT LAG(total) OVER (ORDER BY mes) FROM m ORDER BY mes LIMIT 1;', opts: ['NULL', '0', '15562.84', 'Erro'], a: 0, exp: 'Não há linha anterior.' },
-      { t: 'fill', q: 'Use 0 quando não houver mês anterior.', code: 'LAG(total, 1, ___) OVER (ORDER BY mes)', a: ['0'], exp: 'O 3º argumento do LAG é o valor usado quando não há linha anterior. Cuidado: 0 faz o primeiro mês parecer um crescimento enorme; às vezes NULL é mais honesto.' },
+      { t: 'fill', q: 'Use 0 quando não houver mês anterior.', code: 'LAG(total, 1, ___) OVER (ORDER BY mes)', a: ['0', '0.0'], exp: 'O 3º argumento do LAG é o valor usado quando não há linha anterior. Cuidado: 0 faz o primeiro mês parecer um crescimento enorme; às vezes NULL é mais honesto.' },
       { t: 'mc', q: 'Por que agregar por mês **antes** de aplicar o LAG?', opts: ['Para que a "linha anterior" seja o mês anterior, e não a transação anterior', 'Porque LAG não aceita datas', 'Por desempenho apenas', 'Porque LAG precisa de GROUP BY'], a: 0, exp: 'A janela trabalha sobre as linhas que existem naquele ponto da consulta.' },
       { t: 'order', q: 'Monte: mês e total anterior.', tokens: ['SELECT mes, total,', 'LAG(total) OVER (ORDER BY mes)', 'FROM m'], extra: ['GROUP BY mes', 'LEAD(total)'], exp: 'Com a CTE `m` já agregada, basta o LAG ordenado por mês.' }
     ]
@@ -620,7 +620,7 @@ Regra prática: colunas de **igualdade** primeiro, a de **intervalo** ou ordena�
 |---|---|
 | \`strftime('%Y', data) = '2026'\` | \`data >= '2026-01-01' AND data < '2027-01-01'\` |
 | \`preco * 1.1 > 100\` | \`preco > 100 / 1.1\` |
-| \`nome LIKE '%ida'\` | \`nome LIKE 'Fri%'\` (prefixo) |
+| \`nome LIKE '%ida'\` | \`nome LIKE 'Fri%'\` (busque pelo começo, quando a pergunta permitir) |
 | \`COALESCE(x, 0) = 5\` | \`x = 5\` |
 
 Quando a função é inevitável, alguns bancos (PostgreSQL, Oracle, SQLite, MySQL 8.0.13+) permitem **índice em expressão**: \`CREATE INDEX ix ON clientes (lower(email))\`.` },

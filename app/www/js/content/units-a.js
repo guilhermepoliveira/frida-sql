@@ -1094,7 +1094,7 @@ Agora, no banco **loja**, com produtos, pedidos e clientes de verdade.
 \`\`\`sql:gatos
 SELECT nome, peso_kg
 FROM gatos
-WHERE peso_kg > 5;
+WHERE peso_kg >= 6;
 \`\`\`
 
 Operadores de comparação:
@@ -1114,8 +1114,8 @@ Operadores de comparação:
             md: `Texto e datas vão entre **aspas simples**:
 
 \`\`\`sql:gatos
-SELECT nome FROM gatos WHERE cor = 'preta';
-SELECT nome, nascimento FROM gatos WHERE nascimento >= '2023-01-01';
+SELECT nome FROM gatos WHERE cor = 'branca';
+SELECT nome, nascimento FROM gatos WHERE nascimento < '2018-01-01';
 \`\`\`
 
 No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas**: \`'Preta'\` não é igual a \`'preta'\`. (No MySQL e no SQL Server, com a *collation* padrão, não diferencia.) Datas no formato AAAA-MM-DD podem ser comparadas com \`<\` e \`>\` normalmente.`
@@ -1196,7 +1196,7 @@ No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas
 
 \`\`\`sql:gatos
 SELECT nome FROM gatos
-WHERE cor = 'preta' AND castrado = 1;
+WHERE cor = 'cinza' AND castrado = 1;
 \`\`\`
 
 Na tabela, \`castrado\` é 1 (sim) ou 0 (não). O SQLite não tem tipo booleano: usa inteiros.`
@@ -1207,14 +1207,14 @@ Na tabela, \`castrado\` é 1 (sim) ou 0 (não). O SQLite não tem tipo booleano:
             md: `O \`AND\` é avaliado **antes** do \`OR\`, como multiplicação antes da soma. Então:
 
 \`\`\`sql
-WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja'
+WHERE raca = 'Persa' OR raca = 'Siamês' AND peso_kg > 5
 \`\`\`
 
-significa \`(SRD e preta) OU (qualquer laranja)\` — e traz até o Maine Coon laranja! Para dizer "SRD, preta ou laranja", use parênteses:
+significa \`(qualquer Persa) OU (Siamês e mais de 5 kg)\` — e traz até a Princesa, Persa de 4,1 kg! Para dizer "Persa ou Siamês, com mais de 5 kg", use parênteses:
 
 \`\`\`sql:gatos
-SELECT nome, raca, cor FROM gatos
-WHERE raca = 'SRD' AND (cor = 'preta' OR cor = 'laranja');
+SELECT nome, raca, peso_kg FROM gatos
+WHERE (raca = 'Persa' OR raca = 'Siamês') AND peso_kg > 5;
 \`\`\`
 
 > Na dúvida, parênteses. Eles não custam nada, igual cochilo.`
@@ -1228,7 +1228,7 @@ WHERE raca = 'SRD' AND (cor = 'preta' OR cor = 'laranja');
 WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja';`,
             opts: ['7', '5', '3', '8'],
             a: 0,
-            exp: 'O AND é feito antes: 3 SRD pretas (Frida, Luna e Lola) + todos os 4 gatos laranja (inclusive Simba, Maine Coon, e Garfield, Exótico) = 7. O Salem é preto, mas é Bombay, então fica de fora. Com parênteses seriam 5; 8 seria ignorar a raça e contar todos os gatos da tabela.'
+            exp: 'O AND é feito antes: 3 SRD pretas (Frida, Luna e Lola) + todos os 4 gatos laranja (inclusive Simba, Maine Coon, e Garfield, Exótico) = 7. O Salem é preto, mas é Bombay, então fica de fora. Com parênteses seriam 5; 8 seria ignorar a raça e contar todos os gatos pretos e laranja mostrados.'
           },
           {
             t: 'query',
@@ -1311,8 +1311,8 @@ WHERE cor = 'laranja' OR cor = 'cinza' AND peso_kg > 6;`,
             md: `**IN** testa se o valor está numa lista (é um atalho para vários \`OR\`):
 
 \`\`\`sql:gatos
-SELECT nome, raca FROM gatos
-WHERE raca IN ('Persa', 'Siamês', 'Angorá');
+SELECT nome, cor FROM gatos
+WHERE cor IN ('branca', 'creme');
 \`\`\`
 
 **BETWEEN** testa um intervalo **inclusivo** nas duas pontas:
@@ -1333,8 +1333,8 @@ WHERE peso_kg BETWEEN 3 AND 4;
 - \`_\` → exatamente **um** caractere
 
 \`\`\`sql:gatos
-SELECT nome FROM gatos WHERE nome LIKE '%a';   -- termina com a
-SELECT nome FROM gatos WHERE nome LIKE '_i%';  -- 2ª letra é i
+SELECT nome FROM gatos WHERE nome LIKE '%o';   -- termina com o
+SELECT nome FROM gatos WHERE nome LIKE '_a%';  -- 2ª letra é a
 \`\`\`
 
 No SQLite, o LIKE **não diferencia maiúsculas de minúsculas**, mas só nas letras sem acento (A–Z). No PostgreSQL, o LIKE diferencia (para ignorar a diferença, existe o \`ILIKE\`); no MySQL e no SQL Server, depende da *collation*.`
@@ -1422,16 +1422,16 @@ No SQLite, o LIKE **não diferencia maiúsculas de minúsculas**, mas só nas le
             title: 'NULL não é zero',
             md: `**NULL** significa "sem valor / desconhecido". Não é 0, nem texto vazio.
 
-Qualquer comparação comum com NULL (\`=\`, \`<>\`, \`<\`, \`>\`) dá **NULL** (desconhecido), e o WHERE só mantém o que é **verdadeiro**. Por isso isto **não funciona**:
+Qualquer comparação comum com NULL (\`=\`, \`<>\`, \`<\`, \`>\`) dá **NULL** (desconhecido), e o WHERE só mantém o que é **verdadeiro**. No banco *rh*, alguns projetos ainda não têm data de fim, e mesmo assim isto **não funciona**:
 
-\`\`\`sql:gatos
-SELECT nome FROM tutores WHERE telefone = NULL;  -- 0 linhas!
+\`\`\`sql:rh
+SELECT nome FROM projetos WHERE fim = NULL;  -- 0 linhas!
 \`\`\`
 
 O jeito certo é \`IS NULL\` / \`IS NOT NULL\`:
 
-\`\`\`sql:gatos
-SELECT nome FROM tutores WHERE telefone IS NULL;
+\`\`\`sql:rh
+SELECT nome FROM projetos WHERE fim IS NULL;
 \`\`\`
 
 > NULL é tipo eu na hora do banho: ninguém sabe onde estou.`
@@ -1627,9 +1627,9 @@ WHERE status = 'cancelado' OR status = 'pendente' AND frete > 100;`,
 Para ordenar, use \`ORDER BY\` no fim da consulta:
 
 \`\`\`sql:streaming
-SELECT titulo, duracao_min
-FROM titulos
-ORDER BY duracao_min;
+SELECT nome, pais
+FROM usuarios
+ORDER BY pais;
 \`\`\`
 
 - \`ASC\` (padrão) → crescente: menor primeiro, A→Z, data mais antiga primeiro;
@@ -1641,9 +1641,9 @@ ORDER BY duracao_min;
             md: `Como o \`ORDER BY\` roda **depois** do \`SELECT\`, ele enxerga os aliases:
 
 \`\`\`sql:streaming
-SELECT titulo, duracao_min / 60.0 AS horas
+SELECT titulo, 2026 - ano AS anos_no_ar
 FROM titulos
-ORDER BY horas DESC;
+ORDER BY anos_no_ar DESC;
 \`\`\`
 
 Também dá para ordenar por uma coluna que nem aparece no resultado, ou pela **posição** dela (\`ORDER BY 2\`). A posição funciona, mas quebra com facilidade quando alguém muda o SELECT.
@@ -1731,12 +1731,12 @@ Também dá para ordenar por uma coluna que nem aparece no resultado, ou pela **
             md: `Com várias colunas, a segunda só é usada para **desempatar** a primeira, a terceira desempata a segunda, e assim por diante. Cada coluna tem sua própria direção:
 
 \`\`\`sql:streaming
-SELECT titulo, genero, ano
-FROM titulos
-ORDER BY genero ASC, ano DESC;
+SELECT nome, pais, criado_em
+FROM usuarios
+ORDER BY pais ASC, criado_em DESC;
 \`\`\`
 
-Lê-se: "organize por gênero (A→Z) e, dentro de cada gênero, do mais novo ao mais antigo".`
+Lê-se: "organize por país (A→Z) e, dentro de cada país, do cadastro mais recente ao mais antigo".`
           },
           {
             t: 'card',
@@ -1751,8 +1751,8 @@ Lê-se: "organize por gênero (A→Z) e, dentro de cada gênero, do mais novo ao
 No SQLite, no Postgres e no Oracle, você pode escolher: \`NULLS FIRST\` ou \`NULLS LAST\`.
 
 \`\`\`sql:rh
-SELECT nome, fim FROM projetos
-ORDER BY fim NULLS LAST;
+SELECT nome, local FROM departamentos
+ORDER BY local NULLS LAST;
 \`\`\`
 
 > Texto também tem pegadinha: o SQLite compara texto byte a byte, então \`'Índice'\` vai depois de \`'Zebra'\` e \`'ação'\` depois de \`'aventura'\`.`
@@ -1780,7 +1780,7 @@ ORDER BY fim NULLS LAST;
             sol: 'SELECT nome, fim FROM projetos ORDER BY fim NULLS LAST, nome;',
             alt: ['SELECT nome, fim FROM projetos ORDER BY fim IS NULL, fim, nome;'],
             ordered: true,
-            exp: 'NULLS LAST joga os NULLs para o fim. Truque que funciona em qualquer banco: ORDER BY fim IS NULL, fim (a expressão vale 0 para quem tem data e 1 para NULL).'
+            exp: 'NULLS LAST joga os NULLs para o fim. Sem NULLS LAST (como no MySQL), dá para escrever ORDER BY fim IS NULL, fim: a expressão vale 0 para quem tem data e 1 para NULL. No SQL Server, que não aceita comparação solta no ORDER BY, use um CASE (unidade 5).'
           },
           {
             t: 'predict',
@@ -1839,12 +1839,12 @@ ORDER BY fim NULLS LAST;
             md: `\`LIMIT n\` corta o resultado nas \`n\` primeiras linhas. É sempre o **último** passo da consulta:
 
 \`\`\`sql:loja
-SELECT nome, preco FROM produtos
-ORDER BY preco DESC
+SELECT nome, data_cadastro FROM clientes
+ORDER BY data_cadastro DESC
 LIMIT 3;
 \`\`\`
 
-Isto é um **top-N**: os 3 mais caros. Sem ORDER BY, LIMIT pega 3 linhas quaisquer!
+Isto é um **top-N**: os 3 cadastros mais recentes. Sem ORDER BY, LIMIT pega 3 linhas quaisquer!
 
 > LIMIT 1 sachê? Isso deveria ser crime.`
           },
@@ -1857,10 +1857,10 @@ Isto é um **top-N**: os 3 mais caros. Sem ORDER BY, LIMIT pega 3 linhas quaisqu
 LIMIT t OFFSET (p - 1) * t
 \`\`\`
 
-Página 3 com 10 itens → \`LIMIT 10 OFFSET 20\`.
+Página 3 do catálogo, com 10 produtos por página → \`LIMIT 10 OFFSET 20\`.
 
 \`\`\`sql:loja
-SELECT id, nome FROM clientes
+SELECT id, nome FROM produtos
 ORDER BY id
 LIMIT 10 OFFSET 20;
 \`\`\`
@@ -2150,7 +2150,7 @@ LIMIT 20;`,
 | \`REPLACE(x, de, para)\` | \`REPLACE('a-b', '-', '/')\` | a/b |
 | \`INSTR(x, busca)\` | \`INSTR('Frida', 'd')\` | 4 |
 
-Em SQL as posições começam em **1**, não em 0.
+Em SQL as posições começam em **1**, não em 0. Uma função pode ir dentro da outra: \`UPPER(REPLACE('a-b', '-', ' '))\` dá A B.
 
 > Atenção: no SQLite, \`UPPER\` e \`LOWER\` só convertem letras sem acento: \`UPPER('Paçoca')\` dá \`PAçOCA\`.`
           },
@@ -2208,6 +2208,7 @@ Cuidado: \`'texto' || NULL\` dá **NULL**. Postgres e Oracle também usam \`||\`
             q: 'Liste `nome` e o `telefone` **só com dígitos**: remova os parênteses, o espaço e o hífen com `REPLACE`. Quem não tem telefone continua com NULL.',
             db: 'gatos',
             sol: 'SELECT nome, REPLACE(REPLACE(REPLACE(REPLACE(telefone, \'(\', \'\'), \')\', \'\'), \' \', \'\'), \'-\', \'\') FROM tutores;',
+            hint: 'Cada REPLACE troca um símbolo por \'\' (texto vazio). São quatro símbolos: coloque um REPLACE dentro do outro.',
             exp: 'Funções podem ser aninhadas: cada REPLACE remove um símbolo. Telefones NULL continuam NULL.'
           },
           {
@@ -2345,7 +2346,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
 | \`strftime(fmt, x)\` | \`strftime('%Y', '2024-05-06')\` | 2024 |
 | \`julianday(x)\` | \`julianday('2024-01-01')\` | 2460310.5 (dias desde 4714 a.C.) |
 
-Formatos úteis do \`strftime\`: \`%Y\` ano, \`%m\` mês, \`%d\` dia, \`%H\` hora, \`%w\` dia da semana (0 = domingo). Atenção: o \`strftime\` devolve **texto**, com zero à esquerda: \`strftime('%m', data) = '05'\`.`
+O \`date\` aceita modificadores como \`'+7 days'\`, \`'-1 month'\` e \`'start of month'\`. Formatos úteis do \`strftime\`: \`%Y\` ano, \`%m\` mês, \`%d\` dia, \`%H\` hora, \`%w\` dia da semana (0 = domingo). Atenção: o \`strftime\` devolve **texto**, com zero à esquerda: \`strftime('%m', data) = '05'\`.`
           },
           {
             t: 'card',
@@ -2353,9 +2354,9 @@ Formatos úteis do \`strftime\`: \`%Y\` ano, \`%m\` mês, \`%d\` dia, \`%H\` hor
             md: `Para saber quantos dias separam duas datas, subtraia os \`julianday\`:
 
 \`\`\`sql:gatos
-SELECT nome, nascimento,
-  CAST(julianday('2026-12-27') - julianday(nascimento) AS INTEGER) AS dias_de_vida
-FROM gatos;
+SELECT nome, desde,
+  CAST(julianday('2026-12-27') - julianday(desde) AS INTEGER) AS dias_de_clinica
+FROM tutores;
 \`\`\`
 
 Outros bancos têm funções próprias: \`DATEDIFF\` no MySQL e SQL Server, subtração direta de datas no Postgres (\`data2 - data1\`) e no Oracle.
@@ -2439,12 +2440,12 @@ Outros bancos têm funções próprias: \`DATEDIFF\` no MySQL e SQL Server, subt
             md: `\`CASE\` cria valores condicionais. As condições são testadas **em ordem** e a primeira verdadeira vence:
 
 \`\`\`sql:streaming
-SELECT titulo, duracao_min,
+SELECT titulo, ano,
   CASE
-    WHEN duracao_min < 60  THEN 'curto'
-    WHEN duracao_min < 110 THEN 'médio'
-    ELSE 'longo'
-  END AS tamanho
+    WHEN ano >= 2025 THEN 'lançamento'
+    WHEN ano >= 2022 THEN 'recente'
+    ELSE 'clássico'
+  END AS fase
 FROM titulos;
 \`\`\`
 
@@ -2453,12 +2454,12 @@ Sem \`ELSE\`, quem não cai em nenhum \`WHEN\` recebe **NULL**. O SQLite (assim 
           {
             t: 'card',
             title: 'Salva-vidas do NULL',
-            md: `- \`COALESCE(a, b, c)\` → devolve o **primeiro não NULL**. Ótimo para valores padrão: \`COALESCE(telefone, 'sem telefone')\`.
+            md: `- \`COALESCE(a, b, c)\` → devolve o **primeiro não NULL**. Ótimo para valores padrão.
 - \`NULLIF(a, b)\` → devolve **NULL se a = b**, senão \`a\`. O truque clássico: evitar divisão por zero com \`x / NULLIF(y, 0)\`.
 
-\`\`\`sql:gatos
-SELECT nome, COALESCE(telefone, 'sem telefone') AS contato
-FROM tutores;
+\`\`\`sql:rh
+SELECT nome, COALESCE(local, 'a definir') AS local
+FROM departamentos;
 \`\`\`
 
 > No SQLite (e no MySQL), dividir por zero dá NULL; no Postgres, SQL Server e Oracle dá erro. NULLIF protege em todos.`
@@ -2658,9 +2659,9 @@ WHERE preco > 300;
 | \`MIN(col)\` / \`MAX(col)\` | menor / maior |
 
 \`\`\`sql:gatos
-SELECT COUNT(*) AS gatos, AVG(peso_kg) AS peso_medio,
-       MIN(peso_kg) AS mais_leve, MAX(peso_kg) AS mais_pesado
-FROM gatos;
+SELECT COUNT(*) AS consultas, AVG(valor) AS valor_medio,
+       MIN(valor) AS mais_barata, MAX(valor) AS mais_cara
+FROM consultas;
 \`\`\`
 
 Sem GROUP BY, a tabela inteira vira **uma linha** de resultado.`
@@ -2758,12 +2759,12 @@ Resultado: 12 tutores, 9 com telefone, 9 cidades diferentes. Todas as agregaçõ
             md: `\`GROUP BY\` separa as linhas em grupos com o mesmo valor e calcula as agregações **para cada grupo**:
 
 \`\`\`sql:loja
-SELECT status, COUNT(*) AS pedidos
-FROM pedidos
-GROUP BY status;
+SELECT ativo, COUNT(*) AS produtos, AVG(preco) AS preco_medio
+FROM produtos
+GROUP BY ativo;
 \`\`\`
 
-Uma linha por status. Você pode agrupar por várias colunas: \`GROUP BY ano, status\` cria um grupo para cada **combinação**.`
+Uma linha para os produtos ativos (1) e outra para os inativos (0). Você pode agrupar por várias colunas: \`GROUP BY ano, status\` cria um grupo para cada **combinação**.`
           },
           {
             t: 'card',
@@ -2862,11 +2863,11 @@ Postgres, SQL Server e Oracle dão erro (o Postgres só aceita quando você agru
 - \`HAVING\` roda **depois** de agrupar: descarta grupos inteiros e pode usar agregações.
 
 \`\`\`sql:loja
-SELECT cliente_id, COUNT(*) AS pedidos
+SELECT status, COUNT(*) AS pedidos
 FROM pedidos
-WHERE status <> 'cancelado'     -- linhas
-GROUP BY cliente_id
-HAVING COUNT(*) >= 4;           -- grupos
+WHERE frete > 0                 -- linhas
+GROUP BY status
+HAVING COUNT(*) >= 10;          -- grupos
 \`\`\`
 
 \`WHERE COUNT(*) > 3\` é **erro**: quando o WHERE roda, os grupos ainda não existem.`
@@ -2971,11 +2972,11 @@ HAVING n > 10;`,
             md: `Quer contar coisas diferentes na mesma linha? Coloque um \`CASE\` **dentro** da agregação:
 
 \`\`\`sql:streaming
-SELECT plano,
+SELECT pais,
   COUNT(*) AS usuarios,
-  SUM(CASE WHEN pais = 'Brasil' THEN 1 ELSE 0 END) AS brasileiros
+  SUM(CASE WHEN plano = 'premium' THEN 1 ELSE 0 END) AS premium
 FROM usuarios
-GROUP BY plano;
+GROUP BY pais;
 \`\`\`
 
 Cada linha contribui com 1 ou 0 para a soma. É a base das **tabelas dinâmicas** (*pivot*) em SQL.`
@@ -2986,9 +2987,9 @@ Cada linha contribui com 1 ou 0 para a soma. É a base das **tabelas dinâmicas*
             md: `A média de uma coluna de 0s e 1s é a **proporção** de 1s:
 
 \`\`\`sql:streaming
-SELECT ROUND(100.0 * AVG(CASE WHEN nota >= 4 THEN 1 ELSE 0 END), 1)
-       AS pct_notas_altas
-FROM avaliacoes;
+SELECT ROUND(100.0 * AVG(CASE WHEN tipo = 'filme' THEN 1 ELSE 0 END), 1)
+       AS pct_filmes
+FROM titulos;
 \`\`\`
 
 Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é contado). O Postgres tem ainda o elegante \`COUNT(*) FILTER (WHERE …)\` — o SQLite também aceita \`FILTER\`.
@@ -3182,7 +3183,7 @@ Separar os dados assim faz parte da **normalização**. Para juntar de novo na c
             t: 'card',
             title: 'INNER JOIN',
             md: `\`\`\`sql:gatos
-SELECT g.nome AS gato, t.nome AS tutor
+SELECT g.nome AS gato, t.telefone
 FROM gatos AS g
 JOIN tutores AS t ON t.id = g.tutor_id;
 \`\`\`
@@ -3191,7 +3192,7 @@ JOIN tutores AS t ON t.id = g.tutor_id;
 - \`ON\` diz como as linhas casam;
 - \`JOIN\` = \`INNER JOIN\`: só ficam as linhas que **têm par** nas duas tabelas.
 
-Os gatos sem tutor somem do resultado, porque não têm par em \`tutores\`. Quando as duas tabelas têm uma coluna com o mesmo nome (\`nome\`, \`id\`), é **obrigatório** dizer de qual tabela ela é ao usá-la: \`g.nome\`.`
+Uma linha sem par do outro lado some do resultado. Quando as duas tabelas têm uma coluna com o mesmo nome (\`nome\`, \`id\`), é **obrigatório** dizer de qual tabela ela é ao usá-la: \`g.nome\`.`
           },
           {
             t: 'mc',
@@ -3282,10 +3283,10 @@ JOIN tutores t ON t.id = g.tutor_id;`,
 SELECT c.id, c.nome, p.id AS pedido
 FROM clientes c
 LEFT JOIN pedidos p ON p.cliente_id = c.id
-WHERE p.id IS NULL;
+WHERE c.id IN (11, 12);
 \`\`\`
 
-Esse é o padrão "**anti-join**": achar quem **não tem** correspondência. Aqui: os clientes que nunca compraram.`
+A Fernanda (11) aparece uma vez por pedido; o Gael (12) nunca comprou e vem uma vez, com \`pedido\` NULL. Filtrar depois por \`IS NULL\` numa coluna da direita é o padrão "**anti-join**": achar quem **não tem** correspondência.`
           },
           {
             t: 'card',
@@ -3293,15 +3294,15 @@ Esse é o padrão "**anti-join**": achar quem **não tem** correspondência. Aqu
             md: `Com LEFT JOIN, **onde** você filtra a tabela da direita muda tudo:
 
 \`\`\`sql
--- A) filtro no ON: todos os clientes; pedido só se for cancelado
-LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado'
+-- A) filtro no ON: todos os clientes; pedido só se for pago
+LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'pago'
 
--- B) filtro no WHERE: só clientes com pedido cancelado
+-- B) filtro no WHERE: só clientes com pedido pago
 LEFT JOIN pedidos p ON p.cliente_id = c.id
-WHERE p.status = 'cancelado'
+WHERE p.status = 'pago'
 \`\`\`
 
-Em B, os NULLs da direita não passam em \`p.status = 'cancelado'\`, e o LEFT JOIN vira, na prática, um INNER JOIN.
+Em B, os NULLs da direita não passam em \`p.status = 'pago'\`, e o LEFT JOIN vira, na prática, um INNER JOIN.
 
 > Filtro no lugar errado é tipo arranhador no lugar errado: ninguém usa como você queria.`
           },
@@ -3394,10 +3395,12 @@ WHERE p.status = 'cancelado';`,
 - \`FULL OUTER JOIN\` mantém **tudo dos dois lados**: o que casa vem junto, e o que sobra de cada lado vem com NULLs.
 
 \`\`\`sql:rh
-SELECT d.nome AS departamento, f.nome AS funcionario
-FROM funcionarios f
-FULL OUTER JOIN departamentos d ON d.id = f.departamento_id;
+SELECT d.nome AS departamento, p.nome AS projeto
+FROM projetos p
+FULL OUTER JOIN departamentos d ON d.id = p.departamento_id;
 \`\`\`
+
+Diretoria e Pesquisa não têm projeto e aparecem com \`projeto\` NULL.
 
 O SQLite atual suporta RIGHT e FULL. O **MySQL não tem FULL JOIN**: lá se simula com LEFT JOIN + UNION + RIGHT JOIN.`
           },
@@ -3439,8 +3442,10 @@ CROSS JOIN petiscos p;
             t: 'query',
             q: 'Banco `streaming`: gere **todas as combinações** entre os planos distintos dos usuários e os tipos distintos de título (2 colunas: plano, tipo).',
             db: 'streaming',
-            sol: 'SELECT p.plano, t.tipo FROM (SELECT DISTINCT plano FROM usuarios) p CROSS JOIN (SELECT DISTINCT tipo FROM titulos) t;',
-            exp: '3 planos × 2 tipos = 6 combinações. Uma subconsulta no FROM funciona como uma tabela (mais sobre isso na unidade 8).'
+            sol: 'SELECT DISTINCT u.plano, t.tipo FROM usuarios u CROSS JOIN titulos t;',
+            alt: ['SELECT p.plano, t.tipo FROM (SELECT DISTINCT plano FROM usuarios) p CROSS JOIN (SELECT DISTINCT tipo FROM titulos) t;'],
+            hint: 'O CROSS JOIN de usuarios com titulos dá uma linha para cada par de linhas, com muitas repetições de plano e tipo. Qual palavra tira as repetições?',
+            exp: 'O CROSS JOIN gera 30 × 18 = 540 linhas, e o DISTINCT deixa só os 6 pares diferentes: 3 planos × 2 tipos. Na unidade 8 você vai ver como tirar as repetições antes de cruzar, com subconsultas no FROM, o que gera bem menos linhas.'
           },
           {
             t: 'predict',
@@ -3509,10 +3514,11 @@ RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
 \`\`\`sql:rh
 SELECT f.nome AS funcionario, g.nome AS gerente
 FROM funcionarios f
-LEFT JOIN funcionarios g ON g.id = f.gerente_id;
+JOIN funcionarios g ON g.id = f.gerente_id
+WHERE f.departamento_id = 3;
 \`\`\`
 
-O LEFT JOIN mantém a CEO, que não tem gerente.`
+\`f\` é o funcionário e \`g\` é o gerente: a mesma tabela, em dois papéis. Como em qualquer JOIN, quem não tem par some; para manter quem não tem gerente, use LEFT JOIN.`
           },
           {
             t: 'card',
@@ -3520,7 +3526,7 @@ O LEFT JOIN mantém a CEO, que não tem gerente.`
             md: `Para ligar funcionários a projetos, há uma **tabela de ligação** (\`alocacoes\`). Encadeie os JOINs:
 
 \`\`\`sql:rh
-SELECT f.nome, p.nome AS projeto, a.horas
+SELECT p.nome AS projeto, f.nome AS pessoa, f.cargo
 FROM alocacoes a
 JOIN funcionarios f ON f.id = a.funcionario_id
 JOIN projetos p ON p.id = a.projeto_id;
@@ -3561,15 +3567,18 @@ JOIN projetos p ON p.id = a.projeto_id;
           },
           {
             t: 'query',
-            q: 'Banco `loja`: calcule o **frete total** de todos os pedidos que têm pelo menos um item, **sem** a duplicação causada pelo JOIN com `itens_pedido` (uma coluna).',
+            q: 'Banco `loja`: um colega quis o **frete total** da loja e escreveu a consulta do editor, que junta `pedidos` com `itens_pedido` e soma o frete repetido. Todo pedido tem pelo menos um item. Corrija para que cada pedido conte **uma vez só** (uma coluna).',
             db: 'loja',
-            sol: 'SELECT SUM(frete) FROM pedidos WHERE id IN (SELECT pedido_id FROM itens_pedido);',
-            hint: 'O frete é um valor por pedido. Em vez de juntar com os itens (que repete o pedido), use os itens só para decidir quais pedidos entram.',
+            starter: `SELECT SUM(p.frete)
+FROM pedidos p
+JOIN itens_pedido i ON i.pedido_id = p.id;`,
+            sol: 'SELECT SUM(frete) FROM pedidos;',
+            hint: 'O frete é um valor por pedido e já mora na tabela pedidos. Os itens ajudam em alguma coisa nesta conta?',
             alt: [
-              'SELECT SUM(frete) FROM (SELECT DISTINCT p.id, p.frete FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id);',
+              'SELECT SUM(frete) FROM pedidos WHERE id IN (SELECT pedido_id FROM itens_pedido);',
               'SELECT SUM(p.frete) FROM pedidos p WHERE EXISTS (SELECT 1 FROM itens_pedido i WHERE i.pedido_id = p.id);'
             ],
-            exp: 'Some no nível certo: um frete por pedido. Filtrar com IN/EXISTS em vez de JOIN evita repetir os pedidos.'
+            exp: 'Some no nível certo: o frete é um por pedido, então basta a tabela pedidos (1402.80). O JOIN repetia cada pedido uma vez por item e dava 3222.70. Quando os itens forem necessários para escolher os pedidos, use IN ou EXISTS (unidade 8) em vez do JOIN.'
           },
           {
             t: 'predict',
@@ -3715,12 +3724,12 @@ LEFT JOIN pedidos p ON p.cliente_id = c.id;`,
 Quando ela devolve **um único valor** (uma linha, uma coluna), é **escalar** e pode ser usada como um número qualquer:
 
 \`\`\`sql:loja
-SELECT nome, preco
-FROM produtos
-WHERE preco > (SELECT AVG(preco) FROM produtos);
+SELECT id, data_pedido, frete
+FROM pedidos
+WHERE frete > (SELECT AVG(frete) FROM pedidos);
 \`\`\`
 
-O banco calcula a média uma vez e compara cada produto com ela. Repare que \`WHERE preco > AVG(preco)\` **não** funciona: agregação não pode ir direto no WHERE.`
+O banco calcula a média uma vez e compara cada pedido com ela. Repare que \`WHERE frete > AVG(frete)\` **não** funciona: agregação não pode ir direto no WHERE.`
           },
           {
             t: 'card',
@@ -3730,10 +3739,10 @@ O banco calcula a média uma vez e compara cada produto com ela. Repare que \`WH
 \`\`\`sql:loja
 SELECT nome, cidade
 FROM clientes
-WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado');
+WHERE id IN (SELECT cliente_id FROM pedidos WHERE frete = 0);
 \`\`\`
 
-Diferente do JOIN, o IN **não duplica** linhas: um cliente com dois pedidos cancelados aparece uma vez só.
+São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **não duplica** linhas: um cliente com três pedidos de frete grátis aparece uma vez só.
 
 > Subconsulta é como eu dentro da caixa de papelão: uma coisa dentro da outra, e as duas perfeitas.`
           },
@@ -3826,10 +3835,10 @@ WHERE preco = (SELECT preco FROM produtos WHERE categoria_id = 1);`,
 SELECT t.nome
 FROM tutores t
 WHERE EXISTS (SELECT 1 FROM gatos g
-              WHERE g.tutor_id = t.id AND g.cor = 'preta');
+              WHERE g.tutor_id = t.id AND g.peso_kg > 7);
 \`\`\`
 
-\`NOT EXISTS\` faz o contrário: "não existe nenhum". É o jeito mais seguro de escrever um anti-join.`
+São os tutores com algum gato de mais de 7 kg. \`NOT EXISTS\` faz o contrário: "não existe nenhum". É o jeito mais seguro de escrever um anti-join.`
           },
           {
             t: 'card',
@@ -3842,7 +3851,7 @@ SELECT nome FROM tutores
 WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE castrado = 0);
 \`\`\`
 
-O Zeca não é castrado e tem \`tutor_id\` NULL, então a lista ganha um NULL. Por exemplo, \`5 NOT IN (1, 8, NULL)\` vira \`5 <> 1 AND 5 <> 8 AND 5 <> NULL\` → \`TRUE AND TRUE AND NULL\` → **NULL**. Resultado: 0 linhas.
+O Zeca não é castrado e tem \`tutor_id\` NULL, então a lista ganha um NULL. Para um tutor de id 2, num exemplo menor, \`2 NOT IN (1, 5, NULL)\` vira \`2 <> 1 AND 2 <> 5 AND 2 <> NULL\` → \`TRUE AND TRUE AND NULL\` → **NULL**. Resultado: 0 linhas.
 
 Soluções: \`NOT EXISTS\`, ou filtrar \`WHERE tutor_id IS NOT NULL\` dentro da subconsulta.
 
@@ -3935,28 +3944,28 @@ WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE cor = 'branca');`,
             md: `Uma subconsulta **correlacionada** usa uma coluna da consulta de fora. Ela é (conceitualmente) recalculada **para cada linha**:
 
 \`\`\`sql:rh
-SELECT f.nome, f.departamento_id, f.salario
-FROM funcionarios f
-WHERE f.salario > (SELECT AVG(f2.salario)
-                   FROM funcionarios f2
-                   WHERE f2.departamento_id = f.departamento_id);
+SELECT a.funcionario_id, a.projeto_id, a.horas
+FROM alocacoes a
+WHERE a.horas > (SELECT AVG(a2.horas)
+                 FROM alocacoes a2
+                 WHERE a2.projeto_id = a.projeto_id);
 \`\`\`
 
-"Quem ganha mais que a média **do próprio departamento**?" A média muda conforme o departamento da linha de fora. Os apelidos \`f\` e \`f2\` são essenciais.`
+"Quem dedica a um projeto mais horas que a média **daquele projeto**?" A média muda conforme o projeto da linha de fora. Os apelidos \`a\` e \`a2\` são essenciais.`
           },
           {
             t: 'card',
             title: 'Subconsulta no FROM',
             md: `Um SELECT entre parênteses no \`FROM\` vira uma **tabela derivada** e precisa de um apelido:
 
-\`\`\`sql:loja
-SELECT AVG(n) AS media_pedidos_por_cliente
-FROM (SELECT cliente_id, COUNT(*) AS n
-      FROM pedidos
-      GROUP BY cliente_id) AS t;
+\`\`\`sql:rh
+SELECT AVG(n) AS media_pessoas_por_projeto
+FROM (SELECT projeto_id, COUNT(*) AS n
+      FROM alocacoes
+      GROUP BY projeto_id) AS t;
 \`\`\`
 
-É como agregar em duas etapas: primeiro por cliente, depois a média dos clientes. A mesma ideia, mais legível, é a **CTE**: \`WITH t AS (…) SELECT … FROM t\` — você vai vê-la a fundo mais adiante.
+É como agregar em duas etapas: primeiro por projeto, depois a média dos projetos. A mesma ideia, mais legível, é a **CTE**: \`WITH t AS (…) SELECT … FROM t\` — você vai vê-la a fundo mais adiante.
 
 > Média de médias, contagem de contagens… eu só conto cochilos.`
           },
@@ -4021,7 +4030,7 @@ GROUP BY departamento_id;`,
             q: 'O que torna uma subconsulta **correlacionada**?',
             opts: ['Ela usa uma coluna da consulta externa', 'Ela fica no FROM', 'Ela tem GROUP BY', 'Ela devolve várias colunas'],
             a: 0,
-            exp: 'A referência à linha de fora (f.departamento_id) é o que a liga à consulta externa.'
+            exp: 'A referência à linha de fora (como a.projeto_id no exemplo do card) é o que a liga à consulta externa. Ficar no FROM ou ter GROUP BY não a torna correlacionada: a tabela derivada, por exemplo, roda sozinha.'
           },
           {
             t: 'mc',
@@ -4055,9 +4064,9 @@ FROM (SELECT departamento_id, AVG(salario) AS media
 - \`UNION ALL\` → junta **tudo**, com repetições (e é mais rápido: não precisa comparar).
 
 \`\`\`sql:streaming
-SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 3
 UNION
-SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 17;
 \`\`\`
 
 Os nomes das colunas vêm do **primeiro** SELECT, e um \`ORDER BY\` no final ordena o resultado combinado.`
@@ -4069,10 +4078,10 @@ Os nomes das colunas vêm do **primeiro** SELECT, e um \`ORDER BY\` no final ord
 - \`EXCEPT\` → o que está no **primeiro e não no segundo**.
 
 \`\`\`sql:streaming
--- avaliou o título 6 mas não o 10
-SELECT usuario_id FROM avaliacoes WHERE titulo_id = 6
+-- avaliou o título 3 mas não o 17
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 3
 EXCEPT
-SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;
+SELECT usuario_id FROM avaliacoes WHERE titulo_id = 17;
 \`\`\`
 
 No Oracle, o EXCEPT tradicionalmente se chama \`MINUS\`, e versões antigas do MySQL não têm INTERSECT nem EXCEPT. Ao contrário do NOT IN, o EXCEPT trata NULLs como iguais.

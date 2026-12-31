@@ -372,7 +372,7 @@ FROM (SELECT cliente_id, COUNT(*) AS qtd FROM pedidos GROUP BY cliente_id);`,
   },
   {
     id: 'bug-23', title: 'Soma que vira NULL', level: 3, db: 'rh',
-    q: "Deveria listar **todos** os funcionários com o total de horas alocadas em projetos: `nome`, `horas` (0 para quem não tem alocação). Ordene por `horas` decrescente e depois por `nome`. Quem não tem alocação aparece com vazio em vez de 0.",
+    q: "Deveria listar **todos** os funcionários com o total de horas alocadas em projetos: `nome`, `horas` (0 para quem não tem alocação). Ordene por `horas` decrescente e depois por `nome`. Quem não tem alocação aparece com NULL em vez de 0.",
     broken: `SELECT f.nome, SUM(a.horas) AS horas
 FROM funcionarios f
 LEFT JOIN alocacoes a ON a.funcionario_id = f.id

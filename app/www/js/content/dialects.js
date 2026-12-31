@@ -479,7 +479,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
               'INSERT INTO logs (msg) VALUES (\'oi\') RETURNING id INTO :id;'
             ],
             a: 0,
-            exp: '`OUTPUT inserted.coluna` do SQL Server equivale ao `RETURNING` do Postgres. `RETURNING ... INTO` é do Oracle (PL/SQL).'
+            exp: '`OUTPUT inserted.coluna` do SQL Server equivale ao `RETURNING` do Postgres. `RETURNING id INTO :id`, com variável de ligação, é do Oracle; no Postgres, `RETURNING ... INTO` só existe dentro de um bloco PL/pgSQL, guardando o valor numa variável.'
           }
         ]
       },

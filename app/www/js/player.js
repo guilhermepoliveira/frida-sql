@@ -23,15 +23,22 @@ var Player = (function () {
         slot.removeChild(slot.lastChild);
         if (r.error) { slot.appendChild(h('div', { class: 'err', text: r.error })); return; }
         var res = r.results[r.results.length - 1];
-        if (isName) Engine.schema(it.db, it.setup).then(function (sc) { var t = (sc.tables || []).filter(function (x) { return x.name === spec; })[0]; if (t && res) { res.total = t.rows; } slot.appendChild(resultTable(res, { max: 6 })); });
+        if (isName) Engine.schema(it.db, it.setup).then(function (sc) { var t = (sc.tables || []).filter(function (x) { return x.name === spec; })[0]; if (t && res) { res.total = t.rows; } slot.appendChild(resultTable(res, { max: 6 })); fitShow(slot); });
         else {
           var tb = resultTable(res, { max: 12 }), ft = tb.querySelector && tb.querySelector('.res-foot');
           if (ft && /\bLIMIT\b/i.test(spec) && res) ft.textContent = 'primeiras ' + res.values.length + ' linhas da tabela';
-          slot.appendChild(tb);
+          slot.appendChild(tb); fitShow(slot);
         }
       });
     });
     return box;
+  }
+  /* Recorte mais largo que a tela: deixa as células quebrarem linha nos espaços, para as colunas da direita não sumirem. */
+  function fitShow(slot) {
+    setTimeout(function () {
+      var wr = slot.querySelector('.res-wrap'), tb = wr && wr.querySelector('table.res');
+      if (tb && wr.clientWidth && wr.scrollWidth > wr.clientWidth + 1) tb.classList.add('tight');
+    }, 0);
   }
   /* Botão "Ver tabelas" também quando o enunciado fala de uma tabela do banco, mesmo sem código. */
   var tableNames = {};
@@ -262,7 +269,7 @@ var Player = (function () {
     }
     var hl = makeHints(it);
     var el = h('div', { class: 'ex ex-query' },
-      h('div', { class: 'kind', text: it.broken ? 'Conserte a consulta' : 'Escreva a consulta' }), qText(it),
+      h('div', { class: 'kind', text: it.broken ? 'Conserte a consulta' : 'Escreva a consulta' }), qText(it), showTables(it),
       h('div', { class: 'q-bar' }, peekBtn(it.db, it.setup), hl.btn),
       hl.box, ed.el,
       h('div', { class: 'q-actions' }, h('button', { class: 'btn small', onclick: run }, icon('play'), ' Executar')), out);
@@ -398,7 +405,7 @@ var Player = (function () {
         if (retry) {
           var hintsLeft = cur.hintsLeft ? cur.hintsLeft() : 0;
           // primeiro as dicas, uma por vez; a solução fica para depois de duas tentativas ou de usar todas as dicas
-          var solOpen = attempts >= 2 || !hintsLeft;
+          var solOpen = attempts >= 2 || (!hintsLeft && !!cur.hintsLeft); // sem dicas (ex.: resposta do mistério): a resposta só aparece depois do segundo erro
           if (res.expected) {
             var expBox = h('div', { class: 'fb-expected' });
             btns.appendChild(h('button', { class: 'btn ghost', text: 'Ver resultado esperado', onclick: function (e) { e.target.remove(); expBox.appendChild(h('div', { class: 'muted', text: 'Resultado esperado:' })); expBox.appendChild(resultTable(res.expected, { max: 30 })); } }));
@@ -411,7 +418,7 @@ var Player = (function () {
               cfg.requeue && !requeued[curItem._key] ? h('p', { class: 'muted small', text: 'Este exercício volta no fim da sessão para você escrever de novo, e depois aparece na Revisão.' }) : null,
               h('button', { class: 'btn primary wide', text: 'Entendi, continuar', onclick: function () { solBox.close(); } })), { onClose: function () { next(true); } });
           } }));
-          else btns.appendChild(h('div', { class: 'muted small fb-note', text: hintsLeft ? 'Tente com a dica. A solução fica disponível se errar de novo.' : '' }));
+          else btns.appendChild(h('div', { class: 'muted small fb-note', text: hintsLeft ? 'Tente com a dica. A solução fica disponível se errar de novo.' : 'A resposta fica disponível se errar de novo.' }));
           btns.appendChild(h('button', { class: 'btn primary', text: 'Tentar de novo', onclick: function () { fs.close(); checkBtn.disabled = false; } }));
         } else {
           // acertou uma consulta: comparar com a solução de referência ensina outro jeito de escrever
