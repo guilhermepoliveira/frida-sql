@@ -285,9 +285,10 @@ function wireRunnable(root) {
 }
 function mdBlock(md, opts) { var d = h('div', { class: 'md', html: MD.render(md, opts) }); wireRunnable(d); return d; }
 
-function normAnswer(s) {
-  return String(s || '').trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ').toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/* cs = true: a resposta diferencia maiúsculas (ex.: \dt e \dT no psql, %M e %m no strftime). */
+function normAnswer(s, cs) {
+  var v = String(s || '').trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
+  return cs ? v : v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 function askText(title, def, placeholder) {

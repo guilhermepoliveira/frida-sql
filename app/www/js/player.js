@@ -165,8 +165,8 @@ var Player = (function () {
     return {
       el: el, check: function () {
         inp.disabled = true;
-        var v = normAnswer(inp.value);
-        var ok = it.a.some(function (a) { return normAnswer(a) === v; });
+        var v = normAnswer(inp.value, it.case);
+        var ok = it.a.some(function (a) { return normAnswer(a, it.case) === v; });
         inp.classList.add(ok ? 'right' : 'wrong');
         return Promise.resolve({ ok: ok, correctText: it.a[0], codeAns: parts[0] + it.a[0] + (parts[1] || '') });
       }

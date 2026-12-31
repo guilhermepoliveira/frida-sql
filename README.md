@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.6)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.7)</b></a>
 </p>
 
 <p align="center">
@@ -56,6 +56,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
 
 ## Versões
 
+- **1.7** · Revisão com foco no corretor: cerca de 45 exercícios aceitavam respostas erradas porque os dados coincidiam (filtro esquecido, RANK no lugar de DENSE_RANK, transação sem COMMIT) e agora as recusam; respostas certas que eram recusadas passaram a valer; lacunas que dependem de maiúsculas (\\dt, .tables, %m) são conferidas com exatidão; trilha lida como iniciante e repetições entre modos variadas.
 - **1.6** · Mais uma revisão minuciosa: 44 cards que entregavam a resposta do exercício seguinte ganharam exemplos novos; exercícios que usavam algo ainda não ensinado foram ajustados; as consultas também passaram a mostrar a tabela na tela; colunas cortadas e textos longos ficaram legíveis em telas de 360 px.
 - **1.5** · Revisão minuciosa de todas as questões: quem responde agora vê na própria tela as tabelas de que a pergunta depende (155 tabelas em 147 questões); cada questão foi respondida às cegas por um segundo revisor; alternativas com duas leituras, conferências injustas e enunciados ambíguos corrigidos.
 - **1.4** · Revisão da didática: decoreba e itens que não ensinavam viraram prática (prever resultados, achar o erro, ler planos de execução, casos de borda com NULL, empates e divisão inteira), mantendo exercícios fáceis como respiro. Unidade 1 mão na massa; modelagem e transações com SQL de verdade; níveis do Contra o Tempo alinhados à trilha. Erros de SQL explicados em português, dicas em degraus antes da solução, revisão espaçada que volta no dia seguinte e XP ligado à prática.
@@ -107,7 +108,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=8 VNAME=1.6 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=9 VNAME=1.7 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

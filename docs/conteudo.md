@@ -126,3 +126,6 @@ FR.mystery = { title, intro, db: 'caso', steps: [ { story, q, sol, ordered, hint
 
 ### Tabelas na própria questão (`show`)
 Qualquer item pode ter `show: [...]` para exibir tabelas na própria tela, acima das opções/código. Cada entrada é o nome de uma tabela do banco do item (mostra as 6 primeiras linhas e o total) ou um `SELECT` que mostra exatamente o recorte necessário (ex.: `'SELECT id, nome, tutor_id FROM gatos LIMIT 5'`, ou só as linhas citadas: `'SELECT id, nome, tutor_id FROM gatos WHERE nome IN (\'Simba\', \'Mel\')'`). O banco é o `db` do item ou da lição; com `setup`, o setup roda antes. Use sempre que a pessoa precisar ver colunas ou valores para responder (perguntas sobre quais colunas existem, em que tabela está um dado, quantas linhas, valores NULL, chaves). O botão "Ver tabelas" aparece sozinho quando o item tem código, `show`, é `predict`, ou cita o nome de uma tabela do banco.
+
+### Respostas que diferenciam maiúsculas (`case`)
+Em `fill`, `case: true` faz a comparação respeitar maiúsculas e acentos (continua ignorando espaços extras e o `;` final). Use quando a caixa muda o sentido: comandos do psql (`\dt` × `\dT`), comandos de ponto do sqlite3, formatos do strftime (`%m` × `%M`), caminhos JSON. Liste então todas as grafias válidas em `a`.

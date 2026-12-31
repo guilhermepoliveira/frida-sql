@@ -41,14 +41,14 @@ SELECT COUNT(*) FROM caros;
 SELECT nome FROM caros;`,
         opts: ['O primeiro conta os produtos caros; o segundo dá erro, porque `caros` não existe mais', 'Os dois funcionam: a CTE fica salva até fechar o app', 'Os dois dão erro: CTE não pode ter SELECT *', 'O segundo funciona e lista os nomes, porque a CTE virou uma view'], a: 0,
         exp: 'A CTE vale só para a instrução em que foi declarada; depois do `;` ela some. Para reaproveitar em outras consultas, crie uma VIEW (unidade 16) ou repita o WITH.' },
-      { t: 'query', q: 'Usando uma CTE chamada `ativos` com os produtos de `ativo = 1`, liste `nome` e `preco` dos produtos ativos com preço acima de 300.',
+      { t: 'query', q: 'Usando uma CTE chamada `ativos` com os produtos de `ativo = 1`, liste `nome` e `preco` dos produtos ativos com preço abaixo de 60.',
         db: 'loja', starter: `WITH ativos AS (
 
 )
 SELECT `,
         sol: `WITH ativos AS (SELECT nome, preco FROM produtos WHERE ativo = 1)
-SELECT nome, preco FROM ativos WHERE preco > 300;`,
-        exp: 'A CTE filtra os ativos e a consulta principal aplica o filtro de preço. O resultado é o mesmo de um WHERE com as duas condições, mas cada etapa fica com seu nome.' },
+SELECT nome, preco FROM ativos WHERE preco < 60;`,
+        exp: 'A CTE filtra os ativos e a consulta principal aplica o filtro de preço: saem 8 produtos. Sem o filtro de ativos, o Halter 2kg e a Agenda 2027, que estão inativos, entrariam por engano. O resultado é o mesmo de um WHERE com as duas condições, mas cada etapa fica com seu nome.' },
       { t: 'order', q: 'Monte uma consulta com CTE que lista os nomes dos produtos caros.',
         tokens: ['WITH', 'caros AS', '(SELECT * FROM produtos WHERE preco > 300)', 'SELECT nome', 'FROM caros'],
         extra: ['GROUP BY caros', 'AS WITH'],
@@ -77,8 +77,10 @@ WHERE g.total > 4000
 ORDER BY g.total DESC;`,
         hint: 'Na CTE: JOIN de pedidos com itens_pedido, WHERE status <> \'cancelado\', GROUP BY cliente_id. Fora: JOIN com clientes.',
         exp: 'A CTE resolve a agregação por cliente; a consulta principal só junta o nome e filtra. Filtrar `total > 4000` fora da CTE dispensa o HAVING.' },
-      { t: 'query', q: 'O time de vendas quer premiar quem mais gastou. Com uma CTE `gastos` (cliente e total gasto em pedidos não cancelados), liste `nome` e `total` (2 casas) do cliente ou dos clientes com o **maior** total. Use a CTE duas vezes: uma para achar o máximo e outra para filtrar, assim um empate no topo não fica de fora.',
+      { t: 'query', q: 'O time de vendas quer premiar quem mais gastou. Com uma CTE `gastos` (cliente e total gasto em pedidos não cancelados), liste `nome` e `total` (2 casas) do cliente ou dos clientes com o **maior** total. Use a CTE duas vezes: uma para achar o máximo e outra para filtrar, assim um empate no topo não fica de fora. (Neste exercício, o banco ganhou o pedido 121, um pedido grande do cliente Gael Pereira.)',
         db: 'loja',
+        setup: `INSERT INTO pedidos (id, cliente_id, data_pedido, status, frete) VALUES (121, 12, '2026-12-28', 'pago', 0);
+INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unit) VALUES (121, 10, 4, 899), (121, 7, 2, 459.9), (121, 6, 2, 361.66);`,
         sol: `WITH gastos AS (
   SELECT p.cliente_id, SUM(i.quantidade * i.preco_unit) AS total
   FROM pedidos p
@@ -91,8 +93,8 @@ FROM gastos g
 JOIN clientes c ON c.id = g.cliente_id
 WHERE g.total = (SELECT MAX(total) FROM gastos);`,
         hint: 'A mesma CTE pode aparecer no FROM e numa subconsulta: WHERE g.total = (SELECT MAX(total) FROM gastos).',
-        exp: 'Theo Rodrigues lidera com 5239.12. Com `ORDER BY total DESC LIMIT 1` você também acharia o Theo hoje, mas, se dois clientes empatassem no topo, um deles sumiria. Citar a CTE duas vezes evita repetir a agregação inteira.' },
-      { t: 'query', q: 'Use uma CTE `media` com o preço médio de todos os produtos (coluna `valor`). Liste `nome` e `preco` dos produtos com preço acima dessa média, do mais caro para o mais barato.',
+        exp: 'Com o pedido 121, Gael Pereira empata com Theo Rodrigues no topo: os dois somam 5239.12. Com `ORDER BY total DESC LIMIT 1`, um deles sumiria do prêmio. Citar a CTE duas vezes evita repetir a agregação inteira.' },
+      { t: 'query', q: 'Use uma CTE `media` com uma única coluna, `valor`, igual ao preço médio de todos os produtos. Liste `nome` e `preco` dos produtos com preço acima dessa média, do mais caro para o mais barato.',
         db: 'loja', ordered: true,
         sol: `WITH media AS (SELECT AVG(preco) AS valor FROM produtos)
 SELECT p.nome, p.preco
@@ -192,7 +194,7 @@ JOIN clientes c ON c.id = x.cliente_id
 GROUP BY c.estado
 ORDER BY qtd DESC, c.estado;`,
         exp: 'O DISTINCT na CTE garante uma linha por cliente; sem ele, quem fez vários pedidos seria contado várias vezes.' },
-      { t: 'query', q: 'O financeiro quer, por método de pagamento, quanto entrou e quantas unidades esses pedidos tinham. Use uma CTE `qtd` com o total de unidades (`SUM(quantidade)`) por pedido e junte-a a `pagamentos`. Colunas: `metodo`, `pedidos` (pagamentos), `valor_pago` (2 casas) e `unidades`, do maior valor pago para o menor.',
+      { t: 'query', q: 'O financeiro quer, por método de pagamento, quanto entrou e quantas unidades esses pedidos tinham. Use uma CTE `qtd` com o total de unidades (`SUM(quantidade)`) por pedido e junte-a a `pagamentos`. Colunas: `metodo`, `pedidos` (quantidade de pagamentos), `valor_pago` (2 casas) e `unidades`, do maior valor pago para o menor.',
         db: 'loja', ordered: true,
         sol: `WITH qtd AS (
   SELECT pedido_id, SUM(quantidade) AS unidades
@@ -223,6 +225,8 @@ WITH RECURSIVE equipe(id, nome, nivel) AS (
 SELECT * FROM equipe;
 \`\`\`
 
+Os nomes entre parênteses depois de \`equipe\` batizam as colunas da CTE, na ordem em que o SELECT as devolve.
+
 1. **Âncora** (antes do \`UNION ALL\`): roda uma vez e acha os subordinados diretos do Rafael (id 2).
 2. **Passo recursivo**: junta \`funcionarios\` com as linhas da rodada anterior.
 3. O banco repete o passo até ele não devolver nenhuma linha nova.` },
@@ -238,8 +242,8 @@ Regras da CTE recursiva no padrão SQL: a âncora vem primeiro, depois \`UNION A
 > Igual à Frida descendo a escada: um degrau por rodada, até não ter mais degrau.` },
       { t: 'order', q: 'Monte a CTE que sobe a cadeia de chefes do funcionário 9.',
         tokens: ['WITH RECURSIVE chefes(id) AS (', 'SELECT gerente_id FROM funcionarios WHERE id = 9', 'UNION ALL', 'SELECT f.gerente_id FROM funcionarios f JOIN chefes c ON f.id = c.id', ')', 'SELECT * FROM chefes'],
-        extra: ['GROUP BY id'],
-        exp: 'Âncora (o chefe direto), UNION ALL, passo recursivo (o chefe do chefe) e o SELECT final. Repare que a última linha da CTE será NULL, que é o "chefe" da CEO.' },
+        extra: ['SELECT f.id FROM funcionarios f JOIN chefes c ON f.gerente_id = c.id'],
+        exp: 'Âncora (o chefe direto), UNION ALL, passo recursivo (o chefe do chefe) e o SELECT final. Repare que a última linha da CTE será NULL, que é o "chefe" da CEO. O bloco com `f.gerente_id = c.id` faria o contrário: desceria para os subordinados.' },
       { t: 'query', q: 'Liste todos os subordinados, diretos e indiretos, de **Paula Viana** (id 3). Colunas: `nome` e `nivel` (1 = subordinado direto, 2 = subordinado de subordinado…), ordenado por nivel e depois por nome.',
         db: 'rh', ordered: true,
         sol: `WITH RECURSIVE equipe(id, nivel) AS (
@@ -473,10 +477,10 @@ ORDER BY abaixo DESC, c.nome;`,
 SELECT COUNT(*) FROM n;`,
         opts: ['4', '3', '5', '10'], a: 0,
         exp: 'Os valores são 0, 3, 6 e 9. O próximo seria 12, que não passa em `x + 3 <= 10`. Total: 4 linhas.' },
-      { t: 'query', q: 'Some as horas alocadas em projetos pela área do Rafael Torres (id 2, incluindo ele). Colunas: `projeto` (nome) e `horas`, da maior para a menor; empates por nome do projeto.',
+      { t: 'query', q: 'Some as horas alocadas em projetos pela área do Lucas Prado (id 7, incluindo ele). Colunas: `projeto` (nome) e `horas`, da maior para a menor; empates por nome do projeto.',
         db: 'rh', ordered: true,
         sol: `WITH RECURSIVE area(id) AS (
-  SELECT 2 UNION ALL SELECT f.id FROM funcionarios f JOIN area a ON f.gerente_id = a.id
+  SELECT 7 UNION ALL SELECT f.id FROM funcionarios f JOIN area a ON f.gerente_id = a.id
 )
 SELECT p.nome AS projeto, SUM(al.horas) AS horas
 FROM area a
@@ -484,7 +488,7 @@ JOIN alocacoes al ON al.funcionario_id = a.id
 JOIN projetos p ON p.id = al.projeto_id
 GROUP BY p.id, p.nome
 ORDER BY horas DESC, p.nome;`,
-        exp: 'A CTE recursiva define "quem é da área" e o resto é um JOIN com agregação comum. Juntar etapas assim é o dia a dia com CTEs.' },
+        exp: 'A CTE recursiva define "quem é da área": o Lucas, a equipe direta dele (Bianca, Caio e Débora) e o Ulisses, que responde à Bianca. O resto é um JOIN com agregação comum. Esquecer o próprio Lucas na âncora perderia as 230 horas dele.' },
       { t: 'order', q: 'Ordene as partes de uma CTE recursiva com um filtro de parada.',
         tokens: ['WITH RECURSIVE n(x) AS (', 'SELECT 1', 'UNION ALL', 'SELECT x + 1 FROM n', 'WHERE x < 7', ')', 'SELECT x FROM n'],
         exp: 'A condição de parada fica no passo recursivo, logo depois do `FROM n`.' },
@@ -588,8 +592,8 @@ SELECT nome, salario FROM x WHERE salario > media ORDER BY salario DESC;`,
         hint: 'Calcule a média com janela dentro de uma CTE e filtre na consulta de fora.',
         exp: 'A CTE calcula a média por departamento em cada linha; o WHERE de fora já pode compará-la. Esse é o padrão "janela + filtro".' },
       { t: 'order', q: 'Ordene as etapas na ordem lógica em que o banco processa uma consulta com janela.',
-        tokens: ['FROM / JOIN', 'WHERE', 'GROUP BY', 'HAVING', 'funções de janela', 'ORDER BY'],
-        exp: 'A janela vê as linhas que sobraram depois de WHERE, GROUP BY e HAVING. Por isso dá para usar janela em cima de um resultado já agrupado, e por isso ela não pode ir no WHERE.' },
+        tokens: ['FROM / JOIN', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT (com as funções de janela)', 'ORDER BY'],
+        exp: 'As janelas são calculadas junto com o SELECT, e veem as linhas que sobraram depois de WHERE, GROUP BY e HAVING. Por isso dá para usar janela em cima de um resultado já agrupado, e por isso ela não pode ir no WHERE.' },
     ] },
 
     // ───────────────────────── u10l2 ─────────────────────────
@@ -643,12 +647,12 @@ SELECT v, RANK() OVER (ORDER BY v DESC) AS r FROM t;`,
 SELECT v, DENSE_RANK() OVER (ORDER BY v DESC) AS r FROM t;`,
         opts: ['3', '4', '2', '1'], a: 0,
         exp: 'DENSE_RANK não deixa buracos: 1, 2, 2, 3.' },
-      { t: 'query', q: 'Liste `nome`, `salario` e `posicao` (DENSE_RANK por salário, maior salário = 1), ordenado por posicao e depois por nome.',
+      { t: 'query', q: 'Monte as faixas salariais a partir do menor salário: liste `nome`, `salario` e `posicao` (DENSE_RANK por salário, **menor** salário = 1), ordenado por posicao e depois por nome.',
         db: 'rh', ordered: true,
-        sol: `SELECT nome, salario, DENSE_RANK() OVER (ORDER BY salario DESC) AS posicao
+        sol: `SELECT nome, salario, DENSE_RANK() OVER (ORDER BY salario) AS posicao
 FROM funcionarios
 ORDER BY posicao, nome;`,
-        exp: 'Telma e Ulisses empatam com 2400 e dividem a última posição (24). O ORDER BY final é separado do ORDER BY da janela; um não garante o outro.' },
+        exp: 'Telma e Ulisses empatam com 2400 e dividem a posição 1; o salário seguinte fica na posição 2. Com RANK ele ficaria na 3, porque o RANK pula a posição dos empatados. O ORDER BY final é separado do ORDER BY da janela; um não garante o outro.' },
       { t: 'query', q: 'Mostre a pessoa mais bem paga de cada departamento. Colunas: `departamento` (nome do departamento), `nome` e `salario`.',
         db: 'rh',
         sol: `WITH r AS (
@@ -676,7 +680,7 @@ WHERE r.rn <= 2;`,
   SELECT *, ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY preco DESC) AS rn
   FROM produtos
 )
-SELECT * FROM r WHERE rn ___ 3;`, a: ['<='],
+SELECT * FROM r WHERE rn ___ 3;`, a: ['<=', 'BETWEEN 1 AND'],
         exp: '`rn <= 3` pega as posições 1, 2 e 3 de cada partição.' },
       { t: 'query', q: 'Para cada cliente com pedidos, mostre o **pedido mais recente**. Colunas: `cliente_id`, `pedido_id` e `data_pedido`. Se houver dois pedidos no mesmo dia, fique com o de maior id.',
         db: 'loja',
@@ -710,7 +714,7 @@ Forma completa: \`LAG(col, n, padrao)\`. O \`n\` diz quantas linhas voltar (padr
 > A Frida também faz LAG: sempre lembra a que horas foi a refeição anterior.` },
       { t: 'card', title: 'Primeiro e último da janela', md: `\`FIRST_VALUE(col)\` e \`LAST_VALUE(col)\` pegam o valor da primeira e da última linha da janela.
 
-Atenção à pegadinha: com \`ORDER BY\` no \`OVER\`, a janela padrão vai **do início até a linha atual** (incluindo as linhas empatadas com ela). Então \`LAST_VALUE\` devolve… a própria linha (ou o último empate com ela). Para enxergar a partição inteira:
+Atenção à pegadinha: o trecho da partição que a função enxerga em cada linha se chama **frame**. Com \`ORDER BY\` no \`OVER\`, o frame padrão vai **do início até a linha atual** (incluindo as linhas empatadas com ela). Então \`LAST_VALUE\` devolve… a própria linha (ou o último empate com ela). Para enxergar a partição inteira:
 
 \`\`\`sql:rh
 SELECT nome, departamento_id, salario,
@@ -769,9 +773,9 @@ FROM r ORDER BY mes;`,
         sol: `SELECT nome, departamento_id,
        FIRST_VALUE(nome) OVER (PARTITION BY departamento_id ORDER BY salario DESC) AS mais_bem_pago
 FROM funcionarios;`,
-        exp: 'FIRST_VALUE com ORDER BY salario DESC pega o topo da partição. Aqui a janela padrão serve, porque a primeira linha está sempre dentro dela.' },
+        exp: 'FIRST_VALUE com ORDER BY salario DESC pega o topo da partição. Aqui o frame padrão serve, porque a primeira linha está sempre dentro dele.' },
       { t: 'mc', q: '`LAST_VALUE(nome) OVER (PARTITION BY departamento_id ORDER BY salario DESC)` está devolvendo o nome da própria linha. Por quê?',
-        opts: ['A janela padrão termina na linha atual; falta ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING', 'O ORDER BY salario DESC inverte a janela, e LAST_VALUE passa a agir como FIRST_VALUE', 'Falta um GROUP BY departamento_id para o LAST_VALUE enxergar o grupo', 'É um bug do SQLite; no PostgreSQL a mesma expressão já traz o menor salário'], a: 0,
+        opts: ['O frame padrão termina na linha atual; falta ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING', 'O ORDER BY salario DESC inverte a janela, e LAST_VALUE passa a agir como FIRST_VALUE', 'Falta um GROUP BY departamento_id para o LAST_VALUE enxergar o grupo', 'É um bug do SQLite; no PostgreSQL a mesma expressão já traz o menor salário'], a: 0,
         exp: 'Com ORDER BY, o frame padrão é RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. A "última linha" desse frame é a atual (ou o último empate com ela). Esse comportamento segue o padrão e é igual no PostgreSQL, SQL Server e Oracle.' },
     ] },
 
@@ -1061,8 +1065,8 @@ Hábitos de quem trabalha com dados de verdade:
       { t: 'query', q: 'Aplique um reajuste de 20% nos produtos da categoria 4 (Pet), arredondando o novo preço para 2 casas.',
         db: 'loja',
         sol: `UPDATE produtos SET preco = ROUND(preco * 1.20, 2) WHERE categoria_id = 4;`,
-        check: `SELECT id, preco FROM produtos ORDER BY id;`,
-        exp: 'A conferência olha **todos** os produtos: os da categoria 4 sobem 20% e os outros precisam ficar iguais. Esquecer o WHERE reajustaria a loja inteira.' },
+        check: `SELECT id, preco, preco * 100 AS centavos FROM produtos ORDER BY id;`,
+        exp: 'A conferência olha **todos** os produtos: os da categoria 4 sobem 20% e os outros precisam ficar iguais. Esquecer o WHERE reajustaria a loja inteira. Ela também confere os centavos: sem o ROUND, 126.03 viraria 151.236, um preço com três casas.' },
       { t: 'query', q: 'Reponha o estoque: coloque `estoque = 50` em todos os produtos **ativos** que estão com estoque 0.',
         db: 'loja',
         sol: `UPDATE produtos SET estoque = 50 WHERE estoque = 0 AND ativo = 1;`,
@@ -1339,15 +1343,15 @@ ON CONFLICT (id) DO UPDATE SET estoque = produtos.estoque + excluded.estoque;`,
         exp: 'Conferir antes e confirmar só depois de verificar dentro da transação permite desistir com ROLLBACK se algo sair diferente do esperado.' },
       { t: 'order', q: 'Monte o UPSERT.',
         tokens: ['INSERT INTO petiscos (id, nome, estoque)', "VALUES (6, 'Erva-de-gato', 5)", 'ON CONFLICT (id)', 'DO UPDATE SET', 'estoque = petiscos.estoque + excluded.estoque'],
-        extra: ['WHERE id = 6'],
-        exp: 'INSERT normal, depois ON CONFLICT com o alvo e a ação. `excluded` é a linha proposta.' },
+        extra: ['WHEN MATCHED THEN'],
+        exp: 'INSERT normal, depois ON CONFLICT com o alvo e a ação. `WHEN MATCHED THEN` é do MERGE, não do ON CONFLICT. `excluded` é a linha proposta.' },
       { t: 'query', q: 'Exclua os pedidos com status `cancelado` e use RETURNING para listar `id` e `cliente_id` dos pedidos apagados. (Os itens e pagamentos não importam aqui.)',
         db: 'loja',
         sol: `DELETE FROM pedidos WHERE status = 'cancelado' RETURNING id, cliente_id;`,
         check: `SELECT status, COUNT(*) FROM pedidos GROUP BY status ORDER BY status;`,
         exp: 'Saem os 12 pedidos cancelados. O RETURNING também funciona com DELETE e é útil para registrar o que foi apagado. Num banco com chaves estrangeiras ativas, os itens e pagamentos desses pedidos bloqueariam ou acompanhariam a exclusão.' },
-      { t: 'fill', q: 'Complete para que o comando só atualize clientes sem cidade cadastrada.', code: `UPDATE clientes SET cidade = 'Desconhecida' WHERE cidade ___;`, a: ['IS NULL'],
-        exp: 'NULL não se compara com `=`. Use `IS NULL` (ou `IS NOT NULL`).' },
+      { t: 'fill', q: 'Complete para que o comando só atualize clientes sem cidade cadastrada.', code: `UPDATE clientes SET cidade = 'Desconhecida' WHERE cidade ___;`, a: ['IS NULL', 'ISNULL'],
+        exp: 'NULL não se compara com `=`. Use `IS NULL` (ou `IS NOT NULL`). O SQLite também aceita a forma colada `ISNULL`, mas `IS NULL` funciona em todos os bancos.' },
     ] },
   ]
 }]);
@@ -1711,11 +1715,11 @@ Existem também no PostgreSQL, no MySQL, no SQL Server (*computed columns*, \`PE
 SELECT SUM(vegano), COUNT(*) FROM petiscos;`,
         opts: ['0 e 8', 'NULL e 8', '8 e 8', 'Erro'], a: 0,
         exp: 'As 8 linhas existentes recebem o DEFAULT 0 na coluna nova. Com DEFAULT não nulo, o NOT NULL é aceito no ALTER.' },
-      { t: 'query', q: 'Existe uma tabela `rascunho` sobrando no banco. Apague-a de um jeito que não daria erro se ela não existisse.',
-        db: 'gatos', setup: `CREATE TABLE rascunho (x INTEGER); INSERT INTO rascunho VALUES (1);`,
+      { t: 'query', q: 'Um script de limpeza roda em vários bancos e precisa apagar a tabela `rascunho`. Em alguns ela existe; em outros, como neste, alguém já a apagou. Escreva o DROP de um jeito que funcione nos dois casos, sem dar erro.',
+        db: 'gatos',
         sol: `DROP TABLE IF EXISTS rascunho;`,
         check: `SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;`,
-        exp: '`IF EXISTS` torna o comando idempotente: dá para rodar de novo sem erro, o que é bom em scripts de migração.' },
+        exp: 'Aqui um `DROP TABLE rascunho` daria "no such table". Com `IF EXISTS`, o comando apaga a tabela se ela existir e não faz nada se ela não existir: dá para rodar o script de novo sem erro, o que é bom em migrações.' },
       { t: 'query', q: 'Renomeie a tabela `consumo` para `consumo_petiscos`.',
         db: 'gatos',
         sol: `ALTER TABLE consumo RENAME TO consumo_petiscos;`,
@@ -2140,9 +2144,9 @@ SELECT DISTINCT data_pedido AS data,
        CAST(strftime('%m', data_pedido) AS INTEGER) AS mes,
        (CAST(strftime('%m', data_pedido) AS INTEGER) + 2) / 3 AS trimestre
 FROM pedidos;`,
-        check: `SELECT CAST(ano AS INTEGER), CAST(trimestre AS INTEGER), COUNT(*), MIN(data), MAX(data) FROM dim_tempo GROUP BY 1, 2 ORDER BY 1, 2;`,
+        check: `SELECT ano, trimestre, MIN(mes), MAX(mes), COUNT(*), MIN(data), MAX(data) FROM dim_tempo GROUP BY 1, 2 ORDER BY 1, 2;`,
         hint: 'Trimestre = (mês + 2) / 3 com divisão inteira.',
-        exp: 'Aqui a divisão inteira ajuda: meses 1–3 dão 1, 4–6 dão 2 e assim por diante. Dimensões de tempo costumam ter ainda dia da semana, feriado e semana do ano.' },
+        exp: 'Aqui a divisão inteira ajuda: meses 1–3 dão 1, 4–6 dão 2 e assim por diante. O CAST importa: `strftime` devolve texto (\'2026\', \'03\'), e a conferência espera números. Dimensões de tempo costumam ter ainda dia da semana, feriado e semana do ano.' },
       { t: 'query', q: 'A `fato_vendas` já existe no banco. Usando-a com a dimensão `categorias`, mostre a receita por `ano` (texto AAAA) e `categoria`, com `receita` em 2 casas, ordenado por ano e depois por receita decrescente.',
         db: 'loja',
         setup: `CREATE TABLE fato_vendas AS
@@ -2212,8 +2216,8 @@ CREATE TABLE aplicacoes (
         check: `PRAGMA foreign_keys = ON;
 INSERT OR IGNORE INTO tipos_vacina (id, nome) VALUES (1, 'V4'), (2, 'Antirrábica'), (3, 'V4');
 INSERT OR IGNORE INTO aplicacoes VALUES (1, 1, '2025-03-01', 'L100'), (1, 1, '2026-03-01', 'L230'), (1, 1, '2026-03-01', 'L231'), (4, 2, '2026-05-10', 'R7');
-SELECT a.gato_id, t.nome, a.data, a.lote, (SELECT COUNT(*) FROM pragma_foreign_key_list('aplicacoes')) FROM aplicacoes a JOIN tipos_vacina t ON t.id = a.tipo_id ORDER BY a.gato_id, a.data;`,
-        exp: 'A data na chave primária permite repetir a vacina em outro dia (requisito 4) e recusa a duplicata do mesmo dia. A conferência também confere que há duas chaves estrangeiras.' },
+SELECT a.gato_id, t.nome, a.data, a.lote, (SELECT COUNT(*) FROM pragma_foreign_key_list('aplicacoes')), (SELECT COUNT(*) FROM tipos_vacina) FROM aplicacoes a JOIN tipos_vacina t ON t.id = a.tipo_id ORDER BY a.gato_id, a.data;`,
+        exp: 'A data na chave primária permite repetir a vacina em outro dia (requisito 4) e recusa a duplicata do mesmo dia. A conferência também confere que há duas chaves estrangeiras e que o UNIQUE recusou o segundo "V4" (sobram 2 tipos).' },
       { t: 'query', q: 'Derrete-cérebro de 1FN: a tabela `contatos (tutor, telefones)` tem listas separadas por vírgula e espaço. Transforme em uma linha por telefone, com uma CTE recursiva. Colunas: `tutor` e `telefone` (sem espaços nas pontas). Tutores sem telefone não aparecem.',
         show: [`contatos`],
         db: 'gatos',
@@ -2399,13 +2403,13 @@ SELECT (SELECT "unique" FROM pragma_index_list('produtos') WHERE name = 'idx_pro
       { t: 'query', q: 'Crie o índice **parcial** `idx_pedidos_pendentes` em `pedidos(data_pedido)`, só para as linhas com `status = \'pendente\'`.',
         db: 'loja',
         sol: `CREATE INDEX idx_pedidos_pendentes ON pedidos(data_pedido) WHERE status = 'pendente';`,
-        check: `SELECT (SELECT partial FROM pragma_index_list('pedidos') WHERE name = 'idx_pedidos_pendentes'), (SELECT name FROM pragma_index_info('idx_pedidos_pendentes'));`,
-        exp: 'O índice guarda só os 10 pedidos pendentes. Uma tela de "pedidos a processar" que filtra por pendente e ordena por data fica rápida com um índice minúsculo.' },
+        check: `SELECT (SELECT partial FROM pragma_index_list('pedidos') WHERE name = 'idx_pedidos_pendentes'), (SELECT name FROM pragma_index_info('idx_pedidos_pendentes')), (SELECT COUNT(*) FROM pedidos INDEXED BY idx_pedidos_pendentes WHERE status = 'pendente');`,
+        exp: 'O índice guarda só os 10 pedidos pendentes. A conferência força uma consulta de pendentes a usar o índice (`INDEXED BY`): se a condição do índice fosse outra, o SQLite recusaria. Uma tela de "pedidos a processar" que filtra por pendente e ordena por data fica rápida com um índice minúsculo.' },
       { t: 'query', q: 'As buscas por e-mail são feitas com `WHERE lower(email) = ...`. Crie o índice de expressão `idx_clientes_email_lower` em `clientes` sobre `lower(email)`.',
         db: 'loja',
         sol: `CREATE INDEX idx_clientes_email_lower ON clientes(lower(email));`,
-        check: `SELECT seqno, cid, name FROM pragma_index_xinfo('idx_clientes_email_lower') WHERE key = 1;`,
-        exp: 'Num índice de expressão, `pragma_index_xinfo` mostra cid = -2 e nome NULL. Agora `WHERE lower(email) = ?` vira SEARCH; já `WHERE upper(email) = ?` continuaria em SCAN.' },
+        check: `EXPLAIN QUERY PLAN SELECT id FROM clientes WHERE lower(email) = 'alice.alves1@exemplo.com';`,
+        exp: 'A conferência pede o plano de uma busca por `lower(email)`: com o índice certo, ele vira `SEARCH clientes USING INDEX idx_clientes_email_lower (<expr>=?)`. Um índice em `upper(email)` ou só em `email` deixaria essa busca em SCAN, porque a consulta precisa usar a mesma expressão do índice.' },
       { t: 'query', q: 'A tela "pedidos enviados" roda `SELECT id, data_pedido FROM pedidos WHERE status = \'enviado\' ORDER BY data_pedido`, e o plano mostra `SCAN pedidos` e `USE TEMP B-TREE FOR ORDER BY`. Crie **um** índice (nome à sua escolha) que elimine as duas coisas.',
         db: 'loja',
         sol: `CREATE INDEX idx_pedidos_status_data ON pedidos(status, data_pedido);`,
@@ -2574,8 +2578,8 @@ SELECT * FROM pedidos WHERE cliente_id = 3 OR frete = 0;`,
       { t: 'query', q: 'Os relatórios filtram por ano com `strftime(\'%Y\', data_pedido) = ?` e ninguém quer reescrever as consultas. Crie o índice de expressão `idx_pedidos_ano` sobre exatamente essa expressão.',
         db: 'loja',
         sol: `CREATE INDEX idx_pedidos_ano ON pedidos(strftime('%Y', data_pedido));`,
-        check: `SELECT seqno, cid, name FROM pragma_index_xinfo('idx_pedidos_ano') WHERE key = 1;`,
-        exp: 'Funções de data podem ir em índices desde que não usem \'now\', \'localtime\' nem \'utc\' (o resultado tem de ser sempre o mesmo; senão o SQLite recusa com "non-deterministic use"). Mesmo assim, reescrever com intervalo costuma ser melhor: o índice comum em data_pedido serve a muito mais consultas.' },
+        check: `EXPLAIN QUERY PLAN SELECT id FROM pedidos WHERE strftime('%Y', data_pedido) = '2026';`,
+        exp: 'A conferência pede o plano de um filtro por ano: com o índice certo, ele vira `SEARCH pedidos USING INDEX idx_pedidos_ano (<expr>=?)`. Funções de data podem ir em índices desde que não usem \'now\', \'localtime\' nem \'utc\' (o resultado tem de ser sempre o mesmo; senão o SQLite recusa com "non-deterministic use"). Mesmo assim, reescrever com intervalo costuma ser melhor: o índice comum em data_pedido serve a muito mais consultas.' },
       { t: 'mc', q: 'O plano de uma consulta com JOIN mostra `SCAN pedidos` seguido de `SEARCH clientes USING INTEGER PRIMARY KEY`. O que está acontecendo?',
         opts: ['Para cada pedido, o banco busca o cliente pela chave primária', 'O banco lê a tabela clientes inteira para cada pedido', 'O JOIN foi ignorado', 'O banco criou um índice temporário em pedidos'], a: 0,
         exp: 'É um *nested loop*: a tabela de fora é varrida e a de dentro é acessada por chave. Se a consulta filtrasse clientes, um índice em `pedidos(cliente_id)` permitiria inverter a ordem.' },
@@ -2642,6 +2646,8 @@ Se o app cair entre os dois UPDATEs, nenhum dos dois fica valendo. Sem transaç�
 
 Cuidado com DDL: no MySQL e no Oracle, um \`CREATE\` ou \`ALTER\` faz **COMMIT implícito** de tudo o que estava pendente. No PostgreSQL, no SQLite e no SQL Server, DDL participa da transação e pode ser desfeito.
 
+Nos exercícios desta unidade, a conferência abre uma transação nova logo depois do seu código. Se você esquecer o COMMIT, ela avisa com o erro *cannot start a transaction within a transaction*.
+
 > A Frida está ofendida: alguém deu ROLLBACK no petisco dela.` },
       { t: 'query', q: 'Transfira 500 da conta 2 (Bruno) para a conta 1 (Ana) dentro de uma transação.',
         db: 'banco',
@@ -2649,7 +2655,8 @@ Cuidado com DDL: no MySQL e no Oracle, um \`CREATE\` ou \`ALTER\` faz **COMMIT i
 UPDATE contas SET saldo = saldo - 500 WHERE id = 2;
 UPDATE contas SET saldo = saldo + 500 WHERE id = 1;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
         exp: 'Bruno fica com 11500 e Ana com 3000; a soma de todos os saldos não muda. A conferência olha todas as contas para garantir que nenhuma outra foi alterada.' },
       { t: 'predict', q: 'Qual saldo aparece?', db: 'banco', show: [`SELECT id, titular, saldo FROM contas WHERE id = 7`], code: `BEGIN;
 UPDATE contas SET saldo = 0 WHERE id = 7;
@@ -2674,7 +2681,8 @@ INSERT INTO transacoes (conta_id, tipo, valor, data, descricao) VALUES
   (5, 'transferência enviada', 250, '2026-12-27 10:00:00', 'transferência #900'),
   (3, 'transferência recebida', 250, '2026-12-27 10:00:00', 'transferência #900');
 COMMIT;`,
-        check: `SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id, t.tipo;`,
+        check: `BEGIN;
+SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id, t.tipo;`,
         exp: 'Saldo e extrato precisam andar juntos. Se só o UPDATE fosse confirmado, o extrato da Carla não explicaria o dinheiro novo.' },
       { t: 'mc', q: 'A luz acaba entre o primeiro e o segundo UPDATE de uma transferência, antes do COMMIT. O que o banco mostra quando volta?',
         opts: ['Os dois saldos como estavam antes do BEGIN', 'Só o débito aplicado', 'Só o crédito aplicado', 'As duas contas zeradas'], a: 0,
@@ -2685,14 +2693,15 @@ COMMIT;`,
       { t: 'mc', q: 'No MySQL, você abre uma transação, faz dois UPDATEs e um `CREATE TABLE`, e depois dá ROLLBACK. O que acontece com os UPDATEs?',
         opts: ['Ficam confirmados: o CREATE TABLE fez COMMIT implícito', 'São desfeitos normalmente', 'O ROLLBACK dá erro e nada muda', 'Só o primeiro é desfeito'], a: 0,
         exp: 'No MySQL e no Oracle, DDL encerra a transação com um COMMIT implícito. No PostgreSQL e no SQLite, o ROLLBACK desfaria tudo, até o CREATE TABLE.' },
-      { t: 'query', q: 'Transfira 300 da conta 8 (Heitor) para a conta 4 (Diego) numa transação, escrevendo o débito de modo que ele só aconteça se o saldo for de pelo menos 300 (condição no próprio UPDATE).',
+      { t: 'query', q: 'O Heitor (conta 8, saldo 890) pediu dois saques de 500, um logo depois do outro. Numa transação, escreva os dois débitos (dois UPDATEs iguais) com a condição no próprio UPDATE, de modo que cada débito só aconteça se o saldo for de pelo menos 500. Confirme no fim.',
         db: 'banco',
         sol: `BEGIN;
-UPDATE contas SET saldo = saldo - 300 WHERE id = 8 AND saldo >= 300;
-UPDATE contas SET saldo = saldo + 300 WHERE id = 4;
+UPDATE contas SET saldo = saldo - 500 WHERE id = 8 AND saldo >= 500;
+UPDATE contas SET saldo = saldo - 500 WHERE id = 8 AND saldo >= 500;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
-        exp: 'Heitor tem 890, então o débito acontece. Num sistema real, o app confere quantas linhas o débito alterou (0 = saldo insuficiente) e, nesse caso, dá ROLLBACK em vez de creditar.' },
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
+        exp: 'O primeiro saque deixa 390. No segundo, `saldo >= 500` já é falso e o UPDATE altera 0 linhas, então a conta não fica negativa. Sem a condição, o Heitor terminaria com -110. Num sistema real, o app confere quantas linhas o débito alterou (0 = saldo insuficiente) e avisa o cliente ou dá ROLLBACK.' },
     ] },
 
     // ───────────────────────── u15l2 ─────────────────────────
@@ -2735,7 +2744,8 @@ SAVEPOINT antes_tarifa;
 UPDATE contas SET saldo = saldo - 50 WHERE id = 3;
 ROLLBACK TO antes_tarifa;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
         exp: 'Só o depósito fica: 340.5 + 100 = 440.5. O ROLLBACK TO não encerra a transação; o COMMIT final confirma o que restou.' },
       { t: 'predict', q: 'Com que saldo a conta 1 termina?', db: 'banco', show: [`SELECT id, titular, saldo FROM contas WHERE id = 1`], code: `BEGIN;
 UPDATE contas SET saldo = saldo + 1000 WHERE id = 1;
@@ -2752,7 +2762,7 @@ SELECT saldo FROM contas WHERE id = 1;`,
       { t: 'mc', q: 'No PostgreSQL, um comando dentro da transação falha (ex.: viola um CHECK). O que acontece?',
         opts: ['A transação fica "abortada": tudo é recusado até um ROLLBACK (ou ROLLBACK TO um savepoint)', 'Só aquele comando é ignorado e a transação segue normal', 'O PostgreSQL faz COMMIT do que deu certo', 'O banco reinicia'], a: 0,
         exp: 'No PostgreSQL, depois de um erro todo comando responde "current transaction is aborted". No SQLite, por padrão só o comando com erro é desfeito e a transação continua; o app decide se dá ROLLBACK.' },
-      { t: 'fill', q: 'Complete para desfazer tudo depois do savepoint `etapa2`, mantendo a transação aberta.', code: `___ etapa2;`, a: ['ROLLBACK TO', 'ROLLBACK TO SAVEPOINT', 'ROLLBACK TRANSACTION TO SAVEPOINT', 'ROLLBACK TRANSACTION TO'],
+      { t: 'fill', q: 'Complete (SQLite) para desfazer tudo depois do savepoint `etapa2`, mantendo a transação aberta.', code: `___ etapa2;`, a: ['ROLLBACK TO', 'ROLLBACK TO SAVEPOINT', 'ROLLBACK TRANSACTION TO SAVEPOINT', 'ROLLBACK TRANSACTION TO'],
         exp: 'Só `ROLLBACK` (sem TO) desfaria a transação inteira. `RELEASE etapa2` faria o oposto: manteria as mudanças e esqueceria o ponto.' },
       { t: 'mc', q: 'Um script abre a transação, debita 200 da conta 2, **esquece** o crédito na conta de destino e dá COMMIT. O banco recusa o COMMIT por violar a Consistência do ACID?',
         opts: ['Não: o banco só garante as regras declaradas (CHECK, chaves, UNIQUE); "o dinheiro não some" depende de quem escreve a transação', 'Sim: a Consistência garante que a soma dos saldos nunca muda', 'Sim: o COMMIT confere se cada débito tem um crédito correspondente', 'Não, porque a Consistência só vale no nível SERIALIZABLE'], a: 0,
@@ -2766,7 +2776,8 @@ SAVEPOINT saque;
 UPDATE contas SET saldo = saldo - 2000 WHERE id = 4;
 ROLLBACK TO saque;
 COMMIT;`,
-        check: `SELECT (SELECT saldo FROM contas WHERE id = 4), COUNT(*), SUM(valor) FROM transacoes WHERE conta_id = 4;`,
+        check: `BEGIN;
+SELECT (SELECT saldo FROM contas WHERE id = 4), COUNT(*), SUM(valor) FROM transacoes WHERE conta_id = 4;`,
         exp: 'O saldo do Diego vai a 1000 e o extrato ganha um depósito. O saque, desfeito pelo savepoint, não deixa rastro.' },
       { t: 'order', q: 'Ordene o fluxo com savepoint.',
         tokens: ['BEGIN;', 'passo 1', 'SAVEPOINT s;', 'passo arriscado', 'ROLLBACK TO s;', 'COMMIT;'],
@@ -2783,7 +2794,8 @@ ROLLBACK TO segundo;
 UPDATE contas SET saldo = saldo + 250 WHERE id = 2;
 INSERT INTO transacoes (conta_id, tipo, valor, data, descricao) VALUES (2, 'depósito', 250, '2026-12-27 11:00:00', 'depósito #905');
 COMMIT;`,
-        check: `SELECT (SELECT saldo FROM contas WHERE id = 2), tipo, valor, data, descricao FROM transacoes WHERE id > 90 ORDER BY descricao;`,
+        check: `BEGIN;
+SELECT (SELECT saldo FROM contas WHERE id = 2), tipo, valor, data, descricao FROM transacoes WHERE id > 90 ORDER BY descricao;`,
         hint: 'Depois de ROLLBACK TO segundo, o depósito de 2500 some do saldo e do extrato, mas o de 100 continua. Aí é só repetir o UPDATE e o INSERT com 250.',
         exp: 'O Bruno termina com 12350, e o extrato tem dois depósitos, de 100 e de 250. O savepoint permitiu desfazer só o passo errado (saldo e extrato juntos), sem perder o depósito de 100 nem abandonar a transação.' },
     ] },
@@ -2831,23 +2843,24 @@ SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;  -- PostgreSQL, SQL Server, MySQL,
 FROM transacoes
 WHERE data >= '2026-12-01' AND data < '2027-01-01';`,
         exp: 'São 17 transações, somando 10716.79. No PostgreSQL e no Oracle, que usam READ COMMITTED por padrão, cada comando lê uma foto consistente, então os dois números saem do mesmo instante. Entre dois comandos, outra transação pode confirmar um lançamento, e a contagem deixa de bater com a soma. Para vários SELECTs na mesma foto, use REPEATABLE READ ou SERIALIZABLE.' },
-      { t: 'query', q: 'Bloqueio otimista: a coluna `versao` foi acrescentada a `contas` (todas valem 1). Debite 100 da conta 2 **somente se** a versão ainda for 1, incrementando a versão no mesmo UPDATE.',
+      { t: 'query', q: 'Bloqueio otimista: a coluna `versao` foi acrescentada a `contas` (todas valem 1). Dois atendentes leram a conta 2 com versão 1 e cada um quer debitar 100. Escreva os dois UPDATEs, um de cada atendente: cada um debita 100 **somente se** a versão ainda for 1 e incrementa a versão no mesmo comando.',
         db: 'banco', setup: `ALTER TABLE contas ADD COLUMN versao INTEGER NOT NULL DEFAULT 1;`,
-        sol: `UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;`,
+        sol: `UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;
+UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;`,
         check: `SELECT id, saldo, versao FROM contas ORDER BY id;`,
-        exp: 'Se outra transação já tivesse mudado a conta, a versão seria 2 e o UPDATE alteraria 0 linhas, avisando o app do conflito sem travar nada.' },
+        exp: 'Só o primeiro débito acontece: o Bruno fica com 11900 e a versão vai a 2. O segundo procura a versão 1, altera 0 linhas e o app desse atendente sabe que precisa reler a conta. Sem a condição de versão, os dois débitos passariam sem ninguém perceber o conflito; sem o incremento, a versão continuaria 1 e o segundo também passaria.' },
       { t: 'query', q: 'Dois caixas debitam 100 da conta 2 ao mesmo tempo. Escreva os dois débitos (um UPDATE para cada caixa) na forma que **não** sofre atualização perdida.',
         db: 'banco',
         sol: `UPDATE contas SET saldo = saldo - 100 WHERE id = 2;
 UPDATE contas SET saldo = saldo - 100 WHERE id = 2;`,
         check: `SELECT id, saldo FROM contas ORDER BY id;`,
         exp: 'Com `saldo = saldo - 100`, cada UPDATE lê e grava o valor atual dentro do banco, e os dois débitos contam: 12000 vira 11800. Gravar um valor calculado no app (`SET saldo = 11900`) perderia um deles.' },
-      { t: 'predict', q: 'Dois atendentes usam a mesma versão lida antes. Quantas linhas o **segundo** UPDATE altera?', db: 'banco', code: `ALTER TABLE contas ADD COLUMN versao INTEGER NOT NULL DEFAULT 1;
-UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;
-UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;
+      { t: 'predict', q: 'Os dois atendentes leram a conta 2 com versão 1, mas o código deles **esqueceu de incrementar** a versão. Quantas linhas o **segundo** UPDATE altera?', db: 'banco', code: `ALTER TABLE contas ADD COLUMN versao INTEGER NOT NULL DEFAULT 1;
+UPDATE contas SET saldo = saldo - 100 WHERE id = 2 AND versao = 1;
+UPDATE contas SET saldo = saldo - 100 WHERE id = 2 AND versao = 1;
 SELECT changes();`,
-        opts: ['0', '1', '2', 'Dá erro de concorrência'], a: 0,
-        exp: 'O primeiro mudou a versão para 2. O segundo procura versao = 1, não acha e altera 0 linhas: a atualização perdida foi evitada, e o app sabe que precisa reler e tentar de novo.' },
+        opts: ['1', '0', '2', 'Dá erro de concorrência'], a: 0,
+        exp: 'Sem `versao = versao + 1`, a versão continua 1 e o segundo UPDATE também encontra a linha: altera 1 linha e debita de novo, sem avisar ninguém do conflito. A versão só protege se toda gravação a incrementar.' },
       { t: 'mc', q: 'Um relatório conta os pedidos de hoje duas vezes na mesma transação e o número muda porque entrou um pedido novo. Que anomalia é essa?',
         opts: ['Leitura fantasma', 'Leitura suja', 'Atualização perdida', 'Deadlock'], a: 0,
         exp: 'A linha nova "aparece" no conjunto filtrado. SERIALIZABLE (ou o REPEATABLE READ do PostgreSQL, que usa snapshot) evita isso.' },
@@ -2902,8 +2915,9 @@ O SQLite em modo WAL tem uma ideia parecida: cada leitor enxerga o banco como es
 UPDATE contas SET saldo = saldo + 120 WHERE id = 2;
 UPDATE contas SET saldo = saldo - 120 WHERE id = 7;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
-        exp: 'O crédito na conta 2 vem antes do débito na 7 só por causa da ordem dos ids. O resultado final é o mesmo; a diferença aparece quando muitas transferências rodam ao mesmo tempo.' },
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
+        exp: 'O crédito na conta 2 vem antes do débito na 7 só por causa da ordem dos ids. O resultado final é o mesmo (a conferência só enxerga os saldos); a diferença aparece quando muitas transferências rodam ao mesmo tempo.' },
       { t: 'mc', q: 'No SQLite, por que usar `BEGIN IMMEDIATE` numa transação que vai escrever?',
         opts: ['Reserva o direito de escrita no início e evita descobrir o conflito no meio da transação', 'Faz a transação rodar mais rápido em qualquer caso', 'Desliga o journal', 'Permite dois escritores ao mesmo tempo'], a: 0,
         exp: 'Com BEGIN comum, duas transações podem ler e só brigar pelo lock na hora de escrever, e aí uma recebe SQLITE_BUSY no meio do trabalho. IMMEDIATE resolve isso logo no começo.' },
@@ -2913,7 +2927,8 @@ COMMIT;`,
 UPDATE contas SET saldo = saldo - 89.90 WHERE id = 1;
 INSERT INTO transacoes (conta_id, tipo, valor, data, descricao) VALUES (1, 'pagamento', 89.90, '2026-12-27 12:00:00', 'pagamento #902');
 COMMIT;`,
-        check: `SELECT (SELECT saldo FROM contas WHERE id = 1), conta_id, tipo, valor, data, descricao FROM transacoes WHERE id > 90;`,
+        check: `BEGIN;
+SELECT (SELECT saldo FROM contas WHERE id = 1), conta_id, tipo, valor, data, descricao FROM transacoes WHERE id > 90;`,
         exp: 'A Ana fica com 2410.10 e o extrato registra o pagamento. Em um app com várias conexões, o IMMEDIATE garante a vez de escrever antes de começar.' },
       { t: 'query', q: 'Duas transferências chegam juntas: 30 da conta 6 para a 3 e 45 da conta 3 para a 6. Se cada uma travasse primeiro a conta de origem, as duas poderiam ficar se esperando. Escreva as duas transações, uma depois da outra, cada uma com `BEGIN IMMEDIATE` e atualizando **primeiro a conta de menor id**.',
         db: 'banco',
@@ -2925,7 +2940,8 @@ BEGIN IMMEDIATE;
 UPDATE contas SET saldo = saldo - 45 WHERE id = 3;
 UPDATE contas SET saldo = saldo + 45 WHERE id = 6;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
         hint: 'Nas duas transações, a conta 3 vem antes da 6, seja ela a origem ou o destino.',
         exp: 'A Carla termina com 325.5 e o Felipe com -135. Com a mesma ordem nas duas, quem chega depois espera o primeiro terminar, em vez de cada uma segurar uma conta e esperar a outra para sempre. A conferência vê o saldo final; a ordem dos UPDATEs é o hábito que protege quando as duas rodam ao mesmo tempo.' },
       { t: 'mc', q: 'Num banco com MVCC, um relatório longo está lendo a tabela `contas`. Uma transferência quer atualizar uma conta. O que acontece?',
@@ -2961,7 +2977,8 @@ INSERT INTO transacoes (conta_id, tipo, valor, data, descricao) VALUES
   (5, 'transferência enviada', 750, '2026-12-27 15:30:00', 'transferência #903'),
   (8, 'transferência recebida', 750, '2026-12-27 15:30:00', 'transferência #903');
 COMMIT;`,
-        check: `SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id, t.tipo;`,
+        check: `BEGIN;
+SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id, t.tipo;`,
         exp: 'Ordem crescente de id: primeiro a conta 5, depois a 8. A soma dos saldos do banco continua a mesma, que é uma boa verificação de consistência.' },
       { t: 'query', q: 'Derrete-cérebro: credite **juros de 0,5%** nas contas `poupança`, numa transação. Para cada uma, registre em `transacoes` um `depósito` com o valor dos juros (2 casas), data `2026-12-31 23:59:00`, descrição `juros dezembro`, e atualize o saldo. Cuidado com a ordem: os juros são sobre o saldo **de antes**.',
         db: 'banco',
@@ -2971,7 +2988,8 @@ SELECT id, 'depósito', ROUND(saldo * 0.005, 2), '2026-12-31 23:59:00', 'juros d
 FROM contas WHERE tipo = 'poupança';
 UPDATE contas SET saldo = ROUND(saldo * 1.005, 2) WHERE tipo = 'poupança';
 COMMIT;`,
-        check: `SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id;`,
+        check: `BEGIN;
+SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JOIN transacoes t ON t.conta_id = c.id AND t.id > 90 ORDER BY c.id;`,
         hint: 'Faça o INSERT ... SELECT primeiro, enquanto o saldo ainda é o antigo; depois o UPDATE.',
         exp: 'Se o UPDATE viesse antes, o INSERT calcularia os juros sobre o saldo já corrigido (na conta do Bruno, 60,30 em vez de 60; na da Elisa, 291,45 em vez de 290). A transação não muda a ordem dos comandos: quem escreve o script é que precisa pensar nela.' },
       { t: 'query', q: 'Lote com savepoints: numa transação, (1) deposite 500 na conta 6; savepoint `a`; (2) debite 1000 da conta 6; volte ao savepoint `a`, porque o débito deixaria a conta muito negativa; (3) debite 200 da conta 6; confirme.',
@@ -2983,7 +3001,8 @@ UPDATE contas SET saldo = saldo - 1000 WHERE id = 6;
 ROLLBACK TO a;
 UPDATE contas SET saldo = saldo - 200 WHERE id = 6;
 COMMIT;`,
-        check: `SELECT id, saldo FROM contas ORDER BY id;`,
+        check: `BEGIN;
+SELECT id, saldo FROM contas ORDER BY id;`,
         exp: '-150 + 500 - 200 = 150. O passo (2) some com o ROLLBACK TO, mas o (1) e o (3) ficam.' },
       { t: 'mc', q: 'O relatório de fechamento faz vários SELECTs e precisa que todos vejam o banco no mesmo instante, mesmo com transferências acontecendo. Qual escolha atende, sem bloquear as transferências num banco com MVCC?',
         opts: ['Uma única transação em REPEATABLE READ (snapshot) ou SERIALIZABLE', 'Cada SELECT em autocommit', 'READ UNCOMMITTED', 'Rodar o relatório sem transação e torcer'], a: 0,
@@ -3206,7 +3225,7 @@ FROM clientes;`,
       { t: 'mc', q: 'Por que o app web não deve se conectar ao banco com o usuário administrador?',
         opts: ['Se houver uma falha (como injeção), o atacante ganha poder total, inclusive de apagar tabelas', 'Conexões de administrador são mais lentas para SELECT', 'Administradores não podem fazer INSERT nem UPDATE', 'Não há problema, desde que a senha seja forte'], a: 0,
         exp: 'Menor privilégio limita o estrago. Um usuário que só pode fazer SELECT, INSERT e UPDATE em algumas tabelas não consegue executar um DROP TABLE.' },
-      { t: 'fill', q: 'Complete a consulta parametrizada (marcador posicional usado por SQLite, MySQL e JDBC).', code: `SELECT id, nome FROM clientes WHERE email = ___;`, a: ['?'],
+      { t: 'fill', q: 'Complete a consulta parametrizada (marcador posicional usado por SQLite, MySQL e JDBC).', code: `SELECT id, nome FROM clientes WHERE email = ___;`, a: ['?', '?1'],
         exp: 'Cada driver tem seu estilo: `?` (SQLite, MySQL, JDBC), `$1` (PostgreSQL nativo), `:email` (nomeado no SQLite, Oracle e muitas bibliotecas), `@email` (SQL Server).' },
     ] },
 
@@ -3501,7 +3520,8 @@ UPDATE clientes SET segmento = CASE
         WHERE p.cliente_id = clientes.id AND p.status <> 'cancelado') > 4000 THEN 'vip'
   ELSE 'regular' END;
 COMMIT;`,
-        check: `SELECT segmento, COUNT(*) FROM clientes GROUP BY segmento ORDER BY segmento;`,
+        check: `BEGIN;
+SELECT segmento, COUNT(*) FROM clientes GROUP BY segmento ORDER BY segmento;`,
         exp: 'Seis clientes viram vip. Clientes sem pedido têm soma NULL, e `NULL > 4000` não é verdadeiro, então caem no ELSE, como deveria. No SQLite e no PostgreSQL, até o ALTER seria desfeito por um ROLLBACK.' },
       { t: 'order', q: 'Ordene a rotina de uma análise nova.',
         tokens: ['Entender a pergunta', 'Explorar o esquema', 'Validar a qualidade dos dados', 'Escrever a consulta em etapas', 'Conferir a sanidade dos números', 'Entregar e automatizar'],

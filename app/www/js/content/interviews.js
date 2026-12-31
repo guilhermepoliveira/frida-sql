@@ -2,15 +2,15 @@ window.FR = window.FR || {};
 FR.interviews = [
   // ───────────── NÍVEL 1 ─────────────
   {
-    id: 'int-01', title: 'O segundo maior salário', level: 1, tags: ['subconsulta', 'max'], db: 'rh',
-    q: "Clássico de entrevista: retorne o **segundo maior salário distinto** da empresa (tabela `funcionarios`). Uma linha e uma coluna: `segundo_maior`.",
-    sol: `SELECT MAX(salario) AS segundo_maior
+    id: 'int-01', title: 'O segundo menor salário', level: 1, tags: ['subconsulta', 'min'], db: 'rh',
+    q: "Clássico de entrevista, de cabeça para baixo: retorne o **segundo menor salário distinto** da empresa (tabela `funcionarios`). Uma linha e uma coluna: `segundo_menor`.",
+    sol: `SELECT MIN(salario) AS segundo_menor
 FROM funcionarios
-WHERE salario < (SELECT MAX(salario) FROM funcionarios);`,
-    alt: [`SELECT DISTINCT salario FROM funcionarios ORDER BY salario DESC LIMIT 1 OFFSET 1;`],
+WHERE salario > (SELECT MIN(salario) FROM funcionarios);`,
+    alt: [`SELECT DISTINCT salario FROM funcionarios ORDER BY salario LIMIT 1 OFFSET 1;`],
     ordered: false,
-    hints: ["Primeiro descubra o maior salário com uma subconsulta.", "O segundo maior é o maior entre os salários estritamente menores que esse máximo.", "Alternativa: `SELECT DISTINCT salario ... ORDER BY salario DESC LIMIT 1 OFFSET 1`."],
-    exp: "Filtrar `salario < (SELECT MAX(salario) ...)` e pegar o `MAX` do que sobra funciona mesmo com empates no topo e devolve NULL se não houver segundo valor. O erro comum é `ORDER BY salario DESC LIMIT 1 OFFSET 1` sem `DISTINCT`: se dois funcionários empatarem no maior salário, você devolve o maior de novo."
+    hints: ["Primeiro descubra o menor salário com uma subconsulta.", "O segundo menor é o menor entre os salários estritamente maiores que esse mínimo.", "Alternativa: `SELECT DISTINCT salario ... ORDER BY salario LIMIT 1 OFFSET 1`."],
+    exp: "Filtrar `salario > (SELECT MIN(salario) ...)` e pegar o `MIN` do que sobra funciona mesmo com empates e devolve NULL se não houver segundo valor. Nesta empresa duas pessoas ganham 2.400, o piso: por isso `ORDER BY salario LIMIT 1 OFFSET 1` sem `DISTINCT` devolve 2.400 de novo, e não 5.000. É o mesmo cuidado da versão clássica, a do segundo **maior** salário."
   },
   {
     id: 'int-02', title: 'Clientes que nunca compraram', level: 1, tags: ['left join', 'anti-join'], db: 'loja',
@@ -189,15 +189,15 @@ ORDER BY liderados DESC, gerente;`,
   },
   {
     id: 'int-16', title: 'Gêneros mais bem avaliados', level: 2, tags: ['join', 'having', 'avg'], db: 'streaming',
-    q: "Calcule a nota média por `genero`, considerando só gêneros com **pelo menos 10 avaliações**. Colunas: `genero`, `avaliacoes`, `media` (arredondada a 2 casas). Ordene por `media` decrescente.",
+    q: "Calcule a nota média por `genero`, considerando só gêneros com **pelo menos 12 avaliações**. Colunas: `genero`, `avaliacoes`, `media` (arredondada a 2 casas). Ordene por `media` decrescente.",
     sol: `SELECT t.genero, COUNT(*) AS avaliacoes, ROUND(AVG(a.nota), 2) AS media
 FROM avaliacoes a
 JOIN titulos t ON t.id = a.titulo_id
 GROUP BY t.genero
-HAVING COUNT(*) >= 10
+HAVING COUNT(*) >= 12
 ORDER BY media DESC;`,
     ordered: true,
-    hints: ["O gênero está em `titulos`; a nota, em `avaliacoes`: comece pelo JOIN.", "Agrupe por gênero e calcule `COUNT(*)` e `AVG(nota)`; o mínimo de avaliações é uma condição sobre o grupo.", "`GROUP BY t.genero HAVING COUNT(*) >= 10 ORDER BY media DESC`."],
+    hints: ["O gênero está em `titulos`; a nota, em `avaliacoes`: comece pelo JOIN.", "Agrupe por gênero e calcule `COUNT(*)` e `AVG(nota)`; o mínimo de avaliações é uma condição sobre o grupo.", "`GROUP BY t.genero HAVING COUNT(*) >= 12 ORDER BY media DESC`."],
     exp: "Exigir um número mínimo de avaliações evita que um gênero com uma única nota 5 apareça no topo. Calcular a média das médias por título daria outro número: cada título pesaria igual, independentemente de quantas avaliações recebeu."
   },
   {
@@ -377,20 +377,20 @@ ORDER BY d.dia;`,
     exp: "Séries temporais sem buracos pedem um calendário: gere as datas (CTE recursiva no SQLite; `generate_series` no PostgreSQL; uma tabela de datas num data warehouse) e faça o `LEFT JOIN` a partir dele. Duas armadilhas: `COUNT(*)` contaria 1 nos dias vazios, porque a linha do calendário existe; e `SUM` de nada é NULL, não 0. Repare também que um dia com pedido de frete grátis (frete 0) é diferente de um dia sem pedido: por isso as duas colunas."
   },
   {
-    id: 'int-26', title: 'Os três títulos mais assistidos', level: 3, tags: ['janela', 'dense_rank', 'top-n'], db: 'streaming',
-    q: "Some os `minutos` assistidos por título e mostre o pódio com **empates** (posições 1 a 3 pela regra do `DENSE_RANK`). Colunas: `posicao`, `titulo`, `minutos`. Ordene por `posicao` e depois por `titulo`.",
+    id: 'int-26', title: 'O pódio do alcance', level: 3, tags: ['janela', 'dense_rank', 'top-n'], db: 'streaming',
+    q: "Meça o **alcance** de cada título: quantos usuários **distintos** o assistiram (em `visualizacoes`). Mostre o pódio com **empates** (posições 1 a 3 pela regra do `DENSE_RANK`). Colunas: `posicao`, `titulo`, `usuarios`. Ordene por `posicao` e depois por `titulo`.",
     sol: `WITH t AS (
-  SELECT ti.titulo, SUM(v.minutos) AS minutos
+  SELECT ti.titulo, COUNT(DISTINCT v.usuario_id) AS usuarios
   FROM visualizacoes v
   JOIN titulos ti ON ti.id = v.titulo_id
   GROUP BY ti.id, ti.titulo
 ), r AS (
-  SELECT DENSE_RANK() OVER (ORDER BY minutos DESC) AS posicao, titulo, minutos FROM t
+  SELECT DENSE_RANK() OVER (ORDER BY usuarios DESC) AS posicao, titulo, usuarios FROM t
 )
-SELECT posicao, titulo, minutos FROM r WHERE posicao <= 3 ORDER BY posicao, titulo;`,
+SELECT posicao, titulo, usuarios FROM r WHERE posicao <= 3 ORDER BY posicao, titulo;`,
     ordered: true,
-    hints: ["Agregue minutos por título numa CTE.", "Aplique `DENSE_RANK() OVER (ORDER BY minutos DESC)`.", "Filtre `posicao <= 3` numa consulta externa."],
-    exp: "`ORDER BY minutos DESC LIMIT 3` corta empates de forma arbitrária. `RANK` pula posições depois de um empate (1, 1, 3); `DENSE_RANK` não pula (1, 1, 2). A pergunta define qual regra usar, então pergunte a quem está entrevistando se não estiver claro."
+    hints: ["Conte usuários distintos por título numa CTE: quem assistiu três vezes conta uma vez só.", "Aplique `DENSE_RANK() OVER (ORDER BY usuarios DESC)`.", "Filtre `posicao <= 3` numa consulta externa."],
+    exp: "Aqui há empate no 2º e no 3º lugar, então o pódio tem 5 títulos. `ORDER BY usuarios DESC LIMIT 3` corta empates de forma arbitrária; `RANK` pula posições depois de um empate (1, 2, 2, 4, 4) e perderia o 3º lugar; `DENSE_RANK` não pula (1, 2, 2, 3, 3). E `COUNT(*)` contaria visualizações, não pessoas. A pergunta define qual regra usar, então pergunte a quem está entrevistando se não estiver claro."
   },
 
   // ───────────── NÍVEL 4 ─────────────
@@ -416,20 +416,23 @@ ORDER BY mes;`,
     exp: "A janela roda depois do `WHERE`. Se você filtrar 2026 na mesma consulta do `LAG`, janeiro fica sem anterior (NULL). Por isso calcula-se o `LAG` numa etapa e filtra-se na seguinte. Isso só funciona porque todos os meses têm pedidos; com meses vazios, `LAG` pularia o buraco e seria preciso gerar um calendário."
   },
   {
-    id: 'int-28', title: 'A mediana dos salários', level: 4, tags: ['mediana', 'janela'], db: 'rh',
-    q: "Calcule a **mediana** dos salários da empresa de um jeito que funcione tanto para quantidade par quanto ímpar de funcionários. Uma linha, uma coluna: `mediana`.",
+    id: 'int-28', title: 'A mediana de cada departamento', level: 4, tags: ['mediana', 'janela'], db: 'rh',
+    q: "Calcule a **mediana** dos salários de cada departamento que tem funcionários. Há departamentos com quantidade par e com quantidade ímpar de pessoas, então a mesma conta precisa funcionar nos dois casos. Colunas: `departamento` (nome), `pessoas` e `mediana`. Ordene por `departamento`.",
     sol: `WITH o AS (
-  SELECT salario,
-         ROW_NUMBER() OVER (ORDER BY salario) AS rn,
-         COUNT(*) OVER () AS n
+  SELECT departamento_id, salario,
+         ROW_NUMBER() OVER (PARTITION BY departamento_id ORDER BY salario) AS rn,
+         COUNT(*) OVER (PARTITION BY departamento_id) AS n
   FROM funcionarios
 )
-SELECT AVG(salario) AS mediana
+SELECT d.nome AS departamento, MAX(o.n) AS pessoas, AVG(o.salario) AS mediana
 FROM o
-WHERE rn IN ((n + 1) / 2, (n + 2) / 2);`,
-    ordered: false,
-    hints: ["Numere os salários em ordem crescente e guarde o total `n` em cada linha.", "Com divisão inteira, `(n + 1) / 2` e `(n + 2) / 2` são as duas posições do meio (iguais quando `n` é ímpar).", "A mediana é a média dessas posições."],
-    exp: "O SQLite padrão não tem função de mediana (o `median()` que até funciona neste app vem de uma extensão do sql.js, não é portável); PostgreSQL e Oracle têm `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ...)`. O truque das duas posições do meio cobre os dois casos. Responder com `AVG(salario)` é o erro clássico: a média é puxada pelos salários altos da diretoria, a mediana não."
+JOIN departamentos d ON d.id = o.departamento_id
+WHERE o.rn IN ((o.n + 1) / 2, (o.n + 2) / 2)
+GROUP BY d.id, d.nome
+ORDER BY d.nome;`,
+    ordered: true,
+    hints: ["Numere os salários de cada departamento em ordem crescente (`PARTITION BY departamento_id`) e guarde o total `n` do departamento em cada linha.", "Com divisão inteira, `(n + 1) / 2` e `(n + 2) / 2` são as duas posições do meio (iguais quando `n` é ímpar).", "Fique só com essas posições e tire a média por departamento: `GROUP BY` departamento com `AVG(salario)`."],
+    exp: "Com 7 pessoas (Engenharia) as duas fórmulas dão a posição 4 e a mediana é o salário do meio; com 6 (Dados) dão 3 e 4, e a mediana é a média dos dois. Pegar só a posição `(n + 1) / 2` erra os departamentos pares, e `AVG(salario)` dá a média, que é puxada pelos salários altos. O SQLite padrão não tem função de mediana (o `median()` que funciona neste app vem de uma extensão antiga do sql.js, não é portável); PostgreSQL e Oracle têm `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ...)`."
   },
   {
     id: 'int-29', title: 'Toda a árvore abaixo do CTO', level: 4, tags: ['cte recursiva', 'hierarquia'], db: 'rh',

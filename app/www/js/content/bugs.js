@@ -160,14 +160,16 @@ ORDER BY estado;`,
   },
   {
     id: 'bug-11', title: 'Percentual zerado', level: 2, db: 'gatos',
-    q: "Deveria mostrar o percentual de gatos castrados numa coluna `pct`, arredondado a 1 casa. O resultado é 0.",
+    q: "Deveria mostrar o percentual de castrados entre os gatos **que têm tutor** (`tutor_id` preenchido), numa coluna `pct`, arredondado a 1 casa. O resultado é 0.",
     broken: `SELECT ROUND(SUM(castrado) / COUNT(*) * 100, 1) AS pct
-FROM gatos;`,
+FROM gatos
+WHERE tutor_id IS NOT NULL;`,
     sol: `SELECT ROUND(100.0 * SUM(castrado) / COUNT(*), 1) AS pct
-FROM gatos;`,
+FROM gatos
+WHERE tutor_id IS NOT NULL;`,
     ordered: false,
     hint: "Inteiro dividido por inteiro dá...?",
-    exp: "`SUM(castrado)` e `COUNT(*)` são inteiros, e no SQLite (como no PostgreSQL e no SQL Server) a divisão entre inteiros descarta a parte decimal: 19/25 = 0. Multiplicar por `100.0` primeiro força a conta em ponto flutuante. MySQL e Oracle devolvem decimal nessa divisão, por isso o bug passa despercebido quando a consulta é levada de um banco para outro."
+    exp: "`SUM(castrado)` e `COUNT(*)` são inteiros, e no SQLite (como no PostgreSQL e no SQL Server) a divisão entre inteiros descarta a parte decimal: 18/23 = 0. Multiplicar por `100.0` primeiro força a conta em ponto flutuante (78,3). Só trocar a ordem para `SUM(castrado) * 100 / COUNT(*)` ainda é divisão inteira e daria 78. MySQL e Oracle devolvem decimal nessa divisão, por isso o bug passa despercebido quando a consulta é levada de um banco para outro."
   },
   {
     id: 'bug-12', title: 'O último dia escapou', level: 2, db: 'loja',

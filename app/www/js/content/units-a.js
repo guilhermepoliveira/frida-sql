@@ -370,7 +370,7 @@ Em sistemas reais, evite \`SELECT *\`: ele traz dados que você não vai usar e 
             t: 'fill',
             q: 'Você vai usar a tabela `petiscos` pela primeira vez e quer ver **tudo** o que ela guarda. Complete.',
             code: 'SELECT ___ FROM petiscos;',
-            a: ['*'],
+            a: ['*', 'id, nome, sabor, preco, estoque'],
             exp: 'O asterisco traz todas as colunas: ótimo para explorar uma tabela nova. Num relatório de verdade, liste só as colunas de que precisa.'
           },
           {
@@ -936,7 +936,7 @@ FROM gatos;`,
             q: 'A equipe vai juntar a lista de petiscos com listas de outras lojas numa planilha e precisa saber de onde veio cada linha. Mostre `nome`, `preco` e `estoque` dos petiscos e uma quarta coluna com o texto fixo `\'clinica\'`.',
             db: 'gatos',
             sol: 'SELECT nome, preco, estoque, \'clinica\' AS origem FROM petiscos;',
-            exp: 'Um literal no SELECT se repete em todas as linhas. Marcar a origem assim é muito usado quando se juntam resultados de lugares diferentes (você verá o UNION na unidade 8).'
+            exp: 'Um literal no SELECT se repete em todas as linhas, e texto vai entre aspas simples. (Se você usou "clinica", com aspas duplas, e passou, foi uma tolerância antiga do SQLite: um nome que não existe vira texto. Em outros bancos dá erro de coluna inexistente.) Marcar a origem assim é muito usado quando se juntam resultados de lugares diferentes (você verá o UNION na unidade 8).'
           },
           {
             t: 'predict',
@@ -1047,7 +1047,7 @@ Agora, no banco **loja**, com produtos, pedidos e clientes de verdade.
             t: 'fill',
             q: 'Complete para dar o apelido `"Valor unitário"` à coluna.',
             code: 'SELECT preco_unit AS ___ FROM itens_pedido;',
-            a: ['"Valor unitário"'],
+            a: ['"Valor unitário"', '`Valor unitário`', '[Valor unitário]'],
             exp: 'Apelidos com espaço ou acento ficam entre aspas duplas (no MySQL, entre crases).'
           },
           {
@@ -1118,7 +1118,7 @@ SELECT nome FROM gatos WHERE cor = 'branca';
 SELECT nome, nascimento FROM gatos WHERE nascimento < '2018-01-01';
 \`\`\`
 
-No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas**: \`'Preta'\` não é igual a \`'preta'\`. (No MySQL e no SQL Server, com a *collation* padrão, não diferencia.) Datas no formato AAAA-MM-DD podem ser comparadas com \`<\` e \`>\` normalmente.`
+No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas**: \`'Preta'\` não é igual a \`'preta'\`. (No MySQL e no SQL Server, com a *collation* padrão, que é a regra de comparação de texto, não diferencia.) Datas no formato AAAA-MM-DD podem ser comparadas com \`<\` e \`>\` normalmente.`
           },
           {
             t: 'fill',
@@ -1150,10 +1150,10 @@ No SQLite, a comparação \`=\` de texto **diferencia maiúsculas de minúsculas
           },
           {
             t: 'query',
-            q: 'Liste `nome` e `nascimento` dos gatos nascidos a partir de **2023-01-01** (inclusive).',
+            q: 'A Nala nasceu em **2023-03-02**. Liste `nome` e `nascimento` dos gatos nascidos a partir desse dia (inclusive).',
             db: 'gatos',
-            sol: 'SELECT nome, nascimento FROM gatos WHERE nascimento >= \'2023-01-01\';',
-            exp: 'Datas ISO comparam corretamente como texto, e >= inclui o próprio dia: 6 gatos, de Nala a Lola.'
+            sol: 'SELECT nome, nascimento FROM gatos WHERE nascimento >= \'2023-03-02\';',
+            exp: 'Datas ISO comparam corretamente como texto, e >= inclui o próprio dia: 6 gatos, de Nala a Lola. Com > a própria Nala ficaria de fora.'
           },
           {
             t: 'query',
@@ -1364,10 +1364,10 @@ No SQLite, o LIKE **não diferencia maiúsculas de minúsculas**, mas só nas le
           },
           {
             t: 'query',
-            q: 'Liste o `nome` dos petiscos que começam com **Sachê**.',
+            q: 'Liste o `nome` dos petiscos cujo nome **começa** com a letra **P**.',
             db: 'gatos',
-            sol: 'SELECT nome FROM petiscos WHERE nome LIKE \'Sachê%\';',
-            exp: '\'Sachê%\' = começa com Sachê, seguido de qualquer coisa.'
+            sol: 'SELECT nome FROM petiscos WHERE nome LIKE \'P%\';',
+            exp: '\'P%\' = começa com P, seguido de qualquer coisa: Patê Carne e Petisco Dental. Com \'%P%\' viria também o Crocante de Peixe, que tem P no meio do nome.'
           },
           {
             t: 'query',
@@ -1508,7 +1508,7 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
             t: 'fill',
             q: 'Complete para achar gatos sem tutor.',
             code: 'SELECT nome FROM gatos WHERE tutor_id ___;',
-            a: ['IS NULL'],
+            a: ['IS NULL', 'ISNULL'],
             exp: 'IS NULL, nunca = NULL: o resultado são Zeca e Fumaça.'
           }
         ]
@@ -1533,10 +1533,10 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
           },
           {
             t: 'query',
-            q: 'Liste `id`, `nome` e `preco` dos produtos **ativos** (`ativo = 1`) que custam **mais de 300**.',
+            q: 'O caixa quer lembrancinhas baratas: liste `id`, `nome` e `preco` dos produtos **ativos** (`ativo = 1`) que custam **menos de 40**.',
             db: 'loja',
-            sol: 'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND preco > 300;',
-            exp: 'Quatro produtos: Smartwatch Fit, Teclado Mecânico, Fone Bluetooth e Caixa de Som Mini.'
+            sol: 'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND preco < 40;',
+            exp: 'Cinco produtos, do Post-its Neon (16.83) ao Caderno Pontilhado (36.97). A Agenda 2027 custa ainda menos, mas está inativa: sem o ativo = 1 ela entraria por engano.'
           },
           {
             t: 'query',
@@ -1558,10 +1558,10 @@ Consequência traiçoeira, na tabela \`petiscos\`: \`WHERE estoque < 50\` e \`WH
           },
           {
             t: 'query',
-            q: 'Liste `nome` e `preco` dos produtos cujo nome começa com `Livro`.',
+            q: 'Liste `nome` e `preco` dos produtos que têm a palavra `Gata` em **qualquer parte** do nome.',
             db: 'loja',
-            sol: 'SELECT nome, preco FROM produtos WHERE nome LIKE \'Livro%\';',
-            exp: 'O padrão \'Livro%\' pega \'Livro: SQL na Prática\', \'Livro: Dados para Todos\' e \'Livro: Python Básico\'.'
+            sol: 'SELECT nome, preco FROM produtos WHERE nome LIKE \'%Gata%\';',
+            exp: 'Com % dos dois lados, vale qualquer coisa antes e depois: Romance: A Gata no Telhado e Pelúcia Gata Preta. Com \'Gata%\' não viria nada, porque nenhum nome começa com Gata.'
           },
           {
             t: 'query',
@@ -1784,7 +1784,7 @@ ORDER BY local NULLS LAST;
           },
           {
             t: 'predict',
-            q: 'No SQLite, quem aparece **primeiro**?',
+            q: 'Três dos 12 tutores não têm telefone (NULL). No SQLite, quem aparece **primeiro**?',
             db: 'gatos',
             code: 'SELECT nome, telefone FROM tutores ORDER BY telefone;',
             opts: ['Um tutor sem telefone (NULL)', 'Guilherme e Giovana', 'O telefone com DDD 11', 'Dá erro por causa dos NULLs'],
@@ -1885,12 +1885,12 @@ O SQLite e o MySQL também aceitam \`LIMIT 20, 10\` — atenção: aí o **offse
           },
           {
             t: 'query',
-            q: 'Mostre a **página 2** da lista de clientes, com **10 clientes por página**, ordenados por `id`. Colunas: `id`, `nome`.',
+            q: 'Mostre a **página 2** da lista de clientes, com **10 clientes por página**, em ordem alfabética de `nome`. Colunas: `id`, `nome`.',
             db: 'loja',
-            sol: 'SELECT id, nome FROM clientes ORDER BY id LIMIT 10 OFFSET 10;',
-            alt: ['SELECT id, nome FROM clientes ORDER BY id LIMIT 10, 10;', 'SELECT id, nome FROM clientes WHERE id > 10 ORDER BY id LIMIT 10;'],
+            sol: 'SELECT id, nome FROM clientes ORDER BY nome LIMIT 10 OFFSET 10;',
+            alt: ['SELECT id, nome FROM clientes ORDER BY nome LIMIT 10, 10;'],
             ordered: true,
-            exp: 'Página 2 pula os 10 primeiros: OFFSET (2 - 1) * 10 = 10. Resultado: ids 11 a 20.'
+            exp: 'Página 2 pula os 10 primeiros: OFFSET (2 - 1) * 10 = 10, e o resultado vai do 11º ao 20º nome em ordem alfabética. Sem o ORDER BY, a "página" seria um recorte qualquer da tabela.'
           },
           {
             t: 'query',
@@ -1970,11 +1970,11 @@ O SQLite **não** aceita \`TOP\` nem \`FETCH FIRST\`: aqui é \`LIMIT\`.`
           },
           {
             t: 'query',
-            q: 'Liste `titulo` e `duracao_min` das **3 séries mais curtas**, da mais curta para a mais longa.',
+            q: 'Liste `titulo` e `duracao_min` dos **3 filmes mais curtos**, do mais curto para o mais longo.',
             db: 'streaming',
-            sol: 'SELECT titulo, duracao_min FROM titulos WHERE tipo = \'série\' ORDER BY duracao_min LIMIT 3;',
+            sol: 'SELECT titulo, duracao_min FROM titulos WHERE tipo = \'filme\' ORDER BY duracao_min LIMIT 3;',
             ordered: true,
-            exp: 'Café com Dados, Agregados Anônimos e Cidade dos Gatos.'
+            exp: 'Ronrom (85), Bigodes ao Vento (92) e Banco de Dados do Amor (98). Sem o WHERE viriam três séries, que são todas mais curtas que qualquer filme: filtre antes de cortar.'
           },
           {
             t: 'query',
@@ -2582,10 +2582,10 @@ WHERE preco > 300;
           },
           {
             t: 'query',
-            q: 'Liste `nome`, `estoque` e uma coluna de situação de cada produto: `\'esgotado\'` (0), `\'baixo\'` (1 a 10) ou `\'ok\'` (acima de 10).',
+            q: 'Liste `nome`, `estoque` e uma coluna de situação de cada produto: `\'esgotado\'` (0), `\'baixo\'` (1 a 15) ou `\'ok\'` (acima de 15).',
             db: 'loja',
-            sol: 'SELECT nome, estoque, CASE WHEN estoque = 0 THEN \'esgotado\' WHEN estoque <= 10 THEN \'baixo\' ELSE \'ok\' END FROM produtos;',
-            exp: 'Classificação com CASE, testada em ordem: como o zero já foi pego no primeiro WHEN, o segundo só precisa de estoque <= 10.'
+            sol: 'SELECT nome, estoque, CASE WHEN estoque = 0 THEN \'esgotado\' WHEN estoque <= 15 THEN \'baixo\' ELSE \'ok\' END FROM produtos;',
+            exp: 'Classificação com CASE, testada em ordem: como o zero já foi pego no primeiro WHEN, o segundo só precisa de estoque <= 15. Com < 15, os sete produtos com exatamente 15 unidades iriam para ok por engano.'
           },
           {
             t: 'query',
@@ -3055,8 +3055,8 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
             t: 'fill',
             q: 'Complete para contar, por título, as avaliações com nota 5.',
             code: 'SELECT titulo_id, ___(CASE WHEN nota = 5 THEN 1 ELSE 0 END) FROM avaliacoes GROUP BY titulo_id;',
-            a: ['SUM'],
-            exp: 'Com ELSE 0, é o SUM que soma os 1s.'
+            a: ['SUM', 'TOTAL'],
+            exp: 'Com ELSE 0, é o SUM que soma os 1s. (O TOTAL do SQLite também serve, mas não existe nos outros bancos.)'
           }
         ]
       },
@@ -3086,11 +3086,11 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
           },
           {
             t: 'query',
-            q: 'Liste os departamentos (`departamento_id`) com **folha salarial** (soma dos salários) acima de **60000**, com a soma ao lado, da maior folha para a menor.',
+            q: 'Liste os departamentos (`departamento_id`) com **folha salarial** (soma dos salários) acima de **41000**, com a soma ao lado, da maior folha para a menor.',
             db: 'rh',
-            sol: 'SELECT departamento_id, SUM(salario) AS folha FROM funcionarios GROUP BY departamento_id HAVING SUM(salario) > 60000 ORDER BY folha DESC;',
+            sol: 'SELECT departamento_id, SUM(salario) AS folha FROM funcionarios GROUP BY departamento_id HAVING SUM(salario) > 41000 ORDER BY folha DESC;',
             ordered: true,
-            exp: 'HAVING com SUM e depois ORDER BY pelo alias: Engenharia (105000) e Dados (80800). Vendas fica de fora por pouco: 59700.'
+            exp: 'HAVING com SUM e depois ORDER BY pelo alias: Engenharia (105000), Dados (80800), Vendas (59700) e Diretoria (42000). O Financeiro fica de fora por um triz: a folha é exatamente 41000, e "acima de" pede >, não >=.'
           },
           {
             t: 'query',
@@ -3110,17 +3110,17 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
           },
           {
             t: 'query',
-            q: 'Tabela `alocacoes`: para cada `projeto_id`, mostre o número de pessoas alocadas e o total de `horas` (3 colunas), só dos projetos com **pelo menos 300 horas**.',
+            q: 'Tabela `alocacoes`: para cada `projeto_id`, mostre o número de pessoas alocadas e o total de `horas` (3 colunas), só dos projetos com **pelo menos 440 horas**.',
             db: 'rh',
-            sol: 'SELECT projeto_id, COUNT(*), SUM(horas) FROM alocacoes GROUP BY projeto_id HAVING SUM(horas) >= 300;',
-            exp: 'Agregação + HAVING em uma tabela de ligação: os projetos 3, 5, 6 e 7 passam.'
+            sol: 'SELECT projeto_id, COUNT(*), SUM(horas) FROM alocacoes GROUP BY projeto_id HAVING SUM(horas) >= 440;',
+            exp: 'Agregação + HAVING em uma tabela de ligação: os projetos 3, 5, 6 e 7 passam. O 6 tem exatamente 440 horas, por isso "pelo menos" pede >=, e não >.'
           },
           {
             t: 'query',
-            q: 'Para cada `departamento_id`, mostre quantos funcionários ganham **10000 ou mais** e quantos ganham **menos de 10000** (3 colunas, nessa ordem).',
+            q: 'Para cada `departamento_id`, mostre quantos funcionários ganham **10500 ou mais** (a faixa sênior) e quantos ganham **menos de 10500** (3 colunas, nessa ordem).',
             db: 'rh',
-            sol: 'SELECT departamento_id, SUM(CASE WHEN salario >= 10000 THEN 1 ELSE 0 END), SUM(CASE WHEN salario < 10000 THEN 1 ELSE 0 END) FROM funcionarios GROUP BY departamento_id;',
-            exp: 'Agregação condicional: duas contagens lado a lado.'
+            sol: 'SELECT departamento_id, SUM(CASE WHEN salario >= 10500 THEN 1 ELSE 0 END), SUM(CASE WHEN salario < 10500 THEN 1 ELSE 0 END) FROM funcionarios GROUP BY departamento_id;',
+            exp: 'Agregação condicional: duas contagens lado a lado. Quem ganha exatamente 10500 entra na primeira coluna, por isso o >=.'
           },
           {
             t: 'predict',
@@ -3651,12 +3651,13 @@ Antes de escrever, pergunte: preciso de **todos** de um lado (LEFT) ou só dos p
           },
           {
             t: 'query',
-            q: 'Liste o `nome` de cada produto e quantas **unidades** foram vendidas no total (soma de `quantidade`), incluindo produtos sem venda com 0. Ordene da maior quantidade para a menor (empate: nome A→Z) e mostre só os **5 primeiros**.',
+            q: 'A loja acabou de cadastrar a **Coleira Refletiva**, que ainda não vendeu nada (o cadastro já foi feito). Liste o `nome` de cada produto e quantas **unidades** foram vendidas no total (soma de `quantidade`), com 0 para quem nunca vendeu. Ordene da **menor** quantidade para a maior (empate: nome A→Z) e mostre só os **5 primeiros**: os produtos que menos saem.',
             db: 'loja',
-            sol: 'SELECT pr.nome, COALESCE(SUM(i.quantidade), 0) AS un FROM produtos pr LEFT JOIN itens_pedido i ON i.produto_id = pr.id GROUP BY pr.id, pr.nome ORDER BY un DESC, pr.nome LIMIT 5;',
+            setup: 'INSERT INTO produtos (id, nome, categoria_id, preco, estoque, ativo) VALUES (41, \'Coleira Refletiva\', 4, 39.90, 20, 1);',
+            sol: 'SELECT pr.nome, COALESCE(SUM(i.quantidade), 0) AS un FROM produtos pr LEFT JOIN itens_pedido i ON i.produto_id = pr.id GROUP BY pr.id, pr.nome ORDER BY un, pr.nome LIMIT 5;',
             hint: 'Produtos sem venda precisam aparecer: comece por produtos. E o que SUM devolve para um grupo sem nenhuma linha de item?',
             ordered: true,
-            exp: 'LEFT JOIN + COALESCE para quem não vendeu. SUM de nenhuma linha dá NULL, não 0.'
+            exp: 'LEFT JOIN + COALESCE para quem não vendeu: a Coleira Refletiva abre a lista com 0, seguida da Caixa de Som Mini (2). Com INNER JOIN a coleira sumiria, e sem o COALESCE ela viria com NULL, porque SUM de nenhuma linha dá NULL, não 0.'
           },
           {
             t: 'query',
@@ -3763,10 +3764,11 @@ São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **n�
           },
           {
             t: 'query',
-            q: 'Liste `nome` e `cidade` dos clientes que têm **algum pedido cancelado** (sem repetir clientes).',
+            q: 'Liste `nome` e `cidade` dos clientes que têm **algum pedido enviado** (a caminho), sem repetir clientes.',
             db: 'loja',
-            sol: 'SELECT nome, cidade FROM clientes WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = \'cancelado\');',
-            exp: 'IN com subconsulta: 12 clientes.'
+            sol: 'SELECT nome, cidade FROM clientes WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = \'enviado\');',
+            alt: ['SELECT DISTINCT c.nome, c.cidade FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = \'enviado\';'],
+            exp: 'IN com subconsulta: 13 clientes para 16 pedidos enviados. Um JOIN sem DISTINCT repetiria quem tem mais de um pedido a caminho; o IN só pergunta "está na lista?".'
           },
           {
             t: 'query',
@@ -4004,14 +4006,15 @@ FROM (SELECT projeto_id, COUNT(*) AS n
           },
           {
             t: 'query',
-            q: 'Banco `streaming`: para cada `pais`, mostre a **média de visualizações por usuário** do país (2 colunas). Use uma tabela derivada que conte as visualizações de cada usuário.',
+            q: 'Banco `streaming`: a usuária Rita Moura, de Portugal, acabou de se cadastrar e ainda não assistiu nada (o cadastro já foi feito). Para cada `pais`, mostre a **média de visualizações por usuário** do país, contando quem não viu nada (2 colunas). Use uma tabela derivada que conte as visualizações de cada usuário.',
             db: 'streaming',
+            setup: 'INSERT INTO usuarios (id, nome, pais, plano, criado_em) VALUES (31, \'Rita Moura\', \'Portugal\', \'básico\', \'2026-12-20\');',
             sol: 'SELECT pais, AVG(n) FROM (SELECT u.id, u.pais, COUNT(v.id) AS n FROM usuarios u LEFT JOIN visualizacoes v ON v.usuario_id = u.id GROUP BY u.id, u.pais) AS t GROUP BY pais;',
             hint: 'Etapa 1: uma linha por usuário, com o país e quantas visualizações ele tem (cuidado com quem não viu nada). Etapa 2: a média dessa contagem por país.',
             alt: [
               'SELECT pais, AVG(n) FROM (SELECT u.pais, (SELECT COUNT(*) FROM visualizacoes v WHERE v.usuario_id = u.id) AS n FROM usuarios u) GROUP BY pais;'
             ],
-            exp: 'Agregação em dois níveis: por usuário e depois por país. O México lidera com 12 por usuário.'
+            exp: 'Agregação em dois níveis: por usuário e depois por país. O México lidera com 12 por usuário. Portugal cai para 8,5, porque a Rita entra com 0; com INNER JOIN ela sumiria e a média ficaria em 11,33.'
           },
           {
             t: 'predict',
@@ -4214,14 +4217,14 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
           },
           {
             t: 'query',
-            q: 'Liste `id`, `nome` e `preco` dos produtos **ativos** que **não estão** em nenhum pedido em andamento (status `pago` ou `enviado`).',
+            q: 'Liste `id`, `nome` e `preco` dos produtos **ativos** que **não estão** em nenhum pedido aguardando envio (status `pendente` ou `pago`).',
             db: 'loja',
-            sol: 'SELECT pr.id, pr.nome, pr.preco FROM produtos pr WHERE pr.ativo = 1 AND NOT EXISTS (SELECT 1 FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE i.produto_id = pr.id AND p.status IN (\'pago\', \'enviado\'));',
-            hint: 'Para cada produto ativo, existe algum item dele num pedido pago ou enviado? Os itens não têm status: a subconsulta precisa juntar itens_pedido com pedidos.',
+            sol: 'SELECT pr.id, pr.nome, pr.preco FROM produtos pr WHERE pr.ativo = 1 AND NOT EXISTS (SELECT 1 FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE i.produto_id = pr.id AND p.status IN (\'pendente\', \'pago\'));',
+            hint: 'Para cada produto ativo, existe algum item dele num pedido pendente ou pago? Os itens não têm status: a subconsulta precisa juntar itens_pedido com pedidos.',
             alt: [
-              'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND id NOT IN (SELECT i.produto_id FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE p.status IN (\'pago\', \'enviado\'));'
+              'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND id NOT IN (SELECT i.produto_id FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id WHERE p.status IN (\'pendente\', \'pago\'));'
             ],
-            exp: 'NOT EXISTS com JOIN dentro da subconsulta: 8 produtos. Aqui o NOT IN também funciona porque produto_id nunca é NULL.'
+            exp: 'NOT EXISTS com JOIN dentro da subconsulta: 10 produtos. O Halter 2kg também não está em nenhum desses pedidos, mas é inativo: sem o ativo = 1 ele entraria. Aqui o NOT IN também funciona porque produto_id nunca é NULL.'
           },
           {
             t: 'query',

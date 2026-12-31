@@ -722,7 +722,7 @@ ORDER BY p.id
 LIMIT 5;
 \`\`\`
 
-Ela também protege a outra ponta: por padrão, o banco recusa apagar um cliente que tem pedidos. Você pode mudar esse comportamento com ações referenciais:
+Ela também protege a outra ponta: por padrão, o banco recusa apagar um cliente que tem pedidos (no SQLite, só com a verificação ligada, como você verá logo abaixo). Você pode mudar esse comportamento com ações referenciais:
 
 | Ação | Ao apagar o pai... |
 |---|---|

@@ -15,7 +15,7 @@ CREATE TABLE moradores (
 INSERT INTO moradores VALUES
  (1, 'Guilherme',    'humano',   NULL, 'Dono da casa e tutor das gatas, junto com a Giovana. Encontrou o vaso quebrado.'),
  (2, 'Caio Souza',   'humano',   16, 'Hóspede da semana. Estudante, fã de doces e de ficar acordado.'),
- (3, 'Lurdes Souza', 'humana',   74, 'Hóspede da semana, avó do Caio. Dorme no sofá-cama do escritório.'),
+ (3, 'Lurdes Souza', 'humana',   74, 'Hóspede da semana, avó do Caio. Dorme no sofá-cama do escritório, enrolada numa manta preta de tricô.'),
  (4, 'Frida',        'gata',      5, 'Gata preta. Principal suspeita: foi encontrada sentada ao lado do vaso.'),
  (5, 'Luna',         'gata',      4, 'Gata preta. Dorme no quarto do casal.'),
  (6, 'Lola',         'gata',      2, 'Gata preta, a caçula da casa. Dorme no quarto do casal.'),
@@ -188,7 +188,7 @@ Tabelas: \`moradores\`, \`comodos\`, \`pistas\`, \`depoimentos\`, \`eventos\`, \
       alt: [`SELECT id, nome, especie FROM moradores WHERE instr(descricao, 'preta') > 0 ORDER BY id;`],
       ordered: true,
       hints: ["Não existe coluna de cor: a palavra está no meio do texto de `descricao`. Qual operador procura um pedaço de texto?", "`LIKE` com `%` dos dois lados acha o trecho em qualquer posição: `WHERE descricao LIKE '%preta%'`."],
-      exp: "Três suspeitas: Frida, Luna e Lola, todas gatas pretas. `LIKE '%preta%'` acha a palavra em qualquer ponto do texto; `descricao = 'preta'` não acharia nada, porque compara o texto inteiro. Agora é preciso descobrir qual delas podia estar na sala."
+      exp: "Quatro linhas: Frida, Luna, Lola... e a Lurdes, por causa da manta preta de tricô. É assim mesmo: `LIKE '%preta%'` acha a palavra em qualquer ponto do texto, até onde ela não interessa, e `descricao = 'preta'` não acharia nada, porque compara o texto inteiro. Manta não solta pelo de gato: as suspeitas são as três gatas pretas. Agora é preciso descobrir qual delas podia estar na sala."
     },
     {
       story: `Luna e Lola dormem no quarto do casal. Mas dormir lá não prova nada: elas podiam ter saído de madrugada. A porta do quarto tem sensor, e os registros estão em \`eventos\`. Não confie no que as pessoas dizem; confira o sensor.`,
@@ -205,7 +205,7 @@ ORDER BY momento;`,
       t: 'answer',
       story: `Junte as três consultas: pelos pretos na sala, três gatas pretas na casa e a porta do quarto do casal fechada das 23:38 às 07:05, com a Luna e a Lola lá dentro.`,
       q: "Das três gatas pretas, qual é a única que podia estar fora do quarto do casal durante a madrugada? Digite o nome.",
-      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata'],
+      a: ['Frida', 'a Frida', 'gata Frida', 'a gata Frida', 'Frida, a gata', 'Frida a gata', 'foi a Frida', 'é a Frida', 'só a Frida', 'só Frida', 'apenas a Frida', 'somente a Frida', 'a Frida mesmo', 'Frida mesmo'],
       exp: "A Luna e a Lola estavam trancadas no quarto do casal das 23:38 às 07:05, então só a Frida podia estar na sala. Mas cuidado: poder estar lá não é o mesmo que ter estado. Ela é a suspeita, ainda não a culpada."
     },
     {
@@ -287,7 +287,7 @@ ORDER BY momento;`,
       t: 'answer',
       story: `Junte as duas últimas consultas: chip lido no comedouro às 02:44:20 e às 02:50:10, ração sumindo sem parar, saída pela portinhola só às 02:54.`,
       q: "Em que cômodo a Frida estava quando o vaso quebrou?",
-      a: ['lavanderia', 'na lavanderia', 'a lavanderia', 'comedouro da lavanderia', 'no comedouro da lavanderia'],
+      a: ['lavanderia', 'na lavanderia', 'a lavanderia', 'comedouro da lavanderia', 'no comedouro da lavanderia', 'estava na lavanderia', 'ela estava na lavanderia', 'na lavanderia, no comedouro', 'lavanderia, no comedouro', 'na lavanderia comendo', 'lavandaria', 'na lavandaria'],
       exp: "Na lavanderia: o chip dela foi lido no comedouro às 02:44:20, menos de um minuto antes do estrondo, e de novo às 02:50:10, e a ração continuou sumindo entre uma leitura e outra. Ela só saiu pela portinhola às 02:54, nove minutos depois do vaso quebrar. Álibi confirmado."
     },
     {
@@ -344,7 +344,7 @@ ORDER BY m.nome;`,
       t: 'answer',
       story: `Celular na sala às 02:41, passos sem parar, calda de caramelo perto dos cacos, pratinho de pudim debaixo da cama e uma voz respondendo ao alto-falante quinze segundos depois do barulho, jogando a culpa na gata. Hora da acusação.`,
       q: "Quem quebrou o vaso azul? Digite o nome.",
-      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'neto da dona Lurdes', 'o Caio, neto da Lurdes', 'Caio, o neto da Lurdes'],
+      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'neto da dona Lurdes', 'o Caio, neto da Lurdes', 'Caio, o neto da Lurdes', 'Caio, neto da Lurdes', 'Caio, o neto', 'Caio o neto', 'o neto', 'foi o Caio', 'foi Caio', 'foi o Caio Souza', 'foi o neto da Lurdes', 'o Caio quebrou', 'Caio quebrou', 'quem quebrou foi o Caio', 'o hóspede Caio', 'Caio, o hóspede'],
       exp: "Foi o Caio: era o único com celular na sala entre 02:41 e o estrondo, andou o tempo todo, deixou calda de caramelo perto dos cacos, escondeu o prato de pudim debaixo da cama e respondeu ao alto-falante 15 segundos depois do barulho, culpando a gata. Pelos registros, todos os outros moradores estavam em outro cômodo."
     }
   ],

@@ -72,14 +72,14 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'fill',
             q: 'Liste as tabelas do banco em que você está conectado.',
             code: 'frida=# ___',
-            a: ['\\dt', '\\dt+'],
+            a: ['\\dt', '\\dt+'], case: true,
             exp: '`\\dt` mostra as tabelas visíveis no *search_path* (normalmente o schema `public`). Comandos de barra não precisam de `;`.'
           },
           {
             t: 'fill',
             q: 'Veja colunas, tipos, índices e restrições da tabela `gatos`.',
             code: 'frida=# ___ gatos',
-            a: ['\\d', '\\d+'],
+            a: ['\\d', '\\d+'], case: true,
             exp: '`\\d tabela` descreve a estrutura. A versão `\\d+` acrescenta detalhes como armazenamento e comentários.'
           },
           {
@@ -238,12 +238,12 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'match',
             q: 'Ligue cada forma de escrever ao que ela representa no PostgreSQL.',
             pairs: [
-              ['"Nome Completo"', 'identificador com espaço ou maiúsculas'],
-              ['\'Ana\'', 'texto (string)'],
+              ['"Nome Completo"', 'nome que preserva espaços e maiúsculas'],
+              ['NomeCompleto', 'nome sem aspas, convertido para minúsculas'],
               ['\'d\'\'água\'', 'texto com aspa simples escapada (dobrada)'],
               ['\'2025-01-31\'::date', 'texto convertido para data']
             ],
-            exp: 'Aspas simples são sempre texto; aspas duplas são sempre nomes. O `::` é o atalho de conversão do Postgres.'
+            exp: 'Aspas simples são sempre texto; aspas duplas são sempre nomes, e só elas preservam espaços e maiúsculas (sem aspas, o Postgres converte o nome para minúsculas). O `::` é o atalho de conversão do Postgres.'
           },
           {
             t: 'order',
@@ -752,7 +752,7 @@ O cliente de linha de comando se chama **mysql**.
             t: 'fill',
             q: 'Mostre a 3ª página de clientes (10 por página) usando a forma curta "deslocamento, quantidade".',
             code: 'SELECT nome FROM clientes ORDER BY nome LIMIT ___;',
-            a: ['20, 10', '20,10'],
+            a: ['20, 10', '20,10', '20 ,10', '20 , 10'],
             exp: 'No MySQL, `LIMIT 20, 10` significa "pule 20, pegue 10", o mesmo que `LIMIT 10 OFFSET 20`. Cuidado: a ordem dos números é invertida em relação ao OFFSET.'
           },
           {
@@ -1554,8 +1554,8 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             t: 'match',
             q: 'Ligue cada tipo do SQL Server à sua descrição.',
             pairs: [
-              ['NVARCHAR(100)', 'texto Unicode de tamanho variável'],
-              ['NVARCHAR(MAX)', 'texto longo (até 2 GB)'],
+              ['NVARCHAR(100)', 'texto Unicode com limite de tamanho declarado'],
+              ['NVARCHAR(MAX)', 'texto Unicode longo, sem limite declarado (até 2 GB)'],
               ['DATETIME2', 'data e hora com alta precisão (preferido em código novo)'],
               ['BIT', 'o "booleano": 0, 1 ou NULL'],
               ['UNIQUEIDENTIFIER', 'GUID (UUID) de 16 bytes']
@@ -2542,14 +2542,14 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'fill',
             q: 'Liste as tabelas do banco aberto.',
             code: 'sqlite> ___',
-            a: ['.tables', '.table'],
+            a: ['.tables', '.table'], case: true,
             exp: 'Comandos com ponto são do cliente sqlite3, não do SQL. Por isso não levam `;`.'
           },
           {
             t: 'fill',
             q: 'Veja o comando CREATE TABLE da tabela `gatos`.',
             code: 'sqlite> ___ gatos',
-            a: ['.schema'],
+            a: ['.schema'], case: true,
             exp: '`.schema` sem nome mostra o esquema do banco inteiro, incluindo índices e gatilhos.'
           },
           {
@@ -2982,10 +2982,10 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           },
           {
             t: 'fill',
-            q: 'Extraia a cidade de um texto JSON.',
-            code: 'SELECT json_extract(\'{"cidade": "Recife"}\', ___);',
-            a: ['\'$.cidade\''],
-            exp: 'Os caminhos JSON começam com `$`, e o resultado já vem como valor SQL (texto, número...). Nas versões recentes também existe o operador `->>`: `\'{"cidade": "Recife"}\' ->> \'$.cidade\'`.'
+            q: 'Complete a função do SQLite que extrai a cidade de um texto JSON.',
+            code: 'SELECT ___(\'{"cidade": "Recife"}\', \'$.cidade\');',
+            a: ['json_extract', 'jsonb_extract'],
+            exp: '`json_extract(json, caminho)` devolve o valor já como valor SQL (texto, número...). O caminho começa com `$` e diferencia maiúsculas: `\'$.Cidade\'` não acharia nada. Nas versões recentes também existe o operador `->>`: `\'{"cidade": "Recife"}\' ->> \'$.cidade\'`.'
           }
         ]
       },
@@ -3122,10 +3122,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             pairs: [
               ['PostgreSQL', 'READ COMMITTED'],
               ['MySQL (InnoDB)', 'REPEATABLE READ'],
-              ['SQLite', 'SERIALIZABLE'],
-              ['Azure SQL Database', 'READ COMMITTED com READ_COMMITTED_SNAPSHOT ligado']
+              ['SQLite', 'SERIALIZABLE']
             ],
-            exp: 'Oracle e SQL Server (instalado) também começam em READ COMMITTED. Saber isso evita surpresas ao migrar uma aplicação de um banco para outro.'
+            exp: 'Oracle e SQL Server (instalado) também começam em READ COMMITTED; no Azure SQL Database o padrão é READ COMMITTED com `READ_COMMITTED_SNAPSHOT` ligado, em que as leituras usam versões. Saber isso evita surpresas ao migrar uma aplicação de um banco para outro.'
           }
         ]
       }
