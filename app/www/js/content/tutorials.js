@@ -1836,9 +1836,9 @@ ORDER BY folha DESC;
         "q": "O que faz uma CTE recursiva parar?",
         "opts": [
           "Uma rodada que não produz nenhuma linha nova",
-          "O LIMIT da consulta final, sempre",
+          "O LIMIT da consulta final, em todos os casos",
           "O fim da tabela de origem, lida uma vez",
-          "Atingir 100 linhas no SQLite"
+          "Atingir o limite de 100 linhas do SQLite"
         ],
         "a": 0,
         "exp": "A recursão termina quando a parte recursiva não devolve linhas. Por isso é preciso um freio (condição ou dados que se esgotam)."
@@ -2808,8 +2808,8 @@ A lógica é idêntica; mudam as funções de data. PostgreSQL: \`date_trunc('mo
         "q": "Uma coorte de entrada recente mostra 0 nos períodos 2 e 3. Qual é a leitura correta?",
         "opts": [
           "Esses períodos ainda não aconteceram para ela",
-          "Todos os clientes abandonaram",
-          "A consulta tem erro de JOIN",
+          "Todos os clientes da coorte abandonaram",
+          "A consulta tem um erro no JOIN das coortes",
           "Faltou DISTINCT na contagem dos clientes"
         ],
         "a": 0,
@@ -3332,7 +3332,7 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
         "q": "Ao pivotar uma **média** com CASE, por que não usar ELSE 0?",
         "opts": [
           "Os zeros entrariam na média e a distorceriam",
-          "Porque AVG não aceita zero",
+          "Porque AVG não aceita zero entre os valores",
           "Porque AVG com CASE daria erro de tipo",
           "Porque o resultado ficaria em texto"
         ],
@@ -5134,7 +5134,7 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
         "opts": [
           "Se as colunas mudarem, a ordenação muda",
           "É mais lento que ordenar pelo nome",
-          "Não funciona no SQLite",
+          "Não funciona no SQLite nem no PostgreSQL",
           "Ordena como texto, não como número"
         ],
         "a": 0,
@@ -5157,9 +5157,9 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
         "q": "Uma consulta usa DISTINCT para tirar linhas repetidas que surgiram depois de um JOIN. Qual é a melhor reação na revisão?",
         "opts": [
           "Investigar por que o JOIN multiplica as linhas",
-          "Aprovar, DISTINCT resolve",
+          "Aprovar: o DISTINCT já resolve o problema",
           "Trocar por GROUP BY de todas as colunas",
-          "Adicionar LIMIT para cortar as repetidas"
+          "Adicionar um LIMIT para cortar as linhas repetidas"
         ],
         "a": 0,
         "exp": "DISTINCT esconde o sintoma; a causa costuma ser juntar tabelas em níveis diferentes, o que também infla somas."

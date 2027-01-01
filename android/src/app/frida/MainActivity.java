@@ -241,6 +241,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void setStudy(String lastDay, int streak, String name) { Reminders.saveStudy(MainActivity.this, lastDay, streak, name); }
+        @JavascriptInterface public void setFreezes(int n) { Reminders.saveFreezes(MainActivity.this, n); }
         @JavascriptInterface public void testNotification() { Reminders.show(MainActivity.this, true); }
     }
 }

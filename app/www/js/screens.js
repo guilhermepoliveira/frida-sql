@@ -64,7 +64,7 @@ var Screens = {};
     sheet(h('div', { class: 'confirm' }, fridaImg(done ? 'derretida' : 'faminta', 'badge big'),
       h('h2', { text: s.streak.n + (s.streak.n === 1 ? ' dia' : ' dias') + ' de ofensiva' }),
       h('p', { text: done ? 'Você já estudou hoje. A Frida está orgulhosa.' : 'Faça qualquer lição, rodada ou revisão hoje para manter a sequência.' }),
-      h('p', { class: 'muted', text: 'Recorde: ' + pl(s.streak.best, 'dia', 'dias') + ' · Sachês de proteção: ' + s.streak.freezes + ' (você ganha um a cada 7 dias seguidos; ele salva a ofensiva se você faltar um dia).' })));
+      h('p', { class: 'muted', text: 'Recorde: ' + pl(s.streak.best, 'dia', 'dias') + ' · Sachês de proteção: ' + s.streak.freezes + ' (você ganha um a cada 7 dias seguidos, até ter 2; cada sachê salva a ofensiva num dia em que você faltar).' })));
   }
   function xpInfo() {
     var lv = Store.level(), s = S();
@@ -301,15 +301,17 @@ var Screens = {};
   };
 
   /* --- Lição do Dia --- */
-  function dailyIndex() { var n = Math.floor((new Date(Store.today() + 'T12:00:00') - new Date('2026-01-01T12:00:00')) / 86400000); var L = (FR.daily || []).length || 1; return ((n % L) + L) % L; }
+  // dias de calendário (daysBetween arredonda), para o horário de verão não repetir nem pular uma lição
+  function dailyIndex(day) { var n = Store.daysBetween('2026-01-01', day || Store.today()); var L = (FR.daily || []).length || 1; return ((n % L) + L) % L; }
   Screens.daily = function () {
-    var d = FR.daily[dailyIndex()];
-    var card = Content.prep(Object.assign({ t: 'card' }, d.card), 'd' + dailyIndex() + '#card');
+    var day = Store.today(), di = dailyIndex(day); // a lição aberta vale para o dia em que foi aberta, mesmo terminando depois da meia-noite
+    var d = FR.daily[di];
+    var card = Content.prep(Object.assign({ t: 'card' }, d.card), 'd' + di + '#card');
     Player.start({
       items: [card].concat(d._items), subtitle: 'Lição do Dia · ' + d.title, mood: 'faminta',
       onFinish: function (r) {
-        var first = !S().daily[Store.today()];
-        S().daily[Store.today()] = true;
+        var first = !S().daily[day];
+        S().daily[day] = true;
         var xp = (first ? 15 : 3) + r.correct * 2; var x = Store.addXP(xp);
         return { xp: xp, streakUp: x.streakUp, title: first ? 'Lição do Dia concluída!' : 'Revisou a Lição do Dia', text: 'Amanhã tem outra. A Frida já está escolhendo.' };
       }
@@ -766,7 +768,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.11 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 1.12 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));

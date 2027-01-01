@@ -105,10 +105,10 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'Você digitou `SELECT * FROM gatos` e apertou Enter, mas nada aconteceu e o prompt virou `frida-#`. Por quê?',
             opts: [
-              'Faltou o `;`: o psql está esperando o resto do comando',
+              'Faltou o `;`: o psql espera o resto do comando',
               'A tabela está vazia, então não há o que mostrar',
               'O servidor caiu e o psql está tentando reconectar',
-              'O psql só executa com o comando \\go'
+              'O psql só executa a consulta com o comando \\go'
             ],
             a: 0,
             exp: 'Comandos SQL só são enviados quando aparece o `;`. O `-` no prompt indica que o psql está acumulando linhas. Digite `;` e Enter para executar.'
@@ -1024,7 +1024,7 @@ O cliente de linha de comando se chama **mysql**.
             opts: [
               'Varredura completa: leu a tabela inteira',
               'Todos os índices foram usados',
-              'A consulta devolveu todas as linhas',
+              'A consulta devolveu todas as linhas da tabela',
               'O plano foi reaproveitado do cache'
             ],
             a: 0,
@@ -1052,7 +1052,7 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'No MySQL, `\'analista\'@\'localhost\'` e `\'analista\'@\'%\'` são:',
-            opts: ['Contas diferentes: o host faz parte da conta', 'A mesma conta: o host é só um detalhe', 'Um usuário e um grupo de usuários', 'Um erro de sintaxe no nome'],
+            opts: ['Contas diferentes: o host faz parte da conta', 'A mesma conta: o host é só um detalhe da conexão', 'Um usuário e um grupo de usuários', 'Um erro de sintaxe no nome'],
             a: 0,
             exp: '`%` aceita conexões de qualquer host; `localhost` só da própria máquina. Cada conta tem senha e privilégios próprios.'
           },
@@ -2063,7 +2063,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Como o Oracle escreve uma CTE recursiva?',
-            opts: ['Com WITH e lista de colunas obrigatória', 'Com WITH RECURSIVE, como no padrão', 'Com WITH, sem lista de colunas', 'Não tem: só CONNECT BY'],
+            opts: ['Com WITH e lista de colunas obrigatória', 'Com WITH RECURSIVE, como no padrão', 'Com WITH, sem precisar de lista de colunas', 'Não tem: usa-se só CONNECT BY'],
             a: 0,
             exp: 'Ex.: `WITH chefes (id, nome, gerente_id) AS (...)`. Sem a lista de colunas o Oracle dá erro (ORA-32039). A palavra RECURSIVE não existe no Oracle.'
           },
@@ -2071,7 +2071,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             t: 'mc',
             q: 'O que faz esta consulta, típica de código Oracle antigo?',
             code: 'SELECT LEVEL, nome FROM funcionarios\nSTART WITH gerente_id IS NULL\nCONNECT BY PRIOR id = gerente_id;',
-            opts: ['Percorre a hierarquia, com o nível de cada um', 'Lista só quem não tem gerente (a raiz)', 'Junta funcionarios com outra tabela', 'Dá erro: CONNECT BY não existe'],
+            opts: ['Percorre a hierarquia, com o nível de cada um', 'Lista só quem não tem gerente (a raiz da árvore)', 'Junta funcionarios com outra tabela', 'Dá erro: CONNECT BY não existe'],
             a: 0,
             exp: '`CONNECT BY` é a sintaxe hierárquica própria do Oracle, anterior às CTEs recursivas: começa em quem não tem gerente (`START WITH`) e desce, e `LEVEL` dá o nível de cada funcionário. `PRIOR` indica o lado "pai" da relação.'
           },

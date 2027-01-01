@@ -38,7 +38,7 @@ var Native = {
       Native.call('requestNotifications');
     });
   },
-  study: function () { if (!Native.ok || !window.Store || !Store.s) return; Native.call('setStudy', Store.s.streak.last || '', Store.s.streak.n || 0, Store.s.name || ''); }
+  study: function () { if (!Native.ok || !window.Store || !Store.s) return; Native.call('setStudy', Store.s.streak.last || '', Store.s.streak.n || 0, Store.s.name || ''); if (window.FridaNative && FridaNative.setFreezes) Native.call('setFreezes', Store.s.streak.freezes || 0); }
 };
 function syncBars() {
   if (!Native.ok) return;

@@ -95,7 +95,7 @@ var Content = (function () {
 })();
 
 function dayNotices() {
-  if (Store.s.streakSaved) { toast('Sua ofensiva foi protegida por um sachê de proteção.', 'derretida'); delete Store.s.streakSaved; Store.save(); }
+  if (Store.s.streakSaved) { toast('Sua ofensiva foi protegida por ' + (Store.s.streakSaved > 1 ? Store.s.streakSaved + ' sachês' : 'um sachê') + ' de proteção.', 'derretida'); delete Store.s.streakSaved; Store.save(); }
   else if (Store.s.streak.lostAt) { toast('A ofensiva de ' + pl(Store.s.streak.lostAt, 'dia', 'dias') + ' acabou. Bora começar outra?', 'ofendida'); delete Store.s.streak.lostAt; Store.save(); }
 }
 function boot() {

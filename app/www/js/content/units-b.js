@@ -852,7 +852,7 @@ FROM m ORDER BY data;`,
 SELECT mes, ROUND(receita, 2) AS receita,
        ROUND(AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS media_movel
 FROM r ORDER BY mes;`,
-        hints: ['Primeiro a receita de cada mês numa CTE; a média móvel vem por cima desse resultado agrupado.', 'Na janela, depois do `ORDER BY mes`, defina a moldura contando linhas: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`. No esqueleto, ROWS, PRECEDING e CURRENT ROW ficam escondidos nos "…".'],
+        hints: ['Primeiro a receita de cada mês numa CTE; a média móvel vem por cima desse resultado agrupado.', 'Na janela, depois do `ORDER BY mes`, defina a moldura contando linhas: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`.'],
         exp: 'Nos dois primeiros meses a média usa menos de 3 valores (só os que existem). O pico de outubro aparece "espalhado" nas médias de outubro a dezembro.' },
       { t: 'predict', q: 'Qual valor de `s` aparece nas duas linhas com d = 2?', db: 'banco', code: `WITH t(d, v) AS (VALUES (1, 10), (2, 10), (2, 5), (3, 1))
 SELECT d, v, SUM(v) OVER (ORDER BY d) AS s FROM t;`,
@@ -1353,8 +1353,9 @@ GROUP BY p.status;`,
         check: `SELECT status, pedidos, receita FROM resumo_status ORDER BY status;`,
         hint: 'Depois do JOIN com itens, cada pedido aparece várias vezes. Conte com COUNT(DISTINCT p.id).',
         exp: 'O JOIN com itens multiplica as linhas de cada pedido, então `COUNT(*)` contaria itens. `COUNT(DISTINCT p.id)` conta pedidos.' },
-      { t: 'query', q: 'Recalcule o frete dos pedidos **pendentes**: 0 para clientes de `SP`, 9.90 para clientes de `RJ` ou `MG` e 19.90 para os demais estados. Use um único UPDATE com CASE.',
+      { t: 'query', q: 'Recalcule o frete dos pedidos **pendentes**: 0 para clientes de `SP`, 9.90 para clientes de `RJ` ou `MG` e 19.90 para os demais estados. Use um único UPDATE com CASE. (Neste exercício, o pedido 109, de cliente de MG, também está pendente.)',
         db: 'loja',
+        setup: `UPDATE pedidos SET status = 'pendente' WHERE id = 109;`,
         sol: `UPDATE pedidos
 SET frete = CASE WHEN c.estado = 'SP' THEN 0
                  WHEN c.estado IN ('RJ', 'MG') THEN 9.90
@@ -1670,7 +1671,7 @@ Outro detalhe: o SQLite, o PostgreSQL, o SQL Server e o Oracle **não** criam í
   nome TEXT NOT NULL,
   data TEXT NOT NULL
 );`,
-hint: 'A chave estrangeira pode ir na própria coluna, depois do tipo (e do NOT NULL, se houver): a palavra REFERENCES, a tabela pai com a coluna entre parênteses e, se houver, a ação ON DELETE. No esqueleto, `GATOS(…)` é essa tabela pai.',
+        hint: 'A chave estrangeira pode ir na própria coluna, depois do tipo (e do NOT NULL, se houver): a palavra REFERENCES, a tabela pai com a coluna entre parênteses e, se houver, a ação ON DELETE. No esqueleto, `gatos(…)` é essa tabela pai.',
         alt: [`CREATE TABLE vacinas (id INTEGER PRIMARY KEY, gato_id INTEGER NOT NULL, nome TEXT NOT NULL, data TEXT NOT NULL, FOREIGN KEY (gato_id) REFERENCES gatos(id) ON DELETE CASCADE);`],
         check: `SELECT f."table", f."from", COALESCE(f."to", 'id'), f.on_delete, (SELECT group_concat(name, ',') FROM pragma_table_info('vacinas')) FROM pragma_foreign_key_list('vacinas') f;`,
         exp: 'A conferência lê a chave estrangeira com `pragma_foreign_key_list`. Dá para declarar na própria coluna ou no fim, com `FOREIGN KEY (gato_id) REFERENCES gatos(id)`.' },
@@ -1703,7 +1704,7 @@ INSERT INTO salas VALUES (1, 'Azul'), (2, 'Verde');`,
   gato_id INTEGER NOT NULL,
   sala_id INTEGER REFERENCES salas(id) ON DELETE SET NULL
 );`,
-        hint: 'A chave estrangeira pode ir na própria coluna, depois do tipo (e do NOT NULL, se houver): a palavra REFERENCES, a tabela pai com a coluna entre parênteses e, se houver, a ação ON DELETE. No esqueleto, `SALAS(…)` é essa tabela pai.',
+        hint: 'A chave estrangeira pode ir na própria coluna, depois do tipo (e do NOT NULL, se houver): a palavra REFERENCES, a tabela pai com a coluna entre parênteses e, se houver, a ação ON DELETE. No esqueleto, `salas(…)` é essa tabela pai.',
         check: `PRAGMA foreign_keys = ON;
 INSERT INTO agenda (id, gato_id, sala_id) VALUES (1, 1, 1), (2, 3, 2), (3, 5, 2);
 DELETE FROM salas WHERE id = 2;
@@ -1848,7 +1849,7 @@ Lembre-se:
 > A Frida está inocente, fingindo que não vai testar seus limites. Ela vai.` },
       { t: 'query', q: 'Crie duas tabelas. `cursos`: `id` INTEGER PRIMARY KEY; `titulo` TEXT obrigatório e único; `nivel` TEXT obrigatório, só podendo ser `básico`, `intermediário` ou `avançado`. `matriculas`: `curso_id` INTEGER NOT NULL que referencia `cursos(id)` e é apagado junto com o curso; `aluno` TEXT NOT NULL; `status` TEXT NOT NULL com padrão `ativa`; chave primária (`curso_id`, `aluno`).',
         db: 'gatos',
-        hint: 'Nas duas tabelas, as regras de coluna vêm depois do tipo. A chave estrangeira de matriculas usa REFERENCES com a tabela pai (no esqueleto, `CURSOS(…)`), e a chave composta vai no fim, como restrição de tabela.',
+        hint: 'Nas duas tabelas, as regras de coluna vêm depois do tipo. A chave estrangeira de matriculas usa REFERENCES com a tabela pai (no esqueleto, `cursos(…)`), e a chave composta vai no fim, como restrição de tabela.',
         sol: `CREATE TABLE cursos (
   id INTEGER PRIMARY KEY,
   titulo TEXT NOT NULL UNIQUE,
@@ -2306,7 +2307,7 @@ Pense: quais entidades? qual relacionamento? onde ficam data e lote? qual é a c
         exp: 'Um gato tem várias vacinas e uma vacina vai em vários gatos. Data e lote são atributos de cada aplicação, então ficam na tabela associativa.' },
       { t: 'query', q: 'Crie as tabelas. `tipos_vacina`: `id` INTEGER PRIMARY KEY, `nome` TEXT NOT NULL UNIQUE. `aplicacoes`: `gato_id` INTEGER NOT NULL (referencia `gatos(id)`), `tipo_id` INTEGER NOT NULL (referencia `tipos_vacina(id)`), `data` TEXT NOT NULL, `lote` TEXT NOT NULL, com chave primária (`gato_id`, `tipo_id`, `data`).',
         db: 'gatos',
-        hint: 'Crie primeiro tipos_vacina, que será referenciada. Em aplicacoes, cada chave estrangeira usa REFERENCES com a tabela pai (no esqueleto, `GATOS(…)` e `TIPOS_VACINA(…)`), e a chave composta vai no fim, como restrição de tabela.',
+        hint: 'Crie primeiro tipos_vacina, que será referenciada. Em aplicacoes, cada chave estrangeira usa REFERENCES com a tabela pai (no esqueleto, `gatos(…)` e `tipos_vacina(…)`), e a chave composta vai no fim, como restrição de tabela.',
         sol: `CREATE TABLE tipos_vacina (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE);
 CREATE TABLE aplicacoes (
   gato_id INTEGER NOT NULL REFERENCES gatos(id),
@@ -2546,7 +2547,7 @@ No PostgreSQL, o prefixo exige um índice com \`text_pattern_ops\` (ou collation
 > A Frida também prefere caçar do começo: rastreia a mosca pelo ponto de partida, não pelo fim.` },
       { t: 'mc', q: 'Com um índice em `data_pedido`, qual condição é sargable?',
         opts: ["data_pedido >= '2026-03-01' AND data_pedido < '2026-04-01'", "strftime('%m', data_pedido) = '03'", "substr(data_pedido, 1, 7) = '2026-03'", "date(data_pedido) >= '2026-03-01' AND date(data_pedido) < '2026-04-01'"], a: 0,
-        exp: 'Só a primeira deixa a coluna sozinha. As outras aplicam uma função a cada linha antes de comparar.' },
+        exp: 'Só o intervalo direto em `data_pedido` deixa a coluna sozinha. As outras aplicam uma função a cada linha antes de comparar.' },
       { t: 'predict', q: 'Há um índice em `data_pedido`. Qual o plano?', db: 'loja', code: `CREATE INDEX ix ON pedidos(data_pedido);
 EXPLAIN QUERY PLAN
 SELECT * FROM pedidos WHERE strftime('%Y', data_pedido) = '2026';`,
@@ -3267,7 +3268,7 @@ END;`,
 UPDATE produtos SET estoque = 0 WHERE id = 1;
 UPDATE produtos SET preco = preco WHERE id = 2;
 SELECT produto_id, preco_antigo, preco_novo FROM log_precos ORDER BY produto_id;`,
-        hints: ['O trigger dispara depois de um UPDATE que mexe só na coluna preco. A condição "só quando mudar" compara o valor antigo com o novo.', 'Use `AFTER UPDATE OF preco ON produtos` e a cláusula `WHEN OLD.preco <> NEW.preco` antes do BEGIN.'],
+        hints: ['O trigger dispara depois de um UPDATE que tenha a coluna preco no SET. A condição "só quando mudar" compara o valor antigo com o novo.', 'Use `AFTER UPDATE OF preco ON produtos` e a cláusula `WHEN OLD.preco <> NEW.preco` antes do BEGIN.'],
         exp: 'A conferência reajusta a Papelaria (4 linhas no log), mexe só no estoque de um produto e "atualiza" outro com o mesmo preço; esses dois não podem aparecer no log.' },
       { t: 'predict', q: 'Qual é o estoque final do produto 1?', db: 'loja', show: [`SELECT id, nome, estoque FROM produtos WHERE id = 1`], code: `CREATE TRIGGER trg_baixa AFTER INSERT ON itens_pedido
 BEGIN
@@ -3568,7 +3569,7 @@ ORDER BY m.name;`,
 FROM sqlite_master m, pragma_foreign_key_list(m.name) f
 WHERE m.type = 'table'
 ORDER BY tabela, coluna;`,
-        hints: ['Junte sqlite_master com pragma_foreign_key_list(m.name) no FROM, como no exercício anterior. As colunas "table", "from" e "to" (entre aspas duplas, porque são palavras reservadas) dão a tabela pai, a coluna filha e a coluna pai.', 'No esqueleto a seguir, o primeiro FROM e o TABLE, logo abaixo do SELECT, são as colunas `f."from"` e `f."table"`, e não cláusulas: a consulta tem um FROM só.'],
+        hints: ['Junte sqlite_master com pragma_foreign_key_list(m.name) no FROM, como no exercício anterior. As colunas "table", "from" e "to" (entre aspas duplas, porque são palavras reservadas) dão a tabela pai, a coluna filha e a coluna pai.', 'A coluna filha é `f."from"`; a referência junta a tabela pai e a coluna pai com `||`: `f."table" || \'.\' || f."to"`. Filtre `m.type = \'table\'`.'],
         exp: 'Cinco ligações: produtos → categorias, pedidos → clientes, itens_pedido → pedidos e produtos, pagamentos → pedidos. Com isso dá para desenhar o diagrama da loja em dois minutos.' },
       { t: 'predict', q: 'O servidor guarda em UTC, e o cliente está em Brasília (UTC−3, sem horário de verão). O que mostrar?', db: 'loja', code: `SELECT datetime('2026-12-27 15:00:00', '-3 hours') AS horario_local;`,
         opts: ['2026-12-27 12:00:00', '2026-12-27 18:00:00', '2026-12-27 15:00:00', '2026-12-28 00:00:00'], a: 0,

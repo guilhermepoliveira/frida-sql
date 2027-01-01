@@ -31,12 +31,30 @@ var Store = (function () {
       else if (typeof bv === 'string' && typeof v !== 'string') o[k] = bv;
       else if (typeof bv === 'boolean' && typeof v !== 'boolean') o[k] = !!v;
     });
+    // nomes antigos das estatísticas
+    if (o.stats.queries === undefined && typeof o.stats.q === 'number') o.stats.queries = o.stats.q;
+    if (o.stats.labRuns === undefined && typeof o.stats.lab === 'number') o.stats.labRuns = o.stats.lab;
     ['stats', 'settings', 'streak', 'lab', 'mystery', 'pet'].forEach(function (k) {
       Object.keys(b[k]).forEach(function (j) {
         var bv = b[k][j], v = o[k][j];
         if (v === undefined || (typeof bv === 'number' && (typeof v !== 'number' || !isFinite(v)))) o[k][j] = bv;
         else if (typeof bv === 'boolean' && typeof v !== 'boolean') o[k][j] = !!v;
       });
+    });
+    Object.keys(o.lessons).forEach(function (id) {
+      var l = o.lessons[id];
+      if (!isObj(l)) { delete o.lessons[id]; return; }
+      // versões antigas guardavam { done, best }: sem isso, refazer a lição gravava estrelas NaN
+      if (typeof l.stars !== 'number' || !isFinite(l.stars)) l.stars = Math.max(1, Math.min(3, Math.round(Number(l.best) || 1)));
+      if (typeof l.acc !== 'number' || !isFinite(l.acc)) l.acc = 0;
+    });
+    Object.keys(o.review).forEach(function (k) {
+      var r = o.review[k];
+      if (!isObj(r)) { delete o.review[k]; return; }
+      // versões antigas guardavam a data como 'AAAA-MM-DD': comparada com Date.now() ela nunca vencia
+      if (typeof r.due === 'string') { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.due); r.due = m ? new Date(+m[1], +m[2] - 1, +m[3], DAY_START, 0, 0, 0).getTime() : Date.now(); }
+      if (typeof r.due !== 'number' || !isFinite(r.due)) r.due = Date.now();
+      r.box = Math.max(1, Math.min(4, Math.round(Number(r.box) || 1)));
     });
     if (!Array.isArray(o.lab.saved)) o.lab.saved = [];
     if (!Array.isArray(o.lab.history)) o.lab.history = [];
@@ -72,8 +90,13 @@ var Store = (function () {
   function gainPet(k) { S.pet.n = Math.min(PET_MAX, S.pet.n + (k || 1)); save(); }
 
   // ---------- XP e ofensiva ----------
-  function checkStreakBreak() {
-    var t = today();
+  /* Uma sessão começada antes da meia-noite conta para o dia em que começou (quem estudava às 23h50 não perde a ofensiva). */
+  var sessDay = null;
+  function refDay() { var t = today(); return sessDay && daysBetween(sessDay, t) === 1 ? sessDay : t; }
+  function beginSession() { sessDay = today(); }
+  function endSession() { sessDay = null; }
+  function checkStreakBreak(t) {
+    t = t || refDay();
     if (!S.streak.last || !S.streak.n) return false;
     var gap = daysBetween(S.streak.last, t);
     if (gap > 1) {
@@ -86,11 +109,11 @@ var Store = (function () {
   }
   function addXP(n, why) {
     n = Math.max(0, Math.round(n));
-    var t = today();
+    var t = refDay();
     S.xp += n;
     S.xpDay[t] = (S.xpDay[t] || 0) + n;
     var res = { xp: n, streakUp: false };
-    checkStreakBreak(); // o app pode ter ficado aberto de um dia para o outro
+    checkStreakBreak(t); // o app pode ter ficado aberto de um dia para o outro
     var gap = S.streak.last ? daysBetween(S.streak.last, t) : 99;
     if (S.streak.last !== t && gap > 0) { // gap < 0: fuso mudou e "hoje" ficou antes do último dia; mantém a ofensiva
       S.streak.n = gap === 1 ? S.streak.n + 1 : 1;
@@ -117,15 +140,22 @@ var Store = (function () {
 
   // ---------- Revisão espaçada (caixas de Leitner) ----------
   var BOX_DAYS = [0, 1, 3, 7, 16, 35];
-  var FIRST_GAP = 20 * 3600 * 1000; // um erro volta "amanhã" (20 h depois), não na mesma hora: espaçar ajuda a fixar
+  // Os prazos contam em dias do calendário: o item vence às 4h do dia marcado (o "dia de estudo" vira às 4h, então quem
+  // erra às 23h50 ou à 0h30 revê na manhã seguinte), e nunca antes de MIN_GAP: um erro não volta na mesma hora.
+  var DAY_START = 4, MIN_GAP = 6 * 3600 * 1000;
+  function dueIn(days) {
+    var d = new Date(Date.now() - DAY_START * 3600000);
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, DAY_START, 0, 0, 0);
+    return Math.max(d.getTime(), Date.now() + MIN_GAP);
+  }
   function markItem(key, ok) {
     if (!key) return;
     var r = S.review[key];
-    if (!ok) { S.review[key] = { box: 1, due: Date.now() + FIRST_GAP, miss: (r ? r.miss || 0 : 0) + 1 }; }
+    if (!ok) { S.review[key] = { box: 1, due: dueIn(BOX_DAYS[1]), miss: (r ? r.miss || 0 : 0) + 1 }; }
     else if (r && r.due <= Date.now()) {
       // só sobe de caixa quando estava na hora de revisar; acertar logo depois de ver a resposta não conta como lembrar
       r.box = Math.min(5, r.box + 1);
-      r.due = Date.now() + BOX_DAYS[r.box] * 86400000;
+      r.due = dueIn(BOX_DAYS[r.box]);
       if (r.box >= 5) delete S.review[key];
     }
   }
@@ -195,6 +225,7 @@ var Store = (function () {
   return {
     load: load, save: save, get s() { return S; }, today: today, dayShift: dayShift, daysBetween: daysBetween,
     checkDay: function () { var changed = checkStreakBreak(); if (changed) save(); return changed; },
+    beginSession: beginSession, endSession: endSession, sessionDay: refDay,
     PET_MAX: PET_MAX, refillPet: refillPet, petMsLeft: petMsLeft, losePet: losePet, gainPet: gainPet,
     addXP: addXP, xpToday: xpToday, level: level, LEVELS: LEVELS,
     markItem: markItem, dueKeys: dueKeys, ACH: ACH, evalAch: evalAch, unlock: unlock,

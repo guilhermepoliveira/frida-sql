@@ -98,6 +98,20 @@ public class Reminders {
         }
     }
 
+    static void saveFreezes(Context c, int n) { p(c).edit().putInt("freezes", n).apply(); }
+
+    static boolean alive(String last, int freezes) {
+        if (last == null || last.length() != 10) return false;
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            long d0 = f.parse(last).getTime(), d1 = f.parse(today()).getTime();
+            long diff = Math.round((d1 - d0) / 86400000.0);
+            if (diff == 1) return true;
+            long miss = diff - 1;
+            return diff >= 2 && miss <= 2 && miss <= freezes;
+        } catch (Exception e) { return false; }
+    }
+
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
     static String yesterday() { Calendar y = Calendar.getInstance(); y.add(Calendar.DAY_OF_MONTH, -1); return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(y.getTime()); }
 
@@ -107,8 +121,8 @@ public class Reminders {
         if (!force && today().equals(sp.getString("last", ""))) return;
         if (!allowed(c)) return;
         ensureChannel(c);
-        // a ofensiva só está viva se a última prática foi ontem; senão o número guardado já ficou velho
-        int streak = yesterday().equals(sp.getString("last", "")) ? sp.getInt("streak", 0) : 0;
+        // a ofensiva está viva se a última prática foi ontem, ou se os sachês cobrem os dias perdidos (até 2)
+        int streak = alive(sp.getString("last", ""), sp.getInt("freezes", 0)) ? sp.getInt("streak", 0) : 0;
         String name = sp.getString("name", "");
         String hi = name.isEmpty() ? "" : name + ", ";
         String[] titles = { "A Frida está faminta… de SQL", "Que barulho foi esse?", "Mosca. Dois metros.", "Só mais um pouquinho", "Hora do seu SELECT diário" };

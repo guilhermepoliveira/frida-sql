@@ -80,7 +80,7 @@ var Player = (function () {
     }
     var txt = out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/ ;/g, ';')
       .replace(/\b([A-Za-z_]\w*) \(/g, function (m0, w) { return KW.indexOf(w.toUpperCase()) >= 0 ? m0 : w + '('; })
-      .replace(/\b(FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|SELECT|SET|VALUES|UNION|UNION ALL|EXCEPT|INTERSECT|RETURNING|WITH)\b/g, '\n$1')
+      .replace(/\b(FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|SELECT|SET|VALUES|UNION|UNION ALL|EXCEPT|INTERSECT|RETURNING|WITH)\b/g, '\n$1').replace(/\b(ON (?:DELETE|UPDATE))\s*\n(SET)\b/g, '$1 $2')
       .replace(/;/g, ';\n')
       .replace(/(LEFT|RIGHT|FULL|INNER|CROSS|OUTER|UNION|INSERT|DELETE|ALL)\s*\n(JOIN|FROM|SELECT|ALL)/g, '$1 $2').replace(/(LEFT|RIGHT|FULL|INNER|CROSS)\s*\n(OUTER)/g, '$1 $2')
       .replace(/\(\s*\n/g, '(').replace(/ {2,}/g, ' ');
@@ -357,6 +357,7 @@ var Player = (function () {
     var requeued = {};
     var timeLeft = cfg.timer ? cfg.timer.seconds : 0, timerId = null, ended = false, paused = false;
     var useHearts = cfg.hearts && !Store.s.settings.zen;
+    Store.beginSession(); // XP e ofensiva contam para o dia em que a sessão começou, mesmo se terminar depois da meia-noite
     var dark = cfg.skin === 'terminal';
 
     App.push('player', function (root, scr) {
@@ -433,6 +434,7 @@ var Player = (function () {
           }
           // Revisão espaçada: conta só a primeira resposta do item na sessão. Errou → volta amanhã; acertou → sobe de caixa (se estava na hora).
           if (key && toReview && attempts === 1 && !again) Store.markItem(key, res.ok);
+          if (attempts === 1 && !again) Store.save(); // se o app for fechado no meio, o erro já está guardado para a Revisão
           if (cfg.onItem) cfg.onItem(curItem, res, attempts);
           updateScore();
           if (cfg.timer) { flash(res); return; }
@@ -540,6 +542,7 @@ var Player = (function () {
         Store.s.stats.minutes += Math.round(ms / 60000);
         Store.s.stats.sessions++;
         var extra = cfg.onFinish ? cfg.onFinish(res) || {} : {};
+        Store.endSession();
         Store.save();
         var ach = Store.evalAch();
         summary(res, extra, ach);
@@ -568,6 +571,7 @@ var Player = (function () {
           extra.again ? h('button', { class: 'btn ghost wide', text: 'Jogar de novo', onclick: function () { App.pop(); extra.again(); } }) : null);
         body.appendChild(el);
       }
+      scr.onLeave = function () { Store.endSession(); };
       scr.onBack = function () { if (Overlay.stack.length) { var top = Overlay.stack[Overlay.stack.length - 1]; if (!top.noBack) top.close(); return true; } quit(); return true; };
       show();
       if (cfg.timer) startTimer();

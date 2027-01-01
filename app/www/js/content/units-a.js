@@ -631,7 +631,7 @@ SELECT gata FROM gatos;`,
             q: 'Para um relatório do financeiro, liste `data` e `valor` das consultas veterinárias, com os rótulos `dia` e `"Valor em R$"`.',
             db: 'gatos',
             sol: 'SELECT data AS dia, valor AS "Valor em R$" FROM consultas;',
-            exp: 'Um alias por coluna, logo depois dela. Espaço e cifrão também exigem aspas duplas no apelido. O app confere os valores, não os rótulos, mas quem lê o relatório agradece.'
+            exp: 'Um alias por coluna, logo depois dela. Com espaço, o apelido precisa de aspas duplas. O app confere os valores, não os rótulos, mas quem lê o relatório agradece.'
           },
           {
             t: 'predict',
@@ -1827,8 +1827,9 @@ ORDER BY local NULLS LAST;
           },
           {
             t: 'query',
-            q: 'Banco `rh`: liste `nome`, `departamento_id` e `salario` dos funcionários, por departamento (crescente) e, dentro de cada um, do **maior salário** para o menor (empate: `nome` A→Z).',
+            q: 'Banco `rh`: liste `nome`, `departamento_id` e `salario` dos funcionários, por departamento (crescente) e, dentro de cada um, do **maior salário** para o menor (empate: `nome` A→Z). Neste exercício, Paula Viana e Giulia Pires empatam em 15500.',
             db: 'rh',
+            setup: 'UPDATE funcionarios SET salario = 15500 WHERE id = 3;',
             sol: 'SELECT nome, departamento_id, salario FROM funcionarios ORDER BY departamento_id, salario DESC, nome;',
             ordered: true,
             exp: 'Um relatório clássico: agrupado por área e ranqueado dentro dela.'
