@@ -83,7 +83,7 @@ var Engine = (function () {
     grade: function (o) { return call({ action: 'grade', db: o.db, setup: o.setup, code: o.code, sol: o.sol, check: o.check, ordered: o.ordered }); },
     schema: function (db, setup) { return call({ action: 'schema', db: db, setup: setup }); },
     labSchema: function () { return call({ action: 'schema', lab: true }); },
-    preview: function (db, table, lab) { return call({ action: 'preview', db: db, table: table, lab: lab }); },
+    preview: function (db, table, lab, setup) { return call({ action: 'preview', db: db, table: table, lab: lab, setup: setup }); },
     labReset: function (db) { return call({ action: 'labReset', db: db }); },
     labRun: function (code, db) { return call({ action: 'labRun', code: code, db: db }, 8000); },
     labExport: function () { return call({ action: 'labExport' }); },

@@ -116,14 +116,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'Qual consulta SQL (e não comando do psql) lista as tabelas do schema `public`?',
-            opts: [
-              'SELECT table_name FROM information_schema.tables WHERE table_schema = \'public\';',
-              'SHOW TABLES;',
-              'SELECT name FROM sys.tables;',
-              'SELECT table_name FROM user_tables;'
-            ],
+            opts: ['SELECT table_name FROM information_schema.tables WHERE table_schema = \'public\';', 'SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID(\'public\');', 'SELECT name FROM sqlite_master WHERE type = \'table\';', 'SHOW TABLES FROM public;'],
             a: 0,
-            exp: 'O `information_schema` faz parte do padrão SQL e existe também no MySQL e no SQL Server. O catálogo nativo do Postgres é o `pg_catalog` (ex.: `pg_tables`). `sys.tables` é do SQL Server e `user_tables` do Oracle.'
+            exp: 'O `information_schema` faz parte do padrão SQL e existe também no MySQL e no SQL Server. O catálogo nativo do Postgres é o `pg_catalog` (ex.: `pg_tables`). `sys.tables` é do SQL Server, `sqlite_master` do SQLite e `SHOW TABLES` do MySQL.'
           },
           {
             t: 'fill',
@@ -190,14 +185,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'Você criou a tabela e, na consulta seguinte, recebeu o erro abaixo. Por quê?',
             code: 'CREATE TABLE Clientes (id integer, nome text);\nSELECT * FROM "Clientes";\n-- ERROR:  relation "Clientes" does not exist',
-            opts: [
-              'Sem aspas o nome foi guardado como clientes (minúsculo); com aspas duplas a busca diferencia maiúsculas',
-              'Aspas duplas são para textos, não para nomes',
-              'O Postgres não aceita maiúsculas em nomes',
-              'Faltou informar o schema'
-            ],
+            opts: ['Sem aspas, o nome foi guardado em minúsculas', 'Aspas duplas são para textos, não para nomes', 'O Postgres não aceita maiúsculas em nomes', 'Faltou informar o schema antes do nome'],
             a: 0,
-            exp: 'O Postgres converte nomes sem aspas para minúsculas. `"Clientes"` entre aspas é outro nome. Dica: use sempre nomes minúsculos e sem aspas. (O Oracle faz o contrário: converte para MAIÚSCULAS.)'
+            exp: 'O Postgres converte nomes sem aspas para minúsculas: a tabela virou `clientes`. Já `"Clientes"` entre aspas é buscado exatamente assim, com C maiúsculo, e é outro nome. Dica: use sempre nomes minúsculos e sem aspas. (O Oracle faz o contrário: converte para MAIÚSCULAS.)'
           },
           {
             t: 'mc',
@@ -280,12 +270,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'O que esta consulta devolve no PostgreSQL?',
             code: 'SELECT CURRENT_DATE - DATE \'2025-01-01\';',
-            opts: [
-              'Um número inteiro: quantos dias separam as datas',
-              'Um interval em meses',
-              'Erro: não se subtraem datas',
-              'Uma nova data'
-            ],
+            opts: ['Um inteiro: o número de dias entre as datas', 'Um interval com anos, meses e dias', 'Erro: datas não podem ser subtraídas', 'Uma nova data, contada a partir de hoje'],
             a: 0,
             exp: 'Data menos data (tipo `date`) dá um inteiro de dias. Já `timestamp` menos `timestamp` dá um `interval`.'
           },
@@ -306,14 +291,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'No PostgreSQL, qual a diferença de desempenho entre `TEXT` e `VARCHAR(n)`?',
-            opts: [
-              'Nenhuma relevante: são guardados do mesmo jeito; VARCHAR(n) só acrescenta o limite',
-              'TEXT é bem mais lento',
-              'VARCHAR(n) está obsoleto',
-              'TEXT guarda no máximo 255 caracteres'
-            ],
+            opts: ['Nenhuma relevante: VARCHAR(n) só põe um limite', 'TEXT é bem mais lento em buscas', 'VARCHAR(n) está obsoleto no Postgres', 'TEXT guarda no máximo 255 caracteres'],
             a: 0,
-            exp: 'A documentação do Postgres diz que não há diferença de desempenho entre eles. Use `VARCHAR(n)` quando o limite for uma regra de negócio.'
+            exp: 'Os dois são guardados do mesmo jeito, e a documentação do Postgres diz que não há diferença de desempenho entre eles. Use `VARCHAR(n)` quando o limite for uma regra de negócio.'
           },
           {
             t: 'fill',
@@ -448,12 +428,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'Uma tabela de importação traz produtos novos, produtos alterados e produtos marcados como removidos. Qual recurso do PostgreSQL trata os três casos num comando só?',
-            opts: [
-              'MERGE, com um ramo WHEN para cada caso (UPDATE, INSERT e DELETE)',
-              'INSERT ... ON CONFLICT DO UPDATE',
-              'INSERT ... RETURNING',
-              'UPSERT INTO'
-            ],
+            opts: ['MERGE, com um ramo WHEN para cada caso', 'INSERT ... ON CONFLICT DO UPDATE', 'INSERT ... ON CONFLICT DO NOTHING', 'UPSERT INTO, com WHEN para cada caso'],
             a: 0,
             exp: '`MERGE` (padrão SQL) compara origem e alvo e permite `WHEN MATCHED AND removido THEN DELETE`, `WHEN MATCHED THEN UPDATE` e `WHEN NOT MATCHED THEN INSERT`. O `ON CONFLICT` só resolve o conflito de um INSERT e nunca apaga; para upsert simples, continua sendo o mais prático.'
           },
@@ -489,14 +464,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'Qual a diferença entre `EXPLAIN` e `EXPLAIN ANALYZE`?',
-            opts: [
-              'EXPLAIN só estima o plano; EXPLAIN ANALYZE executa a consulta de verdade e mostra tempos e linhas reais',
-              'Nenhuma, são sinônimos',
-              'EXPLAIN ANALYZE também cria os índices que faltam',
-              'EXPLAIN ANALYZE só funciona em SELECT'
-            ],
+            opts: ['EXPLAIN só estima; EXPLAIN ANALYZE executa e mede', 'Nenhuma: são sinônimos no Postgres', 'EXPLAIN ANALYZE também cria os índices que faltam', 'EXPLAIN ANALYZE só funciona em SELECT'],
             a: 0,
-            exp: 'Como `EXPLAIN ANALYZE` executa a instrução, cuidado com UPDATE/DELETE: rode dentro de `BEGIN; ... ROLLBACK;`.'
+            exp: '`EXPLAIN` mostra o plano estimado; `EXPLAIN ANALYZE` executa a instrução de verdade e mostra tempos e linhas reais. Por isso, cuidado com UPDATE/DELETE: rode dentro de `BEGIN; ... ROLLBACK;`.'
           },
           {
             t: 'fill',
@@ -515,14 +485,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'Para que serve o `VACUUM` no PostgreSQL?',
-            opts: [
-              'Recuperar o espaço das versões antigas de linhas que o MVCC deixa para trás após UPDATE e DELETE',
-              'Apagar tabelas sem uso',
-              'Comprimir o backup',
-              'Desfazer transações abertas'
-            ],
+            opts: ['Recuperar o espaço das linhas mortas do MVCC', 'Apagar as tabelas que ninguém usa', 'Comprimir os arquivos de backup', 'Desfazer as transações que ficaram abertas'],
             a: 0,
-            exp: 'No MVCC, UPDATE e DELETE deixam "tuplas mortas". O *autovacuum* limpa isso sozinho; `ANALYZE` (ou `VACUUM ANALYZE`) atualiza as estatísticas do otimizador.'
+            exp: 'No MVCC, UPDATE e DELETE deixam para trás versões antigas das linhas ("tuplas mortas"), e o VACUUM recupera esse espaço. O *autovacuum* faz isso sozinho; `ANALYZE` (ou `VACUUM ANALYZE`) atualiza as estatísticas do otimizador.'
           },
           {
             t: 'fill',
@@ -556,14 +521,9 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'Em `CREATE FUNCTION ... AS $$ ... $$ LANGUAGE plpgsql;`, para que servem os `$$`?',
-            opts: [
-              'Delimitam o corpo da função como texto, sem precisar escapar aspas simples',
-              'Marcam variáveis de ambiente',
-              'Indicam parâmetros posicionais',
-              'Comentam o código'
-            ],
+            opts: ['Delimitam o corpo da função como um texto', 'Marcam as variáveis de ambiente da função', 'Indicam os parâmetros posicionais da função', 'Transformam o trecho em um comentário'],
             a: 0,
-            exp: 'É o *dollar quoting*: tudo entre `$$` e `$$` é uma string literal. PL/pgSQL é a linguagem procedural nativa do Postgres.'
+            exp: 'É o *dollar quoting*: tudo entre `$$` e `$$` é uma string literal, sem precisar escapar as aspas simples do corpo. (Parâmetros posicionais são `$1`, `$2`...) PL/pgSQL é a linguagem procedural nativa do Postgres.'
           },
           {
             t: 'fill',
@@ -696,14 +656,9 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'O que acontece se você terminar um comando com `\\G` em vez de `;`?',
-            opts: [
-              'O resultado aparece na vertical, uma coluna por linha',
-              'O comando roda em segundo plano',
-              'O resultado é salvo num arquivo',
-              'O comando é cancelado'
-            ],
+            opts: ['O resultado sai na vertical', 'O comando roda em segundo plano', 'O resultado é salvo num arquivo', 'O comando é cancelado sem rodar'],
             a: 0,
-            exp: '`\\G` é ótimo para tabelas com muitas colunas, como em `SHOW CREATE TABLE pedidos\\G`.'
+            exp: 'Com `\\G`, cada linha do resultado sai na vertical, uma coluna por linha. É ótimo para tabelas com muitas colunas, como em `SHOW CREATE TABLE pedidos\\G`.'
           },
           {
             t: 'mc',
@@ -767,33 +722,23 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'Com o `sql_mode` padrão, qual o resultado desta linha no MySQL?',
             code: 'SELECT \'a\' || \'b\';',
-            opts: ['0, porque as duas barras são o operador OU lógico', '\'ab\'', 'NULL', 'Erro de sintaxe'],
+            opts: ['0, porque `||` é o OU lógico', '\'ab\', porque `||` concatena', 'NULL, porque texto não é booleano', 'Erro de sintaxe no operador'],
             a: 0,
             exp: 'No MySQL, as duas barras são sinônimo (obsoleto) de `OR`; os textos viram 0 e o resultado é 0. Só concatenam se o `sql_mode` incluir `PIPES_AS_CONCAT`. Use `CONCAT()`.'
           },
           {
             t: 'mc',
             q: 'Sua tabela tem uma coluna chamada `order` (palavra reservada). Como consultá-la no MySQL?',
-            opts: [
-              'SELECT `order` FROM vendas;',
-              'SELECT [order] FROM vendas;',
-              'SELECT "order" FROM vendas;',
-              'SELECT order FROM vendas;'
-            ],
+            opts: ['`` SELECT `order` FROM vendas; ``', '`` SELECT [order] FROM vendas; ``', '`` SELECT "order" FROM vendas; ``', '`` SELECT order FROM vendas; ``'],
             a: 0,
             exp: 'O MySQL usa crases para identificadores. Aspas duplas, por padrão, criam um **texto** (a menos que o `sql_mode` tenha `ANSI_QUOTES`). Colchetes são do SQL Server.'
           },
           {
             t: 'mc',
             q: 'Com a configuração padrão do MySQL 8, `WHERE nome = \'ana souza\'` encontra "Ana Souza"?',
-            opts: [
-              'Sim: a collation padrão (utf8mb4_0900_ai_ci) ignora maiúsculas e acentos',
-              'Não: o MySQL sempre diferencia maiúsculas',
-              'Só se a coluna for TEXT',
-              'Só com LIKE'
-            ],
+            opts: ['Sim: a collation padrão ignora maiúsculas', 'Não: o MySQL sempre diferencia maiúsculas', 'Só se a coluna for do tipo TEXT', 'Só se a busca usar LIKE'],
             a: 0,
-            exp: 'O sufixo `ai_ci` quer dizer *accent insensitive, case insensitive*. Por isso "José" = "jose" também é verdadeiro. Para diferenciar, use uma collation `_bin` ou `_cs`.'
+            exp: 'A collation padrão do MySQL 8 é `utf8mb4_0900_ai_ci`, e o sufixo `ai_ci` quer dizer *accent insensitive, case insensitive*. Por isso "José" = "jose" também é verdadeiro. Para diferenciar, use uma collation `_bin` ou `_cs`.'
           },
           {
             t: 'mc',
@@ -838,12 +783,7 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: '`WHERE estado = "SP"` funciona no MySQL padrão?',
-            opts: [
-              'Funciona, porque aspas duplas viram texto por padrão; mas o portável é usar aspas simples',
-              'Não funciona: aspas duplas sempre são nomes de coluna',
-              'Só funciona em colunas CHAR',
-              'Dá erro de sintaxe'
-            ],
+            opts: ['Funciona: aspas duplas viram texto por padrão', 'Não: aspas duplas sempre são nomes de coluna', 'Só funciona em colunas do tipo CHAR', 'Dá erro de sintaxe nas aspas'],
             a: 0,
             exp: 'O MySQL aceita textos entre aspas duplas, mas em PostgreSQL, Oracle e SQL Server isso seria um nome de coluna. Use aspas simples e seu SQL roda em qualquer lugar.'
           },
@@ -930,14 +870,9 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'No MySQL, qual a diferença entre `NOW()` e `SYSDATE()`?',
-            opts: [
-              'NOW() devolve o instante em que a instrução começou; SYSDATE() devolve o instante exato em que é avaliada',
-              'São idênticas',
-              'SYSDATE() devolve só a data',
-              'NOW() está em UTC e SYSDATE() no fuso local'
-            ],
+            opts: ['NOW() fixa o início da instrução; SYSDATE() não', 'São idênticas: duas formas do mesmo valor', 'SYSDATE() devolve só a data, sem a hora', 'NOW() está em UTC e SYSDATE() no fuso local'],
             a: 0,
-            exp: 'Numa instrução demorada, `NOW()` fica constante e `SYSDATE()` muda. (No Oracle, `SYSDATE` é a data e hora atual do servidor.)'
+            exp: '`NOW()` devolve o instante em que a instrução começou; `SYSDATE()`, o instante exato em que é avaliada. Numa instrução demorada, `NOW()` fica constante e `SYSDATE()` muda. (No Oracle, `SYSDATE` é a data e hora atual do servidor.)'
           },
           {
             t: 'mc',
@@ -981,50 +916,30 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'No exemplo, o que é `novo`?',
             code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10) AS novo\nON DUPLICATE KEY UPDATE qtd = estoque.qtd + novo.qtd;',
-            opts: [
-              'Um apelido para a linha que tentou entrar (a forma recomendada hoje)',
-              'Uma tabela temporária',
-              'Uma variável de sessão',
-              'O nome do índice único'
-            ],
+            opts: ['Um apelido para a linha que tentou entrar', 'Uma tabela temporária criada pelo INSERT', 'Uma variável de sessão com a linha nova', 'O nome do índice único em conflito'],
             a: 0,
             exp: 'O apelido de linha substitui a função `VALUES(qtd)`, que está obsoleta e pode ser removida numa versão futura. É o equivalente ao `EXCLUDED` do PostgreSQL: `estoque.qtd` é o valor gravado e `novo.qtd`, o que veio no INSERT.'
           },
           {
             t: 'mc',
             q: 'Por que `REPLACE INTO` pode ser perigoso como upsert?',
-            opts: [
-              'Ele apaga a linha antiga e insere a nova: colunas não informadas voltam ao valor padrão',
-              'Ele não funciona com AUTO_INCREMENT',
-              'Ele duplica a linha',
-              'Ele trava o banco inteiro'
-            ],
+            opts: ['Apaga a linha antiga: o que não veio volta ao padrão', 'Não funciona em tabelas com AUTO_INCREMENT', 'Duplica a linha em vez de substituir', 'Trava o banco inteiro durante o upsert'],
             a: 0,
             exp: '`REPLACE` é "DELETE + INSERT". Gatilhos de DELETE disparam e chaves estrangeiras com `ON DELETE CASCADE` podem apagar linhas filhas.'
           },
           {
             t: 'mc',
             q: 'O que faz `INSERT IGNORE`?',
-            opts: [
-              'Transforma erros (como chave duplicada) em avisos e pula as linhas problemáticas',
-              'Ignora as colunas NULL',
-              'Insere sem verificar o tipo dos dados',
-              'Insere sem gravar no log'
-            ],
+            opts: ['Vira os erros em avisos e pula as linhas', 'Ignora as colunas NULL ao inserir', 'Insere sem verificar o tipo dos dados', 'Insere sem gravar nada no log binário'],
             a: 0,
-            exp: 'É prático, mas esconde outros problemas também (como valores convertidos). Confira `SHOW WARNINGS` depois.'
+            exp: 'Erros como chave duplicada viram avisos, e as linhas problemáticas ficam de fora. É prático, mas esconde outros problemas também (como valores convertidos). Confira `SHOW WARNINGS` depois.'
           },
           {
             t: 'mc',
             q: 'Como obter o id gerado por um INSERT no MySQL?',
-            opts: [
-              'Com LAST_INSERT_ID(), pois o MySQL não tem a cláusula RETURNING',
-              'INSERT ... RETURNING id',
-              'INSERT ... OUTPUT inserted.id',
-              'INSERT ... RETURNING id INTO @id'
-            ],
+            opts: ['SELECT LAST_INSERT_ID();', 'INSERT ... RETURNING id;', 'INSERT ... OUTPUT inserted.id;', 'SELECT SCOPE_IDENTITY();'],
             a: 0,
-            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim, em INSERT e DELETE). `LAST_INSERT_ID()` é por conexão, então não pega o id de outro usuário; os drivers também expõem o último id gerado.'
+            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim, em INSERT e DELETE), e `OUTPUT` e `SCOPE_IDENTITY()` são do SQL Server. `LAST_INSERT_ID()` é por conexão, então não pega o id de outro usuário; os drivers também expõem o último id gerado.'
           },
           {
             t: 'fill',
@@ -1036,14 +951,9 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'Um relatório com `GROUP_CONCAT` veio com textos cortados. O que provavelmente aconteceu?',
-            opts: [
-              'O resultado passou do limite group_concat_max_len (padrão: 1024 bytes)',
-              'GROUP_CONCAT só junta 10 valores',
-              'O separador era longo demais',
-              'Faltou um ORDER BY'
-            ],
+            opts: ['Passou do limite group_concat_max_len', 'GROUP_CONCAT só junta 10 valores', 'O separador era longo demais', 'Faltou um ORDER BY dentro dele'],
             a: 0,
-            exp: 'O MySQL corta o texto sem erro (só com aviso). Aumente com `SET SESSION group_concat_max_len = 100000;`.'
+            exp: 'O limite `group_concat_max_len` é de 1024 bytes por padrão, e o MySQL corta o texto sem erro (só com aviso). Aumente com `SET SESSION group_concat_max_len = 100000;`.'
           },
           {
             t: 'mc',
@@ -1124,14 +1034,9 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'O que sobra gravado depois disto no MySQL?',
             code: 'START TRANSACTION;\nINSERT INTO logs (msg) VALUES (\'teste\');\nCREATE TABLE x (id INT);\nROLLBACK;',
-            opts: [
-              'O INSERT e a tabela x: o CREATE TABLE fez commit implícito antes de rodar',
-              'Nada: o ROLLBACK desfaz tudo',
-              'Só a tabela x',
-              'Só o INSERT'
-            ],
+            opts: ['O INSERT e a tabela x', 'Nada: o ROLLBACK desfaz tudo', 'Só a tabela x', 'Só o INSERT'],
             a: 0,
-            exp: 'No MySQL, comandos DDL (CREATE, ALTER, DROP) confirmam a transação aberta. Por isso o ROLLBACK não encontra mais nada para desfazer.'
+            exp: 'No MySQL, comandos DDL (CREATE, ALTER, DROP) fazem commit implícito da transação aberta antes de rodar: o INSERT foi confirmado junto. Por isso o ROLLBACK não encontra mais nada para desfazer.'
           },
           {
             t: 'order',
@@ -1147,12 +1052,7 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'No MySQL, `\'analista\'@\'localhost\'` e `\'analista\'@\'%\'` são:',
-            opts: [
-              'Contas diferentes: o usuário é identificado pelo nome e pelo host de origem',
-              'A mesma conta escrita de dois jeitos',
-              'Um usuário e um grupo',
-              'Um erro de sintaxe'
-            ],
+            opts: ['Contas diferentes: o host faz parte da conta', 'A mesma conta escrita de dois jeitos', 'Um usuário e um grupo de usuários', 'Um erro de sintaxe no nome'],
             a: 0,
             exp: '`%` aceita conexões de qualquer host; `localhost` só da própria máquina. Cada conta tem senha e privilégios próprios.'
           },
@@ -1173,12 +1073,7 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'Para que serve `ANALYZE TABLE pedidos;` no MySQL?',
-            opts: [
-              'Atualiza as estatísticas de distribuição dos índices usadas pelo otimizador',
-              'Mostra o plano de execução',
-              'Verifica e corrige tabelas corrompidas',
-              'Reconstrói a tabela para liberar espaço'
-            ],
+            opts: ['Atualiza as estatísticas usadas pelo otimizador', 'Mostra o plano de execução da consulta', 'Verifica e corrige tabelas corrompidas', 'Reconstrói a tabela para liberar espaço'],
             a: 0,
             exp: 'Estatísticas desatualizadas levam a planos ruins. Para reconstruir e liberar espaço, o comando é `OPTIMIZE TABLE`.'
           },
@@ -1278,12 +1173,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'No sqlcmd você digitou `SELECT name FROM sys.databases;` e apertou Enter, mas nada apareceu e o prompt mudou para `2>`. Por quê?',
-            opts: [
-              'O sqlcmd acumula o lote e só envia ao servidor quando você digita GO',
-              'Faltou o ponto e vírgula',
-              'Você não tem permissão',
-              'O banco está fora do ar'
-            ],
+            opts: ['O sqlcmd só envia o lote quando vem o GO', 'Faltou o ponto e vírgula no fim', 'Você não tem permissão no banco', 'O servidor está fora do ar'],
             a: 0,
             exp: 'O número no prompt é a linha do lote atual. O `;` termina a instrução, mas quem dispara o envio é o `GO`.'
           },
@@ -1297,14 +1187,9 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'O que é exatamente o `GO`?',
-            opts: [
-              'Um separador de lotes reconhecido pelas ferramentas (sqlcmd, SSMS); não é um comando T-SQL',
-              'Um comando T-SQL que confirma a transação',
-              'Um sinônimo de COMMIT',
-              'Uma palavra para iniciar procedures'
-            ],
+            opts: ['Um separador de lotes das ferramentas, não T-SQL', 'Um comando T-SQL que confirma a transação', 'Um sinônimo de COMMIT no servidor', 'Uma palavra para iniciar procedures'],
             a: 0,
-            exp: 'O servidor nunca recebe o `GO`. Por isso ele não pode aparecer dentro de uma procedure, e variáveis declaradas antes de um GO deixam de existir depois dele.'
+            exp: 'O `GO` é reconhecido pelas ferramentas (sqlcmd, SSMS), e o servidor nunca o recebe. Por isso ele não pode aparecer dentro de uma procedure, e variáveis declaradas antes de um GO deixam de existir depois dele.'
           },
           {
             t: 'fill',
@@ -1342,21 +1227,16 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'No nome `loja.dbo.clientes`, o que é `dbo`?',
-            opts: [
-              'O schema padrão (database owner)',
-              'O nome do servidor',
-              'O usuário conectado',
-              'O tipo da tabela'
-            ],
+            opts: ['O schema padrão', 'O nome do servidor', 'O usuário conectado', 'O tipo da tabela'],
             a: 0,
-            exp: 'O nome completo é servidor.banco.schema.objeto. Se você não informa o schema, o SQL Server procura no schema padrão do seu usuário, geralmente `dbo`.'
+            exp: '`dbo` (de *database owner*) é o schema padrão. O nome completo é servidor.banco.schema.objeto; se você não informa o schema, o SQL Server procura no schema padrão do seu usuário, geralmente `dbo`.'
           },
           {
             t: 'mc',
             q: 'No comando `sqlcmd -S localhost -U sa -d loja`, o que é `-S`?',
-            opts: ['O servidor (e instância) de destino', 'A senha', 'O schema', 'Modo silencioso'],
+            opts: ['O servidor de destino', 'A senha do login', 'O schema padrão', 'O modo silencioso'],
             a: 0,
-            exp: '`-S` é o servidor, `-U` o login, `-d` o banco inicial. A senha é perguntada se você não usar `-P` (e é melhor não deixá-la no histórico).'
+            exp: '`-S` é o servidor (e a instância, se houver), `-U` o login, `-d` o banco inicial. A senha é perguntada se você não usar `-P` (e é melhor não deixá-la no histórico).'
           },
           {
             t: 'match',
@@ -1420,19 +1300,14 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             t: 'mc',
             q: 'O que acontece aqui?',
             code: 'SELECT \'Pedido \' + 42;',
-            opts: [
-              'Erro de conversão: o SQL Server tenta transformar o texto em número',
-              '\'Pedido 42\'',
-              '42',
-              'NULL'
-            ],
+            opts: ['Erro de conversão', '\'Pedido 42\'', '42', 'NULL'],
             a: 0,
-            exp: 'Pela precedência de tipos, `int` "ganha" de `varchar`, e "Pedido " não vira número. Use `CONCAT(\'Pedido \', 42)` ou converta: `CAST(42 AS varchar(10))`.'
+            exp: 'Pela precedência de tipos, `int` "ganha" de `varchar`: o SQL Server tenta transformar o texto em número, e "Pedido " não vira número. Use `CONCAT(\'Pedido \', 42)` ou converta: `CAST(42 AS varchar(10))`.'
           },
           {
             t: 'mc',
             q: 'Qual destas formas **não** funciona no SQL Server para uma coluna chamada Nome Completo?',
-            opts: ['`Nome Completo`', '[Nome Completo]', '"Nome Completo"'],
+            opts: ['`` `Nome Completo` ``', '`` [Nome Completo] ``', '`` "Nome Completo" ``'],
             a: 0,
             exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON` (o padrão), aspas duplas. Crases são do MySQL.'
           },
@@ -1447,14 +1322,9 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Para que serve o `N` em `WHERE cidade = N\'São Paulo\'`?',
-            opts: [
-              'Marca o texto como Unicode (NVARCHAR), preservando acentos e outros alfabetos',
-              'Indica que o valor pode ser NULL',
-              'Torna a comparação sem diferenciar maiúsculas',
-              'Converte para número'
-            ],
+            opts: ['Marca o texto como Unicode (NVARCHAR)', 'Indica que o valor pode ser NULL', 'Faz a comparação ignorar maiúsculas', 'Converte o texto para número'],
             a: 0,
-            exp: 'Sem o `N`, o literal é `VARCHAR` e caracteres fora da página de código podem virar "?". Para colunas NVARCHAR, use sempre `N\'...\'`.'
+            exp: 'Com o `N`, o literal é NVARCHAR e preserva acentos e outros alfabetos. Sem ele, o literal é `VARCHAR` e caracteres fora da página de código podem virar "?". Para colunas NVARCHAR, use sempre `N\'...\'`.'
           },
           {
             t: 'mc',
@@ -1500,14 +1370,9 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Depois de um INSERT, por que se prefere `SCOPE_IDENTITY()` a `@@IDENTITY`?',
-            opts: [
-              'SCOPE_IDENTITY() só considera o seu escopo; @@IDENTITY pode devolver um id gerado por um gatilho',
-              '@@IDENTITY está em UTC',
-              'SCOPE_IDENTITY() funciona em todas as tabelas ao mesmo tempo',
-              'São idênticas'
-            ],
+            opts: ['SCOPE_IDENTITY() ignora ids gerados por gatilhos', '@@IDENTITY só funciona dentro de procedures', 'SCOPE_IDENTITY() vale para todas as tabelas', 'São idênticas; só muda o nome'],
             a: 0,
-            exp: 'Se um gatilho inserir numa tabela de auditoria, `@@IDENTITY` devolve o id da auditoria. Outra opção moderna é `OUTPUT inserted.id`.'
+            exp: '`SCOPE_IDENTITY()` só considera o seu escopo. Se um gatilho inserir numa tabela de auditoria, `@@IDENTITY` devolve o id da auditoria. Outra opção moderna é `OUTPUT inserted.id`.'
           },
           {
             t: 'fill',
@@ -1534,14 +1399,9 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Qual a diferença entre `GETDATE()` e `SYSDATETIME()`?',
-            opts: [
-              'GETDATE() devolve DATETIME (precisão de ~3 ms); SYSDATETIME() devolve DATETIME2 (até 100 nanossegundos)',
-              'GETDATE() devolve só a data',
-              'SYSDATETIME() devolve em UTC',
-              'Nenhuma'
-            ],
+            opts: ['GETDATE() é DATETIME; SYSDATETIME(), DATETIME2', 'GETDATE() devolve só a data, sem hora', 'SYSDATETIME() devolve sempre em UTC', 'Nenhuma: são sinônimos'],
             a: 0,
-            exp: 'Para código novo, prefira `DATETIME2` e `SYSDATETIME()`. Para UTC existem `GETUTCDATE()` e `SYSUTCDATETIME()`.'
+            exp: '`DATETIME` tem precisão de cerca de 3 ms; `DATETIME2`, de até 100 nanossegundos. Para código novo, prefira `DATETIME2` e `SYSDATETIME()`. Para UTC existem `GETUTCDATE()` e `SYSUTCDATETIME()`.'
           },
           {
             t: 'mc',
@@ -1642,36 +1502,21 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Num SQL Server 2016, `STRING_AGG` dá erro. Por quê?',
-            opts: [
-              'STRING_AGG só existe a partir do SQL Server 2017; antes se usava o truque FOR XML PATH',
-              'É preciso habilitar com sp_configure',
-              'STRING_AGG só funciona com NVARCHAR(MAX)',
-              'O nome correto é GROUP_CONCAT'
-            ],
+            opts: ['Só existe a partir do SQL Server 2017', 'É preciso habilitar com sp_configure', 'Só funciona com NVARCHAR(MAX)', 'O nome correto é GROUP_CONCAT'],
             a: 0,
-            exp: 'Em bancos antigos você vai ver `STUFF((SELECT \', \' + nome ... FOR XML PATH(\'\')), 1, 2, \'\')`. É feio, mas funcionava.'
+            exp: '`STRING_AGG` chegou no SQL Server 2017. Em bancos antigos você vai ver o truque com FOR XML PATH: `STUFF((SELECT \', \' + nome ... FOR XML PATH(\'\')), 1, 2, \'\')`. É feio, mas funcionava.'
           },
           {
             t: 'mc',
             q: 'Como escrever uma CTE recursiva no SQL Server?',
-            opts: [
-              'Só com WITH (a palavra RECURSIVE dá erro), e a instrução anterior precisa terminar com ;',
-              'Com WITH RECURSIVE',
-              'Com CONNECT BY',
-              'SQL Server não tem CTE recursiva'
-            ],
+            opts: ['Só com WITH; a palavra RECURSIVE dá erro', 'Com WITH RECURSIVE, como no padrão', 'Com CONNECT BY, como no Oracle', 'O SQL Server não tem CTE recursiva'],
             a: 0,
             exp: 'O SQL Server detecta a recursão sozinho. Se houver outra instrução antes do WITH no mesmo lote, ela precisa terminar com `;` (por isso muita gente escreve `;WITH`).'
           },
           {
             t: 'mc',
             q: 'Sua CTE recursiva falhou ao passar de 100 níveis. Como liberar mais níveis?',
-            opts: [
-              'Acrescentando OPTION (MAXRECURSION 500) no fim da consulta (0 = sem limite)',
-              'SET RECURSION ON',
-              'Usando WITH RECURSIVE',
-              'Não há como: 100 é fixo'
-            ],
+            opts: ['Com OPTION (MAXRECURSION 500) no fim', 'Com SET RECURSION ON antes da consulta', 'Trocando WITH por WITH RECURSIVE', 'Não há como: 100 é fixo'],
             a: 0,
             exp: 'O limite padrão de 100 protege contra laços infinitos. O máximo configurável é 32767, ou 0 para ilimitado.'
           },
@@ -1734,26 +1579,16 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'O que `SET STATISTICS IO ON;` mostra depois de cada consulta?',
-            opts: [
-              'Quantas páginas foram lidas (leituras lógicas e físicas) em cada tabela',
-              'O plano em XML',
-              'As travas abertas',
-              'O uso de CPU do servidor inteiro'
-            ],
+            opts: ['Quantas páginas cada tabela leu', 'O plano de execução em XML', 'As travas abertas pela consulta', 'O uso de CPU do servidor inteiro'],
             a: 0,
-            exp: 'Leituras lógicas são ótimas para comparar duas versões de uma consulta. `SET STATISTICS TIME ON` mostra os tempos.'
+            exp: 'Ele mostra as leituras lógicas (do cache) e físicas (do disco) de cada tabela. Leituras lógicas são ótimas para comparar duas versões de uma consulta. `SET STATISTICS TIME ON` mostra os tempos.'
           },
           {
             t: 'mc',
             q: 'Sobre índices **clustered** no SQL Server, o que é verdade?',
-            opts: [
-              'Só pode haver um por tabela, porque ele define a ordem em que as linhas são guardadas',
-              'Podem existir quantos você quiser',
-              'Eles não ocupam espaço',
-              'Só servem para colunas de texto'
-            ],
+            opts: ['Só pode haver um por tabela', 'Podem existir quantos você quiser', 'Eles não ocupam espaço em disco', 'Só servem para colunas de texto'],
             a: 0,
-            exp: 'A PRIMARY KEY cria um índice clustered por padrão (se ainda não houver um). Os demais são *nonclustered* e apontam para a chave do clustered.'
+            exp: 'Só pode haver um porque ele define a ordem em que as linhas são guardadas. A PRIMARY KEY cria um índice clustered por padrão (se ainda não houver um). Os demais são *nonclustered* e apontam para a chave do clustered.'
           },
           {
             t: 'fill',
@@ -1776,14 +1611,9 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Qual a diferença entre LOGIN e USER no SQL Server?',
-            opts: [
-              'LOGIN autentica no servidor; USER é o mapeamento desse login dentro de um banco específico',
-              'São a mesma coisa',
-              'USER é só para Windows',
-              'LOGIN é um papel de administrador'
-            ],
+            opts: ['LOGIN entra no servidor; USER, num banco', 'São a mesma coisa com dois nomes', 'USER é só para contas do Windows', 'LOGIN é um papel de administrador'],
             a: 0,
-            exp: 'Um login pode ter usuários em vários bancos, cada um com permissões diferentes.'
+            exp: 'O LOGIN autentica no servidor; o USER é o mapeamento desse login dentro de um banco específico. Um login pode ter usuários em vários bancos, cada um com permissões diferentes.'
           },
           {
             t: 'fill',
@@ -1803,24 +1633,14 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             t: 'mc',
             q: 'Para que serve o bloco abaixo?',
             code: 'BEGIN TRY\n  BEGIN TRAN;\n  UPDATE contas SET saldo = saldo - 100 WHERE id = 2;\n  UPDATE contas SET saldo = saldo + 100 WHERE id = 1;\n  COMMIT;\nEND TRY\nBEGIN CATCH\n  IF @@TRANCOUNT > 0 ROLLBACK;\nEND CATCH;',
-            opts: [
-              'Tratar erros: se algo falhar no TRY, o CATCH desfaz a transação',
-              'Testar a velocidade da consulta',
-              'Repetir a transferência até dar certo',
-              'Criar uma procedure'
-            ],
+            opts: ['Tratar erros: o CATCH desfaz a transação', 'Testar a velocidade da transferência', 'Repetir a transferência até dar certo', 'Criar uma procedure de transferência'],
             a: 0,
             exp: '`TRY...CATCH` é o tratamento de erros do T-SQL. Dentro do CATCH, `ERROR_MESSAGE()` diz o que aconteceu e `THROW` repassa o erro.'
           },
           {
             t: 'mc',
             q: 'Uma consulta ficou lenta depois de uma carga enorme de dados. O que `UPDATE STATISTICS dbo.pedidos;` pode resolver?',
-            opts: [
-              'Atualiza as estatísticas que o otimizador usa para estimar linhas e escolher o plano',
-              'Reconstrói a tabela do zero',
-              'Apaga o cache de dados',
-              'Cria os índices que faltam'
-            ],
+            opts: ['Refaz as estatísticas que o otimizador usa', 'Reconstrói a tabela e os índices do zero', 'Apaga o cache de dados da tabela', 'Cria os índices que estão faltando'],
             a: 0,
             exp: 'O SQL Server atualiza estatísticas automaticamente, mas depois de grandes cargas elas podem ficar para trás e gerar planos ruins.'
           }
@@ -1937,26 +1757,16 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'No Oracle, qual a relação entre usuário e schema?',
-            opts: [
-              'Cada usuário tem um schema com o mesmo nome; os objetos que ele cria ficam lá',
-              'Não há relação',
-              'Um schema agrupa vários bancos',
-              'Schema é só um apelido para tablespace'
-            ],
+            opts: ['Cada usuário tem um schema com o seu nome', 'Não há relação entre os dois', 'Um schema agrupa vários bancos', 'Schema é só um apelido para tablespace'],
             a: 0,
-            exp: 'Por isso `loja.pedidos` significa "a tabela pedidos do usuário LOJA". Para trabalhar em outro schema sem prefixo existe `ALTER SESSION SET CURRENT_SCHEMA = loja;`.'
+            exp: 'Os objetos que o usuário cria ficam no schema dele. Por isso `loja.pedidos` significa "a tabela pedidos do usuário LOJA". Para trabalhar em outro schema sem prefixo existe `ALTER SESSION SET CURRENT_SCHEMA = loja;`.'
           },
           {
             t: 'mc',
             q: 'Por que `SELECT table_name FROM user_tables WHERE table_name = \'clientes\';` não encontra nada?',
-            opts: [
-              'O Oracle guarda nomes sem aspas em MAIÚSCULAS: o certo é CLIENTES',
-              'A tabela está em outro banco',
-              'user_tables só lista views',
-              'Faltou FROM DUAL'
-            ],
+            opts: ['Sem aspas, o nome é guardado em MAIÚSCULAS', 'A tabela está em outro banco do servidor', 'user_tables só lista as views do usuário', 'Faltou o FROM DUAL no fim da consulta'],
             a: 0,
-            exp: '`CREATE TABLE clientes` vira `CLIENTES` no dicionário. É o contrário do PostgreSQL, que guarda em minúsculas.'
+            exp: '`CREATE TABLE clientes` vira `CLIENTES` no dicionário, então o certo é `table_name = \'CLIENTES\'`. É o contrário do PostgreSQL, que guarda em minúsculas.'
           },
           {
             t: 'match',
@@ -1973,12 +1783,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Em `sqlplus ana@//localhost:1521/FREEPDB1`, o que é `FREEPDB1`?',
-            opts: [
-              'O nome de serviço do banco plugável (PDB) ao qual você vai se conectar',
-              'A senha',
-              'O nome da tabela inicial',
-              'O fuso horário'
-            ],
+            opts: ['O serviço do banco plugável (PDB)', 'A senha do usuário ana', 'O nome da tabela inicial', 'O fuso horário da sessão'],
             a: 0,
             exp: 'O Oracle moderno é um contêiner (CDB) com bancos plugáveis (PDBs), e você se conecta ao PDB pelo nome de serviço. Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
           },
@@ -2017,20 +1822,15 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Num Oracle 11g, `FETCH FIRST` dá erro. Qual a alternativa?',
-            opts: ['Usar ROWNUM numa subconsulta já ordenada', 'Usar LIMIT', 'Usar TOP', 'Não há como limitar'],
+            opts: ['Usar ROWNUM numa subconsulta já ordenada', 'Usar LIMIT no fim da consulta', 'Usar TOP logo depois do SELECT', 'Usar ROWNUM no mesmo WHERE do ORDER BY'],
             a: 0,
-            exp: 'Antes do 12c: `SELECT * FROM (SELECT nome FROM clientes ORDER BY nome) WHERE ROWNUM <= 5;`. O Oracle nunca teve `LIMIT` nem `TOP`.'
+            exp: 'Antes do 12c: `SELECT * FROM (SELECT nome FROM clientes ORDER BY nome) WHERE ROWNUM <= 5;`. Com ROWNUM no mesmo nível do ORDER BY, o corte acontece antes da ordenação. O Oracle nunca teve `LIMIT` nem `TOP`.'
           },
           {
             t: 'mc',
             q: 'O que esta consulta devolve?',
             code: 'SELECT nome, preco FROM produtos\nWHERE ROWNUM <= 3\nORDER BY preco DESC;',
-            opts: [
-              'Três linhas quaisquer, depois ordenadas por preço (não necessariamente as mais caras)',
-              'Os três produtos mais caros',
-              'Erro de sintaxe',
-              'Os três mais baratos'
-            ],
+            opts: ['Três linhas quaisquer, ordenadas depois', 'Os três produtos mais caros', 'Os três produtos mais baratos', 'Erro: ROWNUM não aceita ORDER BY'],
             a: 0,
             exp: 'O `ROWNUM` é atribuído **antes** do ORDER BY. Para pegar os mais caros: ordene numa subconsulta e filtre por ROWNUM fora, ou use FETCH FIRST (12c+).'
           },
@@ -2046,43 +1846,28 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             t: 'mc',
             q: 'Você gravou `\'\'` (texto vazio) na coluna `telefone`. O que o SELECT encontra?',
             code: 'INSERT INTO tutores (nome, telefone) VALUES (\'Ana\', \'\');\nSELECT nome FROM tutores WHERE telefone = \'\';',
-            opts: [
-              'Não encontra nada: no Oracle, texto vazio é guardado como NULL; use IS NULL',
-              'Encontra a linha normalmente',
-              'Dá erro de tipo',
-              'Encontra todas as linhas'
-            ],
+            opts: ['Não encontra: \'\' vira NULL no Oracle', 'Encontra a linha normalmente', 'Dá erro de tipo na comparação', 'Encontra todas as linhas da tabela'],
             a: 0,
-            exp: 'É uma das maiores pegadinhas do Oracle: `\'\'` vira NULL, e `= NULL` nunca é verdadeiro.'
+            exp: 'É uma das maiores pegadinhas do Oracle: texto vazio é guardado como NULL, e `= NULL` nunca é verdadeiro. Use `IS NULL`.'
           },
           {
             t: 'mc',
             q: 'O que acontece com `SELECT CONCAT(\'a\', \'b\', \'c\') FROM DUAL;` no Oracle?',
-            opts: ['Erro: no Oracle, CONCAT aceita exatamente 2 argumentos', '\'abc\'', '\'ab\'', 'NULL'],
+            opts: ['Erro: CONCAT aceita só 2 argumentos', '\'abc\', como nos outros bancos', '\'ab\': o 3º argumento é ignorado', 'NULL, por excesso de argumentos'],
             a: 0,
             exp: 'Para juntar mais pedaços, use o operador de duas barras ou aninhe: `CONCAT(CONCAT(\'a\', \'b\'), \'c\')`.'
           },
           {
             t: 'mc',
             q: 'No Oracle, `WHERE nome = \'ana souza\'` encontra \'Ana Souza\'?',
-            opts: [
-              'Não: a comparação diferencia maiúsculas por padrão; use UPPER(nome) = UPPER(...)',
-              'Sim, sempre',
-              'Só com LIKE',
-              'Só se a coluna for CHAR'
-            ],
+            opts: ['Não: a comparação diferencia maiúsculas', 'Sim: o Oracle ignora maiúsculas', 'Só se a busca usar LIKE', 'Só se a coluna for CHAR'],
             a: 0,
-            exp: 'Diferentemente do MySQL e de muitas instalações do SQL Server, o Oracle compara textos de forma binária por padrão.'
+            exp: 'Diferentemente do MySQL e de muitas instalações do SQL Server, o Oracle compara textos de forma binária por padrão. Para ignorar maiúsculas, compare `UPPER(nome) = UPPER(\'ana souza\')`.'
           },
           {
             t: 'mc',
             q: 'Como guardar verdadeiro/falso numa tabela Oracle?',
-            opts: [
-              'Antes do 23ai, com NUMBER(1) ou CHAR(1); desde o 23ai existe o tipo BOOLEAN',
-              'Sempre com BOOLEAN',
-              'Com BIT',
-              'Com TINYINT(1)'
-            ],
+            opts: ['NUMBER(1) ou CHAR(1); BOOLEAN só desde o 23ai', 'Sempre com BOOLEAN, em qualquer versão', 'Com BIT, como no SQL Server', 'Com TINYINT(1), como no MySQL'],
             a: 0,
             exp: 'O PL/SQL sempre teve BOOLEAN, mas as tabelas só ganharam o tipo no 23ai. Em sistemas legados você verá muito `CHAR(1)` com \'S\'/\'N\'.'
           },
@@ -2148,7 +1933,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'O que faz `SELECT SYSDATE + 7 FROM DUAL;`?',
-            opts: ['Devolve a data e hora de daqui a 7 dias', 'Soma 7 segundos', 'Soma 7 meses', 'Dá erro'],
+            opts: ['Soma 7 dias à data e hora atuais', 'Soma 7 segundos à hora atual', 'Soma 7 meses à data atual', 'Dá erro: DATE não aceita soma'],
             a: 0,
             exp: 'No Oracle, somar números a um DATE conta em **dias**. Frações também valem: `SYSDATE + 1/24` é daqui a uma hora.'
           },
@@ -2162,26 +1947,16 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'O que faz `NVL2(telefone, \'tem\', \'não tem\')`?',
-            opts: [
-              'Devolve \'tem\' se telefone não for NULL e \'não tem\' se for',
-              'Troca NULL por dois valores',
-              'Devolve \'tem\' se for NULL',
-              'Compara duas colunas'
-            ],
+            opts: ['\'tem\' se não for NULL; \'não tem\' se for', 'Troca NULL por dois valores ao mesmo tempo', '\'tem\' se for NULL; \'não tem\' se não for', 'Compara duas colunas e devolve a maior'],
             a: 0,
             exp: '`NVL2(x, se_nao_nulo, se_nulo)`. Equivale a `CASE WHEN telefone IS NOT NULL THEN ... ELSE ... END`.'
           },
           {
             t: 'mc',
             q: 'Por que o Oracle recomenda `VARCHAR2` em vez de `VARCHAR`?',
-            opts: [
-              'VARCHAR está reservado para mudanças futuras de comportamento; VARCHAR2 tem comportamento garantido',
-              'VARCHAR2 guarda o dobro de caracteres',
-              'VARCHAR não aceita acentos',
-              'VARCHAR2 é mais rápido para números'
-            ],
+            opts: ['VARCHAR pode mudar de comportamento no futuro', 'VARCHAR2 guarda o dobro de caracteres', 'VARCHAR não aceita acentos no Oracle', 'VARCHAR2 é mais rápido para números'],
             a: 0,
-            exp: 'Hoje os dois se comportam igual, mas a documentação orienta usar `VARCHAR2`, e é o que você vai ver em todo código Oracle.'
+            exp: 'O Oracle reserva `VARCHAR` para mudanças futuras de comportamento; `VARCHAR2` tem comportamento garantido. Hoje os dois se comportam igual, mas a documentação orienta usar `VARCHAR2`, e é o que você vai ver em todo código Oracle.'
           },
           {
             t: 'fill',
@@ -2194,14 +1969,9 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             t: 'mc',
             q: 'A consulta abaixo deixou de fora pedidos daquele dia. Qual o motivo provável?',
             code: '-- pedidos.data_pedido é DATE; ex.: 01/03/2025 14:32:10\nSELECT id FROM pedidos\nWHERE data_pedido = DATE \'2025-03-01\';',
-            opts: [
-              'No Oracle, DATE guarda também a hora; pedidos às 14h não são iguais à meia-noite',
-              'DATE não aceita literais',
-              'O formato correto é DD/MM',
-              'O Oracle ignora o dia'
-            ],
+            opts: ['O DATE guarda também a hora', 'O DATE não aceita literais', 'O formato correto é DD/MM', 'O Oracle ignora o dia no DATE'],
             a: 0,
-            exp: 'Use uma faixa (`>= DATE \'2025-03-01\' AND < DATE \'2025-03-02\'`) ou `TRUNC(data_pedido) = DATE \'2025-03-01\'` (que atrapalha o uso de índice comum).'
+            exp: 'No Oracle, DATE guarda também a hora: pedidos às 14h não são iguais à meia-noite do dia. Use uma faixa (`>= DATE \'2025-03-01\' AND < DATE \'2025-03-02\'`) ou `TRUNC(data_pedido) = DATE \'2025-03-01\'` (que atrapalha o uso de índice comum).'
           },
           {
             t: 'match',
@@ -2286,51 +2056,31 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Um `LISTAGG` deu `ORA-01489: result of string concatenation is too long`. O que fazer?',
-            opts: [
-              'O resultado passou do limite de VARCHAR2; nas versões atuais, dá para usar ON OVERFLOW TRUNCATE',
-              'Trocar LISTAGG por GROUP_CONCAT',
-              'Aumentar o SET LINESIZE',
-              'Usar DISTINCT no SELECT'
-            ],
+            opts: ['Usar LISTAGG ... ON OVERFLOW TRUNCATE', 'Trocar LISTAGG por GROUP_CONCAT', 'Aumentar o SET LINESIZE do SQL*Plus', 'Usar DISTINCT no SELECT de fora'],
             a: 0,
-            exp: 'Por padrão o limite é 4000 bytes (ou 32767 com `MAX_STRING_SIZE = EXTENDED`). `ON OVERFLOW TRUNCATE` corta e indica quantos valores ficaram de fora.'
+            exp: 'O resultado passou do limite de VARCHAR2: por padrão 4000 bytes (ou 32767 com `MAX_STRING_SIZE = EXTENDED`). Nas versões atuais, `ON OVERFLOW TRUNCATE` corta e indica quantos valores ficaram de fora.'
           },
           {
             t: 'mc',
             q: 'Como o Oracle escreve uma CTE recursiva?',
-            opts: [
-              'Só com WITH, e a lista de colunas é obrigatória: WITH chefes (id, nome, gerente_id) AS (...)',
-              'Com WITH RECURSIVE',
-              'Com WITH, sem lista de colunas',
-              'Não tem; só CONNECT BY'
-            ],
+            opts: ['Só com WITH e com lista de colunas obrigatória', 'Com WITH RECURSIVE, como no padrão', 'Com WITH, sem lista de colunas', 'Não tem: só CONNECT BY'],
             a: 0,
-            exp: 'Sem a lista de colunas o Oracle dá erro (ORA-32039). A palavra RECURSIVE não existe no Oracle.'
+            exp: 'Ex.: `WITH chefes (id, nome, gerente_id) AS (...)`. Sem a lista de colunas o Oracle dá erro (ORA-32039). A palavra RECURSIVE não existe no Oracle.'
           },
           {
             t: 'mc',
             q: 'O que faz esta consulta, típica de código Oracle antigo?',
             code: 'SELECT LEVEL, nome FROM funcionarios\nSTART WITH gerente_id IS NULL\nCONNECT BY PRIOR id = gerente_id;',
-            opts: [
-              'Percorre a hierarquia a partir de quem não tem gerente, mostrando o nível de cada funcionário',
-              'Lista só o CEO',
-              'Junta duas tabelas',
-              'Dá erro: CONNECT BY não existe'
-            ],
+            opts: ['Percorre a hierarquia, com o nível de cada um', 'Lista só quem não tem gerente', 'Junta funcionarios com outra tabela', 'Dá erro: CONNECT BY não existe'],
             a: 0,
-            exp: '`CONNECT BY` é a sintaxe hierárquica própria do Oracle, anterior às CTEs recursivas. `PRIOR` indica o lado "pai" da relação.'
+            exp: '`CONNECT BY` é a sintaxe hierárquica própria do Oracle, anterior às CTEs recursivas: começa em quem não tem gerente (`START WITH`) e desce, e `LEVEL` dá o nível de cada funcionário. `PRIOR` indica o lado "pai" da relação.'
           },
           {
             t: 'mc',
             q: 'Você quer o produto mais caro **de cada categoria** no Oracle. Qual abordagem funciona?',
-            opts: [
-              'ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY preco DESC) numa subconsulta, filtrando rn = 1 por fora',
-              'WHERE ROWNUM = 1 com GROUP BY categoria_id',
-              'ORDER BY preco DESC FETCH FIRST 1 ROW ONLY',
-              'SELECT categoria_id, nome, MAX(preco) ... GROUP BY categoria_id'
-            ],
+            opts: ['ROW_NUMBER() por categoria numa subconsulta, rn = 1 fora', 'WHERE ROWNUM = 1 com GROUP BY categoria_id', 'ORDER BY preco DESC FETCH FIRST 1 ROW ONLY', 'SELECT categoria_id, nome, MAX(preco) ... GROUP BY categoria_id'],
             a: 0,
-            exp: 'O ROWNUM e o FETCH FIRST limitam o resultado **inteiro**, não cada grupo; e `nome` fora do GROUP BY dá erro no Oracle. No Oracle, as funções de janela se chamam **funções analíticas**: é esse o termo para procurar na documentação.'
+            exp: '`ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY preco DESC)` numera dentro de cada categoria, e o filtro `rn = 1` vai na consulta de fora. O ROWNUM e o FETCH FIRST limitam o resultado **inteiro**, não cada grupo; e `nome` fora do GROUP BY dá erro no Oracle. No Oracle, as funções de janela se chamam **funções analíticas**: é esse o termo para procurar na documentação.'
           },
           {
             t: 'mc',
@@ -2348,12 +2098,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Num Oracle 19c, seu script começa com `DROP TABLE IF EXISTS temp_carga;` e falha. Como o código Oracle tradicional resolve?',
-            opts: [
-              'Um bloco PL/SQL que tenta o DROP e ignora só o erro de "tabela não existe" (ORA-00942)',
-              'DROP TABLE temp_carga CASCADE;',
-              'TRUNCATE TABLE IF EXISTS temp_carga;',
-              'DELETE FROM temp_carga;'
-            ],
+            opts: ['Bloco PL/SQL que ignora só o erro ORA-00942', 'DROP TABLE temp_carga CASCADE;', 'TRUNCATE TABLE IF EXISTS temp_carga;', 'DELETE FROM temp_carga;'],
             a: 0,
             exp: '`IF [NOT] EXISTS` só chegou nas versões mais novas. No 19c: `BEGIN EXECUTE IMMEDIATE \'DROP TABLE temp_carga\'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;`. Engolir **qualquer** erro (`WHEN OTHERS THEN NULL`) esconderia problemas reais, como falta de permissão.'
           }
@@ -2391,26 +2136,16 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Você fez `INSERT` e depois `CREATE TABLE`. Em seguida, `ROLLBACK`. O que acontece com o INSERT?',
-            opts: [
-              'Fica gravado: DDL faz commit implícito no Oracle',
-              'É desfeito',
-              'Dá erro',
-              'Fica pendente até o EXIT'
-            ],
+            opts: ['Fica gravado: o DDL fez commit', 'É desfeito pelo ROLLBACK', 'Dá erro no ROLLBACK', 'Fica pendente até o EXIT'],
             a: 0,
             exp: 'Como no MySQL, qualquer DDL confirma a transação aberta. No PostgreSQL e no SQL Server, DDL pode ser desfeito.'
           },
           {
             t: 'mc',
             q: 'Você fez um `UPDATE` no SQL*Plus e um colega, em outra sessão, ainda vê os valores antigos. Por quê?',
-            opts: [
-              'Você não deu COMMIT; o Oracle nunca mostra dados não confirmados para outras sessões',
-              'O colega precisa reiniciar o SQL*Plus',
-              'O UPDATE falhou em silêncio',
-              'O Oracle demora alguns minutos para replicar'
-            ],
+            opts: ['Você ainda não deu COMMIT', 'O colega precisa reiniciar o SQL*Plus', 'O UPDATE falhou em silêncio', 'O Oracle demora alguns minutos para replicar'],
             a: 0,
-            exp: 'O SQL*Plus vem com `AUTOCOMMIT` desligado. Atenção: por padrão, ao sair com `EXIT` ele faz commit do que estiver pendente.'
+            exp: 'O Oracle nunca mostra dados não confirmados para outras sessões, e o SQL*Plus vem com `AUTOCOMMIT` desligado. Atenção: por padrão, ao sair com `EXIT` ele faz commit do que estiver pendente.'
           },
           {
             t: 'fill',
@@ -2542,7 +2277,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'fill',
             q: 'Liste as tabelas do banco aberto.',
             code: 'sqlite> ___',
-            a: ['.tables', '.table'], case: true,
+            a: ['.tables', '.table', '.tabl', '.tab', '.ta'], case: true,
             exp: 'Comandos com ponto são do cliente sqlite3, não do SQL. Por isso não levam `;`.'
           },
           {
@@ -2555,14 +2290,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Por que `.tables` funciona sem ponto e vírgula, mas `SELECT * FROM gatos` precisa dele?',
-            opts: [
-              'Comandos com ponto são interpretados pelo cliente sqlite3; o resto é SQL e termina em ;',
-              'É só um costume, os dois funcionam com ou sem',
-              'O ponto substitui o ponto e vírgula',
-              '.tables é uma função SQL'
-            ],
+            opts: ['Comandos com ponto são do cliente, não SQL', 'É só costume: os dois funcionam sem ;', 'O ponto substitui o ponto e vírgula', '.tables é uma função SQL do SQLite'],
             a: 0,
-            exp: 'O ponto precisa estar no começo da linha. É a mesma ideia dos comandos de barra do psql.'
+            exp: 'Comandos com ponto são interpretados pelo cliente sqlite3; o resto é SQL, vai para a biblioteca e termina em `;`. O ponto precisa estar no começo da linha. É a mesma ideia dos comandos de barra do psql.'
           },
           {
             t: 'match',
@@ -2618,14 +2348,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Por que não existe "conectar ao servidor SQLite com usuário e senha"?',
-            opts: [
-              'O SQLite é uma biblioteca dentro do programa; quem pode ler o arquivo pode ler o banco',
-              'Porque a senha fica dentro do .schema',
-              'Porque só o administrador usa SQLite',
-              'Porque a conexão é sempre pela porta 5432'
-            ],
+            opts: ['O SQLite roda dentro do programa, sem servidor', 'A senha fica guardada dentro do .schema', 'Só o administrador do sistema usa SQLite', 'A conexão é sempre pela porta 5432'],
             a: 0,
-            exp: 'Não há processo servidor nem rede. A proteção vem das permissões do arquivo (e de extensões de criptografia, quando usadas).'
+            exp: 'O SQLite é uma biblioteca: não há processo servidor nem rede, e quem pode ler o arquivo pode ler o banco. A proteção vem das permissões do arquivo (e de extensões de criptografia, quando usadas).'
           },
           {
             t: 'order',
@@ -2678,12 +2403,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Quais formas de "aspas para nomes" o SQLite aceita?',
-            opts: [
-              'As três: "nome", [nome] e `nome`, por compatibilidade com outros bancos',
-              'Só "nome"',
-              'Só [nome]',
-              'Só `nome`'
-            ],
+            opts: ['As três: `` "nome" ``, `` [nome] `` e `` `nome` ``', 'Só `` "nome" ``, como no padrão', 'Só `` "nome" `` e `` [nome] ``', 'Só `` "nome" `` e `` `nome` ``'],
             a: 0,
             exp: 'O padrão SQL é aspas duplas. O SQLite aceita colchetes (estilo SQL Server) e crases (estilo MySQL) para facilitar migrações.'
           },
@@ -2693,12 +2413,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             db: 'gatos',
             show: ['SELECT id, nome, cor FROM gatos LIMIT 6'],
             code: 'SELECT nome FROM gatos WHERE cor = "preta";',
-            opts: [
-              'Os 4 gatos pretos: o SQLite tratou "preta" como texto',
-              'Erro: coluna preta não existe',
-              'Nenhuma linha',
-              'Todos os gatos'
-            ],
+            opts: ['Os 4 gatos pretos', 'Erro: a coluna preta não existe', 'Nenhuma linha', 'Todos os 25 gatos'],
             a: 0,
             exp: 'Por compatibilidade antiga, se um identificador entre aspas duplas não existe, a biblioteca SQLite o trata como texto. É uma armadilha: o cliente `sqlite3` das versões recentes desliga isso por padrão (lá daria erro), e algumas compilações também. Use sempre aspas simples para textos.'
           },
@@ -2754,14 +2469,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'No SQLite, o que `id INTEGER PRIMARY KEY` faz sozinho, sem `AUTOINCREMENT`?',
-            opts: [
-              'Vira apelido do rowid e já gera números automaticamente; AUTOINCREMENT só garante que um id já usado (mesmo apagado) nunca volte',
-              'Nada: sem AUTOINCREMENT você precisa informar o id',
-              'Cria uma sequência separada',
-              'Gera UUIDs'
-            ],
+            opts: ['Já gera números sozinho: vira apelido do rowid', 'Nada: sem AUTOINCREMENT, informe o id', 'Cria uma sequência separada para a tabela', 'Gera UUIDs em vez de números'],
             a: 0,
-            exp: 'A própria documentação do SQLite recomenda evitar `AUTOINCREMENT` quando não for necessário, porque ele gasta processamento extra.'
+            exp: 'A coluna vira apelido do rowid e recebe o próximo número quando o INSERT não informa o id. `AUTOINCREMENT` só garante que um id já usado (mesmo apagado) nunca volte, e a própria documentação do SQLite recomenda evitá-lo quando não for necessário, porque ele gasta processamento extra.'
           },
           {
             t: 'query',
@@ -2816,14 +2526,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Numa tabela comum `CREATE TABLE t (n INTEGER)`, o que acontece com `INSERT INTO t VALUES (\'abc\');`?',
-            opts: [
-              'Funciona: o SQLite guarda \'abc\' como texto, porque o tipo da coluna é só uma afinidade',
-              'Erro de tipo',
-              'Grava 0',
-              'Grava NULL'
-            ],
+            opts: ['Funciona: \'abc\' fica guardado como texto', 'Dá erro de tipo na coluna INTEGER', 'Grava 0 no lugar do texto', 'Grava NULL no lugar do texto'],
             a: 0,
-            exp: 'Se o texto parecer número (como \'42\'), ele é convertido; senão, fica como texto. Para recusar, crie a tabela com `STRICT`.'
+            exp: 'Numa tabela comum, o tipo da coluna é só uma afinidade. Se o texto parecer número (como \'42\'), ele é convertido; senão, fica como texto. Para recusar, crie a tabela com `STRICT`.'
           },
           {
             t: 'predict',
@@ -2925,14 +2630,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             t: 'mc',
             q: 'Esta CTE recursiva foi escrita sem `RECURSIVE`. O que o SQLite faz?',
             code: 'WITH n(x) AS (\n  SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 3\n)\nSELECT x FROM n;',
-            opts: [
-              'Executa normalmente: o SQLite não exige a palavra RECURSIVE, mas usá-la deixa o código portável',
-              'Dá erro: RECURSIVE é obrigatório',
-              'Executa só a parte âncora',
-              'Entra em laço infinito'
-            ],
+            opts: ['Executa normalmente, mesmo sem RECURSIVE', 'Dá erro: RECURSIVE é obrigatório', 'Executa só a parte âncora', 'Entra em laço infinito'],
             a: 0,
-            exp: 'O padrão pede `WITH RECURSIVE` e o PostgreSQL e o MySQL exigem. O SQLite, como o SQL Server e o Oracle, percebe sozinho que a CTE referencia a si mesma.'
+            exp: 'O padrão pede `WITH RECURSIVE` e o PostgreSQL e o MySQL exigem. O SQLite, como o SQL Server e o Oracle, percebe sozinho que a CTE referencia a si mesma. Mesmo assim, escrever RECURSIVE deixa o código portável.'
           },
           {
             t: 'query',
@@ -2945,14 +2645,9 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Qual a diferença entre `INSERT OR REPLACE` e `ON CONFLICT ... DO UPDATE`?',
-            opts: [
-              'OR REPLACE apaga a linha antiga e insere a nova (colunas omitidas ficam com o padrão); DO UPDATE altera só as colunas indicadas',
-              'São idênticos',
-              'OR REPLACE é mais seguro',
-              'DO UPDATE apaga a linha antiga'
-            ],
+            opts: ['OR REPLACE apaga e insere; DO UPDATE só altera', 'São idênticos: só muda a sintaxe', 'OR REPLACE altera só as colunas indicadas', 'DO UPDATE apaga a linha antiga e insere'],
             a: 0,
-            exp: 'É o mesmo risco do `REPLACE INTO` do MySQL. Prefira o UPSERT com DO UPDATE quando quiser preservar as outras colunas.'
+            exp: '`OR REPLACE` apaga a linha antiga e insere a nova, e as colunas omitidas ficam com o padrão; `DO UPDATE` altera só as colunas do SET. É o mesmo risco do `REPLACE INTO` do MySQL. Prefira o UPSERT com DO UPDATE quando quiser preservar as outras colunas.'
           },
           {
             t: 'mc',
@@ -2997,12 +2692,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
             q: 'O que o plano mostra para esta busca (ainda sem índice em `nome`)?',
             db: 'gatos',
             code: 'EXPLAIN QUERY PLAN SELECT * FROM gatos WHERE nome = \'Frida\';',
-            opts: [
-              'SCAN gatos (lê a tabela toda)',
-              'SEARCH gatos USING INDEX',
-              'USE TEMP B-TREE FOR ORDER BY',
-              'Nenhuma linha'
-            ],
+            opts: ['SCAN gatos', 'SEARCH gatos USING INDEX', 'USE TEMP B-TREE FOR ORDER BY', 'Nenhuma linha'],
             a: 0,
             exp: '`SCAN` significa varredura completa. Com 25 linhas tudo bem; com 25 milhões, não.'
           },
@@ -3047,72 +2737,42 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Para que serve o `VACUUM` no SQLite?',
-            opts: [
-              'Reconstrói o arquivo do banco, devolvendo ao sistema o espaço de páginas livres',
-              'Apaga as tabelas vazias',
-              'Atualiza as estatísticas do otimizador',
-              'Desfaz a última transação'
-            ],
+            opts: ['Reconstrói o arquivo e devolve o espaço livre', 'Apaga as tabelas vazias do banco', 'Atualiza as estatísticas do otimizador', 'Desfaz a última transação confirmada'],
             a: 0,
             exp: 'Depois de apagar muitos dados, o arquivo não encolhe sozinho. `VACUUM` resolve, mas reescreve o arquivo inteiro.'
           },
           {
             t: 'mc',
             q: 'O que fazem `ANALYZE` e `PRAGMA optimize` no SQLite?',
-            opts: [
-              'Coletam estatísticas (tabela sqlite_stat1) para o otimizador escolher melhores índices',
-              'Mostram o plano de execução',
-              'Compactam o arquivo',
-              'Verificam a integridade'
-            ],
+            opts: ['Coletam estatísticas para o otimizador', 'Mostram o plano de execução', 'Compactam o arquivo do banco', 'Verificam a integridade do arquivo'],
             a: 0,
-            exp: 'A recomendação oficial é rodar `PRAGMA optimize` de tempos em tempos, por exemplo ao fechar a conexão. Para integridade, existe `PRAGMA integrity_check`.'
+            exp: 'As estatísticas vão para a tabela `sqlite_stat1` e ajudam o otimizador a escolher melhores índices. A recomendação oficial é rodar `PRAGMA optimize` de tempos em tempos, por exemplo ao fechar a conexão. Para integridade, existe `PRAGMA integrity_check`.'
           },
           {
             t: 'mc',
             q: 'Como dar a um colega permissão só de leitura num banco SQLite?',
-            opts: [
-              'Não existe GRANT: o controle é pelas permissões do arquivo ou pela aplicação',
-              'GRANT SELECT ON gatos TO colega;',
-              'CREATE USER colega READONLY;',
-              '.grant colega'
-            ],
+            opts: ['Não há GRANT: vale a permissão do arquivo', 'GRANT SELECT ON gatos TO colega;', 'CREATE USER colega READONLY;', '.grant colega SELECT'],
             a: 0,
-            exp: 'O SQLite não tem usuários. Abrir o arquivo em modo somente leitura (`sqlite3 -readonly gatos.db`) ajuda, mas não é uma permissão de banco.'
+            exp: 'O SQLite não tem usuários nem GRANT: o controle é pelas permissões do arquivo ou pela aplicação. Abrir o arquivo em modo somente leitura (`sqlite3 -readonly gatos.db`) ajuda, mas não é uma permissão de banco.'
           },
           {
             t: 'mc',
             q: 'Você criou chaves estrangeiras, mas o SQLite deixou inserir um gato com `tutor_id = 999`, que não existe. Por quê?',
-            opts: [
-              'A verificação de chaves estrangeiras vem desligada; é preciso PRAGMA foreign_keys = ON em cada conexão',
-              'O SQLite não aceita chaves estrangeiras',
-              'Faltou COMMIT',
-              'O tutor 999 foi criado automaticamente'
-            ],
+            opts: ['A verificação vem desligada por padrão', 'O SQLite não aceita chaves estrangeiras', 'Faltou dar COMMIT depois do INSERT', 'O tutor 999 foi criado automaticamente'],
             a: 0,
-            exp: 'Por compatibilidade, o padrão continua desligado. Muitas bibliotecas ligam a verificação logo ao abrir o banco.'
+            exp: 'Por compatibilidade, a verificação de chaves estrangeiras continua desligada por padrão: é preciso `PRAGMA foreign_keys = ON` em cada conexão. Muitas bibliotecas ligam a verificação logo ao abrir o banco.'
           },
           {
             t: 'mc',
             q: 'Onde fica a lógica que, em outros bancos, estaria numa procedure (procedimento armazenado)?',
-            opts: [
-              'Na aplicação (ou em gatilhos), porque o SQLite não tem procedures',
-              'Em CREATE PROCEDURE',
-              'Em blocos PL/SQL',
-              'Em DO $$ ... $$'
-            ],
+            opts: ['Na aplicação ou em gatilhos', 'Em CREATE PROCEDURE, como nos outros', 'Em blocos PL/SQL dentro do banco', 'Em funções DO $$ ... $$'],
             a: 0,
-            exp: 'Como o SQLite roda dentro do programa, a própria aplicação faz o papel da procedure. Gatilhos (`CREATE TRIGGER`) cobrem regras automáticas.'
+            exp: 'O SQLite não tem procedures. Como ele roda dentro do programa, a própria aplicação faz esse papel. Gatilhos (`CREATE TRIGGER`) cobrem regras automáticas.'
           },
           {
             t: 'mc',
             q: 'O que muda com `PRAGMA journal_mode = WAL;`?',
-            opts: [
-              'Leitores continuam lendo enquanto um escritor grava, melhorando a concorrência',
-              'Permite vários escritores ao mesmo tempo',
-              'Desliga as transações',
-              'Criptografa o arquivo'
-            ],
+            opts: ['Leitores não param enquanto alguém grava', 'Permite vários escritores ao mesmo tempo', 'Desliga as transações do banco', 'Criptografa o arquivo do banco'],
             a: 0,
             exp: 'No modo WAL (*write-ahead log*), as gravações vão para um arquivo à parte. Ainda é um escritor por vez, mas ninguém precisa parar de ler.'
           },

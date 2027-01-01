@@ -287,7 +287,7 @@ ORDER BY momento;`,
       t: 'answer',
       story: `Junte as duas últimas consultas: chip lido no comedouro às 02:44:20 e às 02:50:10, ração sumindo sem parar, saída pela portinhola só às 02:54.`,
       q: "Em que cômodo a Frida estava quando o vaso quebrou?",
-      a: ['lavanderia', 'na lavanderia', 'a lavanderia', 'comedouro da lavanderia', 'no comedouro da lavanderia', 'estava na lavanderia', 'ela estava na lavanderia', 'na lavanderia, no comedouro', 'lavanderia, no comedouro', 'na lavanderia comendo', 'lavandaria', 'na lavandaria'],
+      a: ['lavanderia', 'na lavanderia', 'a lavanderia', 'comedouro da lavanderia', 'no comedouro da lavanderia', 'estava na lavanderia', 'ela estava na lavanderia', 'na lavanderia, no comedouro', 'comendo na lavanderia', 'no comedouro, na lavanderia', 'na lavanderia, comendo', 'lavanderia, no comedouro', 'na lavanderia comendo', 'lavandaria', 'na lavandaria'],
       exp: "Na lavanderia: o chip dela foi lido no comedouro às 02:44:20, menos de um minuto antes do estrondo, e de novo às 02:50:10, e a ração continuou sumindo entre uma leitura e outra. Ela só saiu pela portinhola às 02:54, nove minutos depois do vaso quebrar. Álibi confirmado."
     },
     {
@@ -344,7 +344,7 @@ ORDER BY m.nome;`,
       t: 'answer',
       story: `Celular na sala às 02:41, passos sem parar, calda de caramelo perto dos cacos, pratinho de pudim debaixo da cama e uma voz respondendo ao alto-falante quinze segundos depois do barulho, jogando a culpa na gata. Hora da acusação.`,
       q: "Quem quebrou o vaso azul? Digite o nome.",
-      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'neto da dona Lurdes', 'o Caio, neto da Lurdes', 'Caio, o neto da Lurdes', 'Caio, neto da Lurdes', 'Caio, o neto', 'Caio o neto', 'o neto', 'foi o Caio', 'foi Caio', 'foi o Caio Souza', 'foi o neto da Lurdes', 'o Caio quebrou', 'Caio quebrou', 'quem quebrou foi o Caio', 'o hóspede Caio', 'Caio, o hóspede'],
+      a: ['Caio', 'Caio Souza', 'Caio Sousa', 'o Caio', 'neto da Lurdes', 'o neto da Lurdes', 'neto da dona Lurdes', 'o Caio, neto da Lurdes', 'Caio, o neto da Lurdes', 'neto da Lurdes Souza', 'o neto da Lurdes Souza', 'Caio Souza, neto da Lurdes', 'Caio Souza, o neto da Lurdes', 'Caio, neto da Lurdes', 'Caio, o neto', 'Caio o neto', 'o neto', 'foi o Caio', 'foi Caio', 'foi o Caio Souza', 'foi o neto da Lurdes', 'o Caio quebrou', 'Caio quebrou', 'quem quebrou foi o Caio', 'o hóspede Caio', 'Caio, o hóspede'],
       exp: "Foi o Caio: era o único com celular na sala entre 02:41 e o estrondo, andou o tempo todo, deixou calda de caramelo perto dos cacos, escondeu o prato de pudim debaixo da cama e respondeu ao alto-falante 15 segundos depois do barulho, culpando a gata. Pelos registros, todos os outros moradores estavam em outro cômodo."
     }
   ],

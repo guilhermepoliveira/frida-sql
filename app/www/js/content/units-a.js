@@ -34,7 +34,7 @@ SELECT nome, peso_kg FROM gatos;
             t: 'mc',
             q: 'A clínica guarda tudo numa planilha compartilhada. Três atendentes editam ao mesmo tempo, e alguém digitou "quatro" no peso de um gato. O que um SGBD faria de diferente?',
             opts: [
-              'Pode recusar um valor que quebra a regra da coluna (texto onde se espera número) e coordena as edições simultâneas',
+              'Pode recusar um valor fora da regra da coluna e coordena as edições simultâneas',
               'Corrigiria sozinho qualquer erro de digitação, como "Simab" em vez de "Simba"',
               'Deixaria só uma pessoa usar o banco por vez',
               'Nada: SGBD e planilha são a mesma coisa com nomes diferentes'
@@ -102,7 +102,7 @@ De quem é o Simba? Siga o número: 4 → Diego Rocha. Assim, cada informação 
             t: 'mc',
             q: 'Na tabela única, a atendente atualizou o telefone na linha da Frida e na da Luna, mas esqueceu a da Lola. Qual é agora o telefone do Guilherme e da Giovana?',
             opts: [
-              'Não dá para saber: o banco guarda dois telefones diferentes para as mesmas pessoas',
+              'Não dá para saber: há dois telefones gravados',
               'O novo, porque aparece em mais linhas',
               'O antigo, porque foi gravado primeiro',
               'O banco percebe a contradição e desfaz a alteração'
@@ -180,10 +180,10 @@ Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\`, 
             t: 'mc',
             q: 'A clínica quer uma coluna que identifique cada tutor para sempre. Por que `telefone` seria uma má chave primária?',
             opts: [
-              'Pode faltar (NULL), muda com o tempo e pode ser compartilhado por duas pessoas',
-              'Porque mistura números e símbolos',
-              'Porque chave primária precisa ser um texto',
-              'Seria uma boa chave: cada tutor tem um telefone'
+              'Pode faltar, mudar com o tempo e se repetir entre pessoas',
+              'Porque mistura números, espaços e símbolos como o hífen',
+              'Porque chave primária precisa ser um número inteiro',
+              'Seria uma boa chave: cada tutor tem o seu telefone'
             ],
             a: 0,
             exp: 'Chave primária precisa ser única, sempre preenchida e, de preferência, estável. Três tutores nem têm telefone, e telefones mudam: se a chave mudasse, tudo que aponta para ela (como gatos.tutor_id) teria de mudar junto. Por isso muitos sistemas usam um id sem significado.'
@@ -204,10 +204,10 @@ Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\`, 
             t: 'mc',
             q: 'O gato Zeca tem `tutor_id` NULL. O que isso significa?',
             opts: [
-              'Nenhum tutor está ligado a ele (no banco, é o caso dos gatos de rua)',
-              'O tutor dele tem id 0',
-              'O Zeca foi apagado do banco',
-              'O tutor dele se chama NULL'
+              'Nenhum tutor está ligado a ele',
+              'O tutor dele é o de id 0, o tutor padrão',
+              'O Zeca foi apagado, mas a linha ficou no banco',
+              'O tutor dele foi cadastrado com o nome NULL'
             ],
             a: 0,
             exp: 'NULL representa ausência de valor. Não é zero (não existe tutor 0) nem um texto: significa "não existe" ou "não sabemos". No banco, é assim que ficam os gatos de rua atendidos pela clínica, que não têm tutor.'
@@ -217,10 +217,10 @@ Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\`, 
             q: 'A tabela `consumo` registra cada vez que um gato comeu um petisco, e não tem coluna `id` (veja as primeiras linhas abaixo). O que poderia identificar cada linha?',
             show: ['SELECT gato_id, petisco_id, data, quantidade FROM consumo LIMIT 6'],
             opts: [
-              'Uma combinação de colunas, como gato_id + petisco_id + data',
+              'A combinação gato_id + petisco_id + data',
               'Só a coluna gato_id',
-              'Só a coluna quantidade',
-              'Nada: tabela sem id não funciona'
+              'A combinação gato_id + petisco_id',
+              'Nada: toda tabela precisa de uma coluna id'
             ],
             a: 0,
             exp: 'Uma chave pode ser composta por várias colunas. gato_id sozinho se repete (a Frida, gato 1, come muitas vezes), e até gato_id + petisco_id se repete (1 e 6 aparecem em dois dias). A combinação gato + petisco + data pode ser a chave se a regra do negócio for "um registro por gato, petisco e dia". Nos nossos dados ela nunca se repete, o que combina com essa regra; mas quem decide a chave é a regra, e os dados só mostram quando ela é quebrada.'
@@ -370,7 +370,7 @@ Em sistemas reais, evite \`SELECT *\`: ele traz dados que você não vai usar e 
             t: 'fill',
             q: 'Você vai usar a tabela `petiscos` pela primeira vez e quer ver **tudo** o que ela guarda. Complete.',
             code: 'SELECT ___ FROM petiscos;',
-            a: ['*', 'id, nome, sabor, preco, estoque'],
+            a: ['*', 'id, nome, sabor, preco, estoque', 'id,nome,sabor,preco,estoque', 'petiscos.*'],
             exp: 'O asterisco traz todas as colunas: ótimo para explorar uma tabela nova. Num relatório de verdade, liste só as colunas de que precisa.'
           },
           {
@@ -422,10 +422,10 @@ Em sistemas reais, evite \`SELECT *\`: ele traz dados que você não vai usar e 
             q: 'O que acontece ao rodar esta consulta?',
             code: 'SELECT nome, raça FROM gatos;',
             opts: [
-              'Erro: não existe a coluna raça (no banco ela se chama raca, sem cedilha)',
-              'Mostra o nome e a raça normalmente',
-              'Mostra só a coluna nome',
-              'Mostra a coluna raça vazia (NULL)'
+              'Erro: a coluna raça não existe',
+              'Mostra nome e raca: o banco ignora o acento',
+              'Mostra só a coluna nome, sem avisar',
+              'Mostra a coluna raça com NULL em todas as linhas'
             ],
             a: 0,
             exp: 'O nome da coluna precisa ser exatamente o que foi criado: raça e raca são nomes diferentes, e o banco responde "no such column". O erro é bom: ele avisa na hora, em vez de devolver algo errado.'
@@ -1292,10 +1292,10 @@ WHERE raca = 'SRD' AND cor = 'preta' OR cor = 'laranja';`,
             code: `SELECT nome, cor, peso_kg FROM gatos
 WHERE cor = 'laranja' OR cor = 'cinza' AND peso_kg > 6;`,
             opts: [
-              'Mel e Paçoca: laranja leves, que entram pelo OR sem passar pelo filtro de peso',
-              'Tom e Zeca: cinza com menos de 6 kg',
+              'Mel e Paçoca, laranja com menos de 6 kg',
+              'Tom e Zeca, cinza com menos de 6 kg',
               'Nenhum: a consulta está certa',
-              'Bolinha, que é cinza'
+              'Bolinha, cinza com mais de 6 kg'
             ],
             a: 0,
             exp: 'NOT vem antes de AND, e AND antes de OR. Então a consulta lê "laranja (qualquer peso) OU (cinza E mais de 6 kg)": os cinza leves ficam de fora, mas Mel (4,7 kg) e Paçoca (3,7 kg) entram. O certo é (cor = \'laranja\' OR cor = \'cinza\') AND peso_kg > 6.'
@@ -1408,7 +1408,7 @@ No SQLite, o LIKE **não diferencia maiúsculas de minúsculas**, mas só nas le
           {
             t: 'mc',
             q: '`WHERE peso_kg BETWEEN 5 AND 3` traz o quê?',
-            opts: ['Nada: o menor valor precisa vir primeiro', 'Os gatos de 3 a 5 kg', 'Todos os gatos', 'Dá erro'],
+            opts: ['Nada: o menor valor precisa vir primeiro', 'Os gatos de 3 a 5 kg: a ordem dos limites não importa', 'Os gatos fora da faixa de 3 a 5 kg', 'Dá erro: os limites estão invertidos'],
             a: 0,
             exp: 'BETWEEN a AND b vira valor >= a AND valor <= b. Com a > b, nenhuma linha satisfaz as duas condições, e o banco não reclama: só devolve vazio.'
           }
@@ -1499,7 +1499,7 @@ Atenção à assimetria: o **WHERE** mantém só o que é TRUE, mas uma regra **
           {
             t: 'mc',
             q: 'Qual o resultado de `NULL = NULL` em SQL?',
-            opts: ['UNKNOWN (desconhecido; o SQLite mostra NULL)', 'TRUE', 'FALSE', 'Erro'],
+            opts: ['UNKNOWN (o SQLite mostra NULL)', 'TRUE (o SQLite mostra 1)', 'FALSE (o SQLite mostra 0)', 'Erro: NULL não se compara com ='],
             a: 0,
             exp: 'Dois valores desconhecidos não são necessariamente iguais, então o resultado é desconhecido. Para tratar NULLs como iguais, o SQLite tem o operador IS, e o padrão SQL tem IS NOT DISTINCT FROM (que o SQLite também aceita).'
           },
@@ -1609,7 +1609,7 @@ WHERE status = 'cancelado' OR status = 'pendente' AND frete > 100;`,
           {
             t: 'mc',
             q: 'Um colega escreveu `WHERE email <> NULL` para achar quem tem e-mail. O que acontece?',
-            opts: ['Nenhuma linha volta: deveria ser IS NOT NULL', 'Funciona perfeitamente', 'Volta só quem não tem e-mail', 'Dá erro de sintaxe'],
+            opts: ['Nenhuma linha volta: deveria ser IS NOT NULL', 'Volta quem tem e-mail: <> NULL quer dizer preenchido', 'Volta só quem não tem e-mail, o contrário do pedido', 'Dá erro de sintaxe: NULL não pode vir depois de <>'],
             a: 0,
             exp: 'Comparar com NULL usando <> também dá NULL em todas as linhas. Use IS NOT NULL.'
           },
@@ -1717,7 +1717,7 @@ Também dá para ordenar por uma coluna que nem aparece no resultado, ou pela **
             q: 'Monte: séries ordenadas pelo título.',
             tokens: ['SELECT titulo', 'FROM titulos', 'WHERE tipo = \'série\'', 'ORDER BY', 'titulo'],
             extra: ['LIMIT', 'GROUP BY'],
-            exp: 'A ordem escrita é SELECT, FROM, WHERE e só então ORDER BY.'
+            exp: 'A ordem escrita é SELECT, FROM, WHERE e só então ORDER BY. GROUP BY agrupa, não ordena: mesmo que o resultado pareça em ordem, nada garante isso.'
           },
           {
             t: 'mc',
@@ -2022,10 +2022,10 @@ E para levar **todos** os empatados da linha de corte? \`FETCH FIRST 5 ROWS WITH
             t: 'mc',
             q: 'Por que `ORDER BY nota DESC LIMIT 5` pode dar resultados diferentes em execuções diferentes?',
             opts: [
-              'Porque há muitas notas iguais e o banco pode escolher qualquer uma das linhas empatadas',
-              'Porque o LIMIT é aleatório',
-              'Porque DESC não funciona com números',
-              'Nunca dá resultados diferentes'
+              'Porque há notas empatadas, e a ordem entre elas não é garantida',
+              'Porque o LIMIT sorteia quais linhas vão aparecer',
+              'Porque o banco reordena a tabela a cada INSERT',
+              'Nunca dá: a mesma consulta sempre traz o mesmo resultado'
             ],
             a: 0,
             exp: 'Linhas empatadas não têm ordem definida entre si. Um desempate único torna o resultado determinístico.'
@@ -2971,7 +2971,7 @@ Ela resolve metade das dúvidas de SQL. Dá para filtrar com \`WHERE\` uma colun
           {
             t: 'mc',
             q: 'Onde vai o filtro "apenas pedidos de 2026" numa consulta que conta pedidos por cliente?',
-            opts: ['No WHERE, porque filtra linhas antes de agrupar', 'No HAVING, sempre', 'No ORDER BY', 'No SELECT'],
+            opts: ['No WHERE, porque filtra linhas antes de agrupar', 'No HAVING, porque filtra depois de contar', 'No ORDER BY, junto com a data', 'No SELECT, como uma coluna calculada'],
             a: 0,
             exp: 'Filtros sobre colunas comuns vão no WHERE: é mais claro e mais eficiente, pois menos linhas chegam ao agrupamento.'
           },
@@ -2985,10 +2985,10 @@ FROM pedidos
 GROUP BY status
 HAVING n > 10;`,
             opts: [
-              'Funciona no SQLite: mostra cancelado (12), entregue (73) e enviado (16)',
-              'Erro: aliases nunca podem ser usados no HAVING',
-              'Mostra todos os 5 status',
-              'Mostra só entregue'
+              'Mostra cancelado, entregue e enviado',
+              'Dá erro: o alias n não existe no HAVING',
+              'Mostra cancelado, entregue, enviado e pendente',
+              'Mostra só entregue, o maior grupo'
             ],
             a: 0,
             exp: 'O SQLite e o MySQL aceitam o alias no HAVING como extensão. No Postgres e no SQL Server isso dá erro: escreva HAVING COUNT(*) > 10. Pendente (10) fica de fora, porque > 10 é estritamente maior.'
@@ -3090,9 +3090,9 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
             q: 'Por que `COUNT(CASE WHEN nota = 5 THEN 1 ELSE 0 END)` está errado para contar notas 5?',
             opts: [
               'Porque COUNT conta o 0 também: o resultado é o total de linhas',
-              'Porque CASE não pode ficar dentro de COUNT',
-              'Porque deveria ser THEN 5',
-              'Não está errado'
+              'Porque COUNT não aceita um CASE entre os parênteses',
+              'Porque deveria ser THEN 5, o valor da nota',
+              'Não está errado: COUNT soma os 1 e ignora os 0'
             ],
             a: 0,
             exp: 'COUNT conta valores não NULL, e 0 não é NULL. Use SUM com ELSE 0, ou COUNT sem ELSE (aí quem não é nota 5 vira NULL).'
@@ -3227,7 +3227,7 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
           {
             t: 'mc',
             q: 'Uma consulta com agregação **sem GROUP BY** numa tabela vazia devolve…',
-            opts: ['uma linha (COUNT dá 0; SUM, AVG, MIN e MAX dão NULL)', 'nenhuma linha', 'um erro', 'uma linha com zeros em tudo'],
+            opts: ['uma linha: COUNT dá 0, e SUM, AVG, MIN e MAX dão NULL', 'nenhuma linha, porque não há o que agregar', 'um erro, porque a tabela está vazia', 'uma linha com 0 em todas as agregações'],
             a: 0,
             exp: 'Agregação sem GROUP BY devolve uma linha, mesmo sem dados, a menos que um HAVING descarte esse único grupo. Com GROUP BY e nenhuma linha, aí sim o resultado é vazio.'
           }
@@ -3278,9 +3278,9 @@ Uma linha sem par do outro lado some do resultado. Quando as duas tabelas têm u
             t: 'mc',
             q: 'Por um erro de importação, uma consulta veterinária ficou com `gato_id` = 99, e não existe gato 99. O que acontece com ela em `consultas c JOIN gatos g ON g.id = c.gato_id`?',
             opts: [
-              'Some do resultado: o INNER JOIN só mantém linhas que têm par',
+              'Some do resultado, sem nenhum aviso',
               'Aparece com o nome do gato NULL',
-              'O JOIN dá erro e para a consulta',
+              'O JOIN para com erro de chave estrangeira',
               'Ela é ligada ao gato de id mais próximo'
             ],
             a: 0,
@@ -3333,9 +3333,9 @@ JOIN tutores t ON t.id = g.tutor_id;`,
             q: 'Por que `SELECT nome FROM gatos JOIN tutores ON tutores.id = gatos.tutor_id` dá erro?',
             opts: [
               'nome existe nas duas tabelas: a coluna é ambígua',
-              'Faltou a palavra INNER',
-              'O ON está invertido',
-              'Não se pode juntar gatos com tutores'
+              'Faltou a palavra INNER antes de JOIN',
+              'O ON deveria ser gatos.tutor_id = tutores.id',
+              'Com JOIN, toda coluna do SELECT precisa de AS'
             ],
             a: 0,
             exp: 'Com duas colunas nome, o banco não sabe qual você quer. Qualifique: gatos.nome ou tutores.nome.'
@@ -3445,18 +3445,18 @@ WHERE p.status = 'cancelado';`,
           {
             t: 'mc',
             q: 'No anti-join `LEFT JOIN pedidos p … WHERE ??? IS NULL`, qual coluna é a escolha mais segura para o teste?',
-            opts: ['p.id (a chave da tabela da direita, que nunca é NULL numa linha real)', 'c.email', 'c.id', 'Qualquer coluna de c'],
+            opts: ['p.id, a chave de pedidos', 'c.email, o contato do cliente', 'c.id, a chave de clientes', 'Qualquer coluna, tanto faz'],
             a: 0,
-            exp: 'Uma coluna NOT NULL da direita só é NULL quando não houve par. Uma coluna que aceita NULL poderia dar falso positivo.'
+            exp: 'A chave da tabela da direita (p.id) nunca é NULL numa linha real, então só fica NULL quando não houve par. As colunas de c vêm preenchidas mesmo sem pedido, e uma coluna que aceita NULL poderia dar falso positivo.'
           },
           {
             t: 'mc',
             q: 'Por que `COUNT(*)` com LEFT JOIN conta 1 para quem não tem pedido?',
             opts: [
               'Porque a linha do cliente existe, só com NULLs do lado direito',
-              'Porque o LEFT JOIN inventa um pedido',
-              'Porque COUNT(*) ignora NULL',
-              'Não conta: dá 0'
+              'Porque o LEFT JOIN cria um pedido vazio com id 0',
+              'Porque COUNT(*) conta o NULL de p.id como valor',
+              'Não conta: COUNT(*) dá 0 para ele'
             ],
             a: 0,
             exp: 'COUNT(*) conta linhas. Para contar pedidos de verdade, use COUNT(p.id), que ignora o NULL.'
@@ -3577,7 +3577,7 @@ RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
           {
             t: 'mc',
             q: '`FROM gatos, tutores` (sem WHERE) produz…',
-            opts: ['um CROSS JOIN: 25 × 12 = 300 linhas', 'um INNER JOIN automático pelo tutor_id', 'erro de sintaxe', '25 linhas'],
+            opts: ['um CROSS JOIN: 25 × 12 = 300 linhas', 'um INNER JOIN automático pelo tutor_id: 23 linhas', 'erro de sintaxe: falta o ON', '25 linhas, uma por gato'],
             a: 0,
             exp: 'A vírgula no FROM é a sintaxe antiga de junção. Sem condição, vira produto cartesiano. Prefira JOIN … ON, que deixa a condição explícita.'
           }
@@ -3684,10 +3684,10 @@ JOIN funcionarios g ON g.id = f.gerente_id;`,
             t: 'mc',
             q: 'No self join, por que é preciso usar apelidos de tabela (como `f` e `g`)?',
             opts: [
-              'Porque a mesma tabela aparece duas vezes e é preciso diferenciar os papéis',
-              'Porque o SQLite exige apelidos sempre',
-              'Para a consulta ficar mais rápida',
-              'Não são obrigatórios'
+              'Porque a mesma tabela aparece duas vezes, em papéis diferentes',
+              'Porque o SQLite exige apelido em toda consulta com JOIN',
+              'Para o banco usar o índice da chave primária',
+              'Não são: o banco descobre sozinho qual é qual'
             ],
             a: 0,
             exp: 'Sem apelidos, funcionarios.nome seria ambíguo: do funcionário ou do gerente?'
@@ -3772,8 +3772,8 @@ LEFT JOIN pedidos p ON p.cliente_id = c.id;`,
             t: 'order',
             q: 'Monte a consulta que mostra o nome de cada produto e o nome da sua categoria.',
             tokens: ['SELECT pr.nome, c.nome', 'FROM produtos pr', 'JOIN categorias c', 'ON', 'c.id = pr.categoria_id'],
-            extra: ['WHERE', 'GROUP BY'],
-            exp: 'FROM tabela, JOIN outra tabela, ON condição.'
+            extra: ['USING', 'GROUP BY'],
+            exp: 'FROM tabela, JOIN outra tabela, ON condição. O USING também liga tabelas, mas só com parênteses e uma coluna de mesmo nome dos dois lados, como USING (id).'
           },
           {
             t: 'mc',
@@ -3877,9 +3877,9 @@ São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **n�
 WHERE preco = (SELECT preco FROM produtos WHERE categoria_id = 1);`,
             opts: [
               'No SQLite, compara só com o primeiro valor da subconsulta, sem erro',
-              'Erro em qualquer banco',
-              'Mostra os 5 livros',
-              'Mostra todos os produtos'
+              'Erro: a subconsulta devolve mais de um preço',
+              'Mostra os 5 livros, um para cada preço',
+              'Mostra todos os produtos, sem filtrar'
             ],
             a: 0,
             exp: 'A subconsulta devolve 5 preços. O SQLite usa silenciosamente o primeiro; Postgres, MySQL, SQL Server e Oracle dariam erro ("a subconsulta devolveu mais de uma linha"). Use IN quando puder vir mais de um valor.'
@@ -3888,10 +3888,10 @@ WHERE preco = (SELECT preco FROM produtos WHERE categoria_id = 1);`,
             t: 'mc',
             q: 'Por que `WHERE preco > AVG(preco)` dá erro?',
             opts: [
-              'Agregações não podem ser usadas no WHERE; use uma subconsulta',
-              'Porque AVG só funciona com inteiros',
-              'Porque faltou GROUP BY preco',
-              'Não dá erro'
+              'Agregação não pode ser usada no WHERE',
+              'Porque AVG só aceita colunas inteiras, e preco é REAL',
+              'Porque faltou um GROUP BY preco antes do WHERE',
+              'Não dá erro: compara cada preço com a média'
             ],
             a: 0,
             exp: 'O WHERE avalia linha por linha, antes de qualquer agregação. A subconsulta calcula a média à parte. GROUP BY preco não resolveria: cada grupo teria a média do próprio preço.'
@@ -3988,7 +3988,7 @@ WHERE id NOT IN (SELECT tutor_id FROM gatos WHERE cor = 'branca');`,
           {
             t: 'mc',
             q: 'Qual o resultado de `3 NOT IN (1, 2, NULL)`?',
-            opts: ['UNKNOWN (o SQLite mostra NULL)', 'TRUE', 'FALSE', 'Erro'],
+            opts: ['UNKNOWN (o SQLite mostra NULL)', 'TRUE (o SQLite mostra 1)', 'FALSE (o SQLite mostra 0)', 'Erro: NULL não pode estar na lista'],
             a: 0,
             exp: '3 <> NULL é desconhecido, então o AND inteiro fica desconhecido. Já 1 NOT IN (1, 2, NULL) é FALSE, porque 1 <> 1 é falso.'
           },
@@ -4011,7 +4011,7 @@ Atenção: ALL e MAX nem sempre concordam. Quando a subconsulta vem vazia ou tra
           },
           {
             t: 'mc',
-            q: 'Nenhum gato é da raça Sagrado da Birmânia, então as duas subconsultas vêm vazias. No PostgreSQL, quantos dos 25 gatos passam em cada filtro?',
+            q: 'Nenhum gato é da raça Sagrado da Birmânia, então o WHERE das duas subconsultas não encontra nenhuma linha. No PostgreSQL, quantos dos 25 gatos passam em cada filtro?',
             code: `-- Filtro com ALL
 WHERE peso_kg > ALL (SELECT peso_kg FROM gatos
                      WHERE raca = 'Sagrado da Birmânia')
@@ -4143,7 +4143,7 @@ GROUP BY departamento_id;`,
           {
             t: 'mc',
             q: 'O que torna uma subconsulta **correlacionada**?',
-            opts: ['Ela usa uma coluna da consulta externa', 'Ela fica no FROM', 'Ela tem GROUP BY', 'Ela devolve várias colunas'],
+            opts: ['Ela usa uma coluna da consulta externa', 'Ela fica no FROM, como tabela derivada', 'Ela tem um GROUP BY dentro dela', 'Ela devolve várias colunas de uma vez'],
             a: 0,
             exp: 'A referência à linha de fora (como a.projeto_id no exemplo do card) é o que a liga à consulta externa. Ficar no FROM ou ter GROUP BY não a torna correlacionada: a tabela derivada, por exemplo, roda sozinha.'
           },
@@ -4155,10 +4155,10 @@ FROM (SELECT departamento_id, AVG(salario) AS media
       FROM funcionarios
       GROUP BY departamento_id) AS t;`,
             opts: [
-              'Cada departamento pesa igual, não importa quantas pessoas tem: a CEO, sozinha no departamento 1, puxa a média para cima',
+              'Cada departamento pesa igual, tenha 1 ou 7 pessoas',
               'Porque AVG de AVG sempre dá o mesmo valor; a diferença é arredondamento',
               'Porque a subconsulta no FROM ignora os funcionários sem departamento',
-              'Porque faltou ORDER BY na subconsulta'
+              'Porque faltou ORDER BY, e a média muda com a ordem'
             ],
             a: 0,
             exp: 'A média de médias dá cerca de 18.029, contra 14.592 da média real: o departamento 1 (uma pessoa, 42.000) vale tanto quanto o 2 (sete pessoas). Média de médias só bate com a média geral quando todos os grupos têm o mesmo tamanho. Nomeie sempre a tabela derivada (AS t): vários bancos dão erro sem o apelido.'
@@ -4173,9 +4173,9 @@ CROSS JOIN LATERAL (
   WHERE f.departamento_id = d.id
   ORDER BY f.salario DESC LIMIT 2) AS t;`,
             opts: [
-              'A subconsulta do FROM pode usar d.id, como uma correlacionada, e devolver até 2 linhas por departamento',
+              'A subconsulta pode usar d.id e trazer até 2 linhas por departamento',
               'Ela faz a subconsulta rodar uma única vez para todos os departamentos',
-              'Ela troca o CROSS JOIN por um LEFT JOIN',
+              'O CROSS JOIN passa a manter os departamentos sem ninguém',
               'Nada: LATERAL é só um apelido para a tabela derivada'
             ],
             a: 0,
@@ -4315,7 +4315,7 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
           },
           {
             t: 'predict',
-            q: 'No padrão SQL (e no PostgreSQL, no SQL Server e no MySQL), o INTERSECT vem **antes** do UNION e do EXCEPT, como a multiplicação antes da soma. O SQLite e o Oracle vão sempre da **esquerda para a direita**. O que esta consulta devolve no SQLite?',
+            q: 'No padrão SQL (e no PostgreSQL, no SQL Server e no MySQL), o INTERSECT vem **antes** do UNION e do EXCEPT, como a multiplicação antes da soma. O SQLite e o Oracle dão a todos o mesmo peso e vão da **esquerda para a direita**. O que esta consulta devolve no SQLite?',
             db: 'streaming',
             code: 'SELECT 1 AS x UNION SELECT 2 INTERSECT SELECT 2;',
             opts: ['Só o 2', 'O 1 e o 2', 'Só o 1', 'Nenhuma linha'],

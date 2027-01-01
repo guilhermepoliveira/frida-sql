@@ -200,7 +200,7 @@ function schemaView(db, opts) {
         h('div', { class: 'sch-head', onclick: function () {
           if (prev.firstChild) { clear(prev); return; }
           prev.appendChild(h('div', { class: 'muted', text: 'Carregando…' }));
-          Engine.preview(db, t.name, opts.lab).then(function (r) { clear(prev); if (r.result && t.rows > r.result.total) r.result.total = t.rows; prev.appendChild(r.error ? h('div', { class: 'err', text: r.error }) : resultTable(r.result, { max: 50 })); });
+          Engine.preview(db, t.name, opts.lab, opts.setup).then(function (r) { clear(prev); if (r.result && t.rows > r.result.total) r.result.total = t.rows; prev.appendChild(r.error ? h('div', { class: 'err', text: r.error }) : resultTable(r.result, { max: 50 })); });
         } }, icon('table'), h('b', { text: t.name }), t.kind === 'view' ? h('span', { class: 'tag', text: 'view' }) : null, h('span', { class: 'muted', text: ' · ' + t.rows + ' linhas' }), h('span', { class: 'sch-peek', text: 'ver dados' })),
         h('div', { class: 'sch-cols' }, t.cols.map(function (c) {
           var fk = (t.fks || []).filter(function (f) { return f.from === c.name; })[0];

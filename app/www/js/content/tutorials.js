@@ -73,7 +73,7 @@ ORDER BY gatos DESC;
 
 ### Linhas não têm ordem (e podem se repetir)
 
-No modelo relacional de Codd, uma relação é um **conjunto** de linhas: sem ordem e sem duplicatas. O SQL do dia a dia se afasta um pouco disso: tabelas e resultados são **multiconjuntos** (em inglês, *bags*). Linhas idênticas podem aparecer mais de uma vez, numa tabela sem \`PRIMARY KEY\` nem \`UNIQUE\` e no resultado de qualquer \`SELECT\` sem \`DISTINCT\`. É por isso que o SQL tem \`DISTINCT\` (remove as repetições) e \`UNION ALL\` (junta sem removê-las):
+No modelo relacional de Codd, uma relação é um **conjunto** de linhas: sem ordem e sem duplicatas. O SQL do dia a dia se afasta um pouco disso: tabelas e resultados são **multiconjuntos** (em inglês, *bags*). Linhas idênticas podem aparecer mais de uma vez, numa tabela sem \`PRIMARY KEY\` nem \`UNIQUE\` e no resultado de um \`SELECT\` que não peça para removê-las. É por isso que o SQL tem \`DISTINCT\` (remove as repetições) e \`UNION ALL\` (junta sem removê-las):
 
 \`\`\`sql:gatos
 SELECT cor FROM gatos;            -- uma linha por gato, cores repetidas
@@ -288,10 +288,10 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
         "t": "mc",
         "q": "Por que `WHERE COUNT(*) > 2` dá erro?",
         "opts": [
-          "Porque o WHERE roda antes do agrupamento, quando ainda não há contagens",
-          "Porque COUNT só aceita colunas",
-          "Porque falta um alias",
-          "Porque WHERE não aceita números"
+          "O WHERE roda antes de existirem contagens",
+          "Porque COUNT só aceita nomes de colunas",
+          "Porque falta um alias para o COUNT(*)",
+          "Porque o WHERE não aceita números"
         ],
         "a": 0,
         "exp": "Agregações só existem depois do GROUP BY. Filtro sobre grupos vai no HAVING."
@@ -678,10 +678,10 @@ SELECT 0.1 + 0.2 = 0.3 AS igual, ROUND(0.1 + 0.2, 2) = 0.3 AS arredondado;
         "t": "mc",
         "q": "No SQLite, você cria `codigo VARCHAR(5)` e insere `'ABCDEFGH'`. O que acontece?",
         "opts": [
-          "O texto inteiro é gravado: o tamanho entre parênteses é ignorado",
-          "Dá erro de tamanho",
+          "Grava o texto inteiro: o tamanho é ignorado",
+          "Dá erro: o texto passa de 5 caracteres",
           "O texto é cortado para 'ABCDE'",
-          "O valor vira NULL"
+          "O valor é trocado por NULL"
         ],
         "a": 0,
         "exp": "`VARCHAR(5)` só dá à coluna afinidade TEXT; o SQLite não impõe tamanho. Se a regra importa, use `CHECK (length(codigo) <= 5)`. Em PostgreSQL, MySQL (modo estrito) e SQL Server, o mesmo INSERT daria erro: um bom motivo para validar dados antes de migrar."
@@ -1066,10 +1066,10 @@ O frete foi somado uma vez por item, não por pedido. Para evitar, agregue cada 
         "t": "mc",
         "q": "Num LEFT JOIN, você coloca `WHERE p.status = 'cancelado'` (p é a tabela da direita). O que acontece com as linhas sem par?",
         "opts": [
-          "Somem, porque NULL = 'cancelado' não é verdadeiro",
-          "Continuam com NULL",
-          "Viram zero",
-          "O banco dá erro"
+          "Somem: NULL = 'cancelado' não é verdadeiro",
+          "Continuam, com as colunas de p em NULL",
+          "Viram zero nas colunas de p",
+          "O banco dá erro de tipo"
         ],
         "a": 0,
         "exp": "O WHERE roda depois do JOIN e descarta as linhas com NULL. Para manter todos, ponha a condição no ON."
@@ -1422,10 +1422,10 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
         "t": "mc",
         "q": "Em PostgreSQL, `SELECT status, data_pedido, COUNT(*) FROM pedidos GROUP BY status` dá erro. Por quê?",
         "opts": [
-          "data_pedido não está no GROUP BY nem numa agregação",
-          "Falta HAVING",
-          "COUNT(*) precisa de alias",
-          "status é texto"
+          "data_pedido não está agrupada nem agregada",
+          "Falta um HAVING depois do GROUP BY",
+          "O COUNT(*) precisa de um alias",
+          "status é texto e não pode agrupar"
         ],
         "a": 0,
         "exp": "Cada grupo tem várias datas; o banco não sabe qual mostrar. O SQLite aceitaria pegando uma qualquer, o que não é portável."
@@ -2035,13 +2035,13 @@ Note a ordem invertida dos argumentos de \`DATEDIFF\` entre MySQL e SQL Server: 
         "t": "mc",
         "q": "Por que `WHERE assistido_em BETWEEN '2026-10-01' AND '2026-10-31'` perde sessões?",
         "opts": [
-          "Sessões no dia 31 com horário são maiores que '2026-10-31'",
-          "BETWEEN não funciona com texto",
-          "Outubro tem 30 dias",
-          "BETWEEN exclui os extremos"
+          "Sessões do dia 31 com horário ficam de fora",
+          "BETWEEN não funciona com datas em texto",
+          "BETWEEN exclui os dois extremos do intervalo",
+          "Outubro tem só 30 dias no calendário"
         ],
         "a": 0,
-        "exp": "'2026-10-31 20:00:00' > '2026-10-31'. Use >= início e < início do mês seguinte."
+        "exp": "Um texto com horário, como '2026-10-31 20:00:00', é maior que '2026-10-31' e fica fora do BETWEEN. Use >= início e < início do mês seguinte."
       },
       {
         "t": "fill",
@@ -2597,10 +2597,10 @@ Agregamos os itens **por pedido** primeiro. Se calculássemos \`AVG(i.quantidade
         "t": "mc",
         "q": "Por que o MAU não é a soma dos DAUs do mês?",
         "opts": [
-          "Porque a mesma pessoa ativa em vários dias seria contada várias vezes",
-          "Porque o DAU ignora NULLs",
-          "Porque o mês tem 30 dias",
-          "Porque MAU usa AVG"
+          "A mesma pessoa seria contada uma vez por dia",
+          "O DAU ignora os usuários NULL",
+          "O MAU usa AVG em vez de SUM",
+          "O DAU conta só usuários novos"
         ],
         "a": 0,
         "exp": "MAU conta usuários distintos no mês inteiro. Somar DAUs conta pessoa-dia, não pessoa."
@@ -2957,13 +2957,13 @@ Por fim, funil é ponto de partida, não conclusão. Ao achar o degrau que mais 
         "t": "mc",
         "q": "Por que usar MAX(CASE ...) agrupando por cliente ao montar o funil?",
         "opts": [
-          "Para marcar se o cliente passou pela etapa pelo menos uma vez",
-          "Para pegar o maior valor de pedido",
-          "Para ordenar as etapas",
-          "Para remover clientes sem pedido"
+          "Marcar se o cliente passou pela etapa",
+          "Pegar o maior valor de pedido do cliente",
+          "Ordenar as etapas do funil",
+          "Tirar os clientes sem pedido"
         ],
         "a": 0,
-        "exp": "O MAX de flags 0/1 vira 1 se qualquer linha do cliente atingiu a etapa."
+        "exp": "O MAX de flags 0/1 vira 1 se qualquer linha do cliente atingiu a etapa: marca se ele passou por ela pelo menos uma vez."
       },
       {
         "t": "mc",
@@ -3147,12 +3147,12 @@ WHERE email IS NULL OR trim(email) = '';
         "q": "Qual padrão encontra grupos repetidos pela chave de negócio?",
         "opts": [
           "GROUP BY chave HAVING COUNT(*) > 1",
-          "SELECT DISTINCT *",
-          "WHERE COUNT(*) > 1",
-          "ORDER BY chave"
+          "GROUP BY chave HAVING COUNT(*) = 1",
+          "GROUP BY chave WHERE COUNT(*) > 1",
+          "SELECT DISTINCT chave ORDER BY chave"
         ],
         "a": 0,
-        "exp": "O GROUP BY junta pela chave e o HAVING mostra os grupos com mais de uma linha."
+        "exp": "O GROUP BY junta pela chave e o HAVING mostra os grupos com mais de uma linha. Com `= 1` viriam os que não repetem, e o WHERE não aceita agregados (além de vir antes do GROUP BY)."
       },
       {
         "t": "mc",
@@ -3344,12 +3344,12 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
         "q": "Qual técnica despivota colunas em linhas em qualquer banco?",
         "opts": [
           "UNION ALL de vários SELECTs, um por coluna",
-          "GROUP BY com HAVING",
-          "DISTINCT",
-          "ROW_NUMBER"
+          "SUM(CASE ...) agrupando por coluna",
+          "DISTINCT sobre todas as colunas",
+          "ROW_NUMBER() sobre cada coluna"
         ],
         "a": 0,
-        "exp": "Cada SELECT transforma uma coluna em linhas com um rótulo; o UNION ALL empilha tudo."
+        "exp": "Cada SELECT transforma uma coluna em linhas com um rótulo; o UNION ALL empilha tudo. O SUM(CASE ...) faz o caminho contrário: pivota linhas em colunas."
       },
       {
         "t": "predict",
@@ -3539,22 +3539,22 @@ Normalizar otimiza **escritas consistentes**. Para **leitura analítica** (relat
         "t": "mc",
         "q": "Na tabela `pedidos(id, data, cliente_id, cidade_cliente)`, qual é o problema?",
         "opts": [
-          "Dependência transitiva: a cidade depende do cliente, não do pedido (3FN)",
-          "Dependência parcial (2FN)",
-          "Valores não atômicos (1FN)",
-          "Falta de chave composta"
+          "Viola a 3FN",
+          "Viola a 2FN",
+          "Viola a 1FN",
+          "Falta uma chave composta"
         ],
         "a": 0,
-        "exp": "id → cliente_id → cidade_cliente. A cidade deve ficar em `clientes`."
+        "exp": "Dependência transitiva: id → cliente_id → cidade_cliente. A cidade depende do cliente, não do pedido, e deve ficar em `clientes`. Não é 2FN porque a chave tem uma coluna só."
       },
       {
         "t": "mc",
         "q": "Por que `itens_pedido.preco_unit` não é redundância em relação a `produtos.preco`?",
         "opts": [
-          "Porque registra o preço praticado na venda, que pode diferir do preço atual",
-          "Porque o SQLite exige",
-          "Porque produtos não tem preço",
-          "Porque é chave primária"
+          "Guarda o preço da venda, que pode mudar depois",
+          "É exigido pelo SQLite em toda tabela de itens",
+          "A tabela produtos não tem coluna de preço",
+          "É parte da chave primária de itens_pedido"
         ],
         "a": 0,
         "exp": "O preço do catálogo muda; o preço da venda é um fato histórico e precisa ser guardado."
@@ -3694,9 +3694,9 @@ Data warehouses como BigQuery, Snowflake, Redshift, Azure Synapse e o próprio P
         "q": "O que é o grão de uma tabela fato?",
         "opts": [
           "O que exatamente uma linha representa",
-          "O número de colunas",
-          "A dimensão de data",
-          "O índice principal"
+          "Quantas colunas a tabela fato tem",
+          "A dimensão de data ligada ao fato",
+          "O índice principal da tabela fato"
         ],
         "a": 0,
         "exp": "Definir o grão (ex.: um item de um pedido) é o primeiro passo e evita misturar níveis."
@@ -4085,11 +4085,11 @@ Nós comuns: \`Seq Scan\`, \`Index Scan\`, \`Index Only Scan\`, \`Bitmap Heap Sc
         "opts": [
           "EXPLAIN ANALYZE",
           "EXPLAIN",
-          "SHOW PLAN",
-          "DESCRIBE"
+          "EXPLAIN VERBOSE",
+          "SHOW PLAN"
         ],
         "a": 0,
-        "exp": "EXPLAIN mostra só a estimativa; EXPLAIN ANALYZE executa e mede."
+        "exp": "EXPLAIN mostra só a estimativa (com VERBOSE, mais detalhada, mas ainda sem executar); EXPLAIN ANALYZE executa e mede."
       },
       {
         "t": "mc",
@@ -4110,9 +4110,9 @@ Nós comuns: \`Seq Scan\`, \`Index Scan\`, \`Index Only Scan\`, \`Bitmap Heap Sc
         "code": "EXPLAIN QUERY PLAN SELECT * FROM pedidos WHERE id = 10;",
         "opts": [
           "SEARCH pela chave primária",
-          "SCAN da tabela",
-          "COVERING INDEX",
-          "AUTOMATIC INDEX"
+          "SCAN da tabela inteira",
+          "SEARCH por índice de cobertura",
+          "SEARCH por índice automático"
         ],
         "a": 0,
         "exp": "id é INTEGER PRIMARY KEY (o rowid); a busca vai direto à linha."
@@ -4302,13 +4302,13 @@ Se outro processo segura a trava, você recebe \`SQLITE_BUSY\` ("database is loc
         "t": "mc",
         "q": "Duas sessões leem ao mesmo tempo o saldo 1000 da conta 1. A aplicação calcula o novo valor e cada uma grava o seu: `UPDATE contas SET saldo = 800 WHERE id = 1` (saque de 200) e `UPDATE contas SET saldo = 700 WHERE id = 1` (saque de 300). O que acontece e como evitar?",
         "opts": [
-          "O saldo termina em 800 ou 700 e um saque se perde; grave com `SET saldo = saldo - 200` ou trave a linha antes de ler",
+          "Um saque se perde (fica 800 ou 700); use `SET saldo = saldo - 200`",
           "O saldo termina em 500, porque o banco aplica os dois UPDATEs em sequência",
           "O segundo UPDATE sempre falha com deadlock",
           "Só acontece em READ UNCOMMITTED; em READ COMMITTED o saldo fica certo"
         ],
         "a": 0,
-        "exp": "É a atualização perdida: cada sessão grava um valor calculado sobre uma leitura antiga, e quem grava por último apaga o efeito da outra. Em READ COMMITTED, o padrão de PostgreSQL, SQL Server e Oracle, isso acontece sem erro nenhum, e no REPEATABLE READ padrão do MySQL também. `SET saldo = saldo - 200` usa o valor atual no momento da gravação; `SELECT ... FOR UPDATE` ou o controle otimista com uma coluna `versao` também resolvem."
+        "exp": "É a atualização perdida: cada sessão grava um valor calculado sobre uma leitura antiga, e quem grava por último apaga o efeito da outra. Em READ COMMITTED, o padrão de PostgreSQL, SQL Server e Oracle, isso acontece sem erro nenhum, e no REPEATABLE READ padrão do MySQL também. `SET saldo = saldo - 200` usa o valor atual no momento da gravação; travar a linha antes de ler (`SELECT ... FOR UPDATE`) ou o controle otimista com uma coluna `versao` também resolvem."
       },
       {
         "t": "mc",
@@ -4473,7 +4473,7 @@ O modo **Simulador de Bancos** do app treina justamente esses detalhes, com o pr
         "t": "mc",
         "q": "Um relatório com `WHERE cidade = 'são paulo'` sempre funcionou no MySQL. Depois da migração para o PostgreSQL, passou a devolver zero linhas (as cidades estão gravadas como 'São Paulo'). Por quê?",
         "opts": [
-          "A collation padrão do MySQL ignora maiúsculas e acentos; o PostgreSQL diferencia maiúsculas",
+          "O MySQL ignora maiúsculas e acentos; o PostgreSQL, não",
           "O PostgreSQL não aceita acentos em textos",
           "O MySQL converte o texto em número antes de comparar",
           "O PostgreSQL exige aspas duplas em textos"
@@ -4612,13 +4612,13 @@ Um sistema típico combina vários: PostgreSQL como fonte da verdade, Redis como
         "t": "mc",
         "q": "O que significa consistência eventual?",
         "opts": [
-          "As réplicas convergem com o tempo; leituras logo após a escrita podem ver valor antigo",
+          "As réplicas convergem com o tempo",
           "Toda leitura sempre vê a última escrita",
           "Os dados são apagados periodicamente",
-          "Transações são serializáveis"
+          "As transações são serializáveis"
         ],
         "a": 0,
-        "exp": "É a troca típica de sistemas distribuídos para ganhar disponibilidade e latência."
+        "exp": "Uma escrita chega às réplicas aos poucos: logo depois dela, uma leitura pode ver o valor antigo, mas todas convergem. É a troca típica de sistemas distribuídos para ganhar disponibilidade e latência."
       },
       {
         "t": "predict",
@@ -4774,8 +4774,8 @@ Nada convence mais que um projeto real: pegue um conjunto de dados público (dad
         "t": "mc",
         "q": "O problema N+1, comum em ORMs, é:",
         "opts": [
-          "Uma consulta extra para cada item de uma lista, em vez de uma consulta só",
-          "Um índice duplicado",
+          "Uma consulta extra para cada item da lista",
+          "Um índice duplicado na mesma coluna",
           "Uma tabela com N+1 colunas",
           "Uma transação que nunca termina"
         ],
@@ -5132,25 +5132,25 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
         "t": "mc",
         "q": "Por que evitar `ORDER BY 3`?",
         "opts": [
-          "Se a ordem das colunas do SELECT mudar, a ordenação muda sem aviso",
-          "Porque é mais lento",
+          "Se as colunas mudarem, a ordenação muda",
+          "Porque é mais lento que ordenar pelo nome",
           "Porque não funciona no SQLite",
-          "Porque ordena em texto"
+          "Porque ordena como texto"
         ],
         "a": 0,
-        "exp": "A posição é frágil; o alias ou a expressão deixam a intenção clara."
+        "exp": "A posição é frágil: se alguém mudar a ordem das colunas do SELECT, a ordenação muda sem aviso. O alias ou a expressão deixam a intenção clara."
       },
       {
         "t": "mc",
         "q": "Qual é o risco de escrever `FROM a, b WHERE ...` em vez de JOIN explícito?",
         "opts": [
-          "Esquecer a condição e gerar produto cartesiano sem perceber",
+          "Gerar produto cartesiano sem perceber",
           "Dar erro de sintaxe no SQLite",
-          "Ignorar NULLs",
+          "Ignorar as linhas com NULL",
           "Impedir o uso de índices sempre"
         ],
         "a": 0,
-        "exp": "Com JOIN ... ON, a condição fica junto da tabela; com vírgulas, ela se perde no WHERE."
+        "exp": "Se a condição for esquecida, cada linha de `a` combina com cada linha de `b`. Com JOIN ... ON, a condição fica junto da tabela; com vírgulas, ela se perde no WHERE."
       },
       {
         "t": "mc",

@@ -133,7 +133,7 @@ function FridaSqlCore(SQL) {
     },
     preview: function (m) {
       var db = m.lab && lab ? lab : fresh(m.db);
-      try { var r = execAll(db, 'SELECT * FROM "' + m.table.replace(/"/g, '""') + '" LIMIT ' + (m.limit || 50), 50); return { result: r[0] ? cut(r[0]) : null }; }
+      try { if (db !== lab && m.setup) db.exec(m.setup); var r = execAll(db, 'SELECT * FROM "' + m.table.replace(/"/g, '""') + '" LIMIT ' + (m.limit || 50), 50); return { result: r[0] ? cut(r[0]) : null }; }
       catch (e) { return { error: String(e.message || e) }; }
       finally { if (db !== lab) db.close(); }
     },
