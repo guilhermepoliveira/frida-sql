@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.12)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 2.0)</b></a>
 </p>
 
 <p align="center">
@@ -30,11 +30,12 @@ A mascote é a Frida, a gata que eu divido com a Giovana, com seis expressões q
 
 | Modo | O que faz |
 |---|---|
-| **Trilha** | 16 unidades e 80 lições, do primeiro `SELECT` a funções de janela, CTEs recursivas, índices, transações, modelagem e boas práticas. Cada unidade termina com um "Chefão". |
+| **Trilha** | 17 unidades e 85 lições, do primeiro `SELECT` a funções de janela, CTEs recursivas, índices, transações, modelagem e boas práticas, terminando em teoria e motor do banco (álgebra relacional, páginas e B+trees, estatísticas e custo, log e recuperação). Cada unidade termina com um "Chefão". |
 | **Contra o Tempo** | 7 níveis: fácil, meio fácil, quase médio, médio, meio difícil, difícil e **derrete cérebro**. 90 segundos, combos e recordes. |
 | **Simulador de Bancos** | SQLite, PostgreSQL, MySQL, SQL Server e Oracle, cada um com 5 níveis num terminal no estilo do seu cliente (`psql`, `mysql`, `sqlcmd`, SQL\*Plus, `sqlite3`) e uma cola de sintaxe. |
 | **Entrevistas de SQL** | 44 desafios no estilo de processos seletivos (top‑N por grupo, retenção, gaps and islands, mediana…), com dicas progressivas. |
 | **Caça ao Bug** | 37 consultas com defeito para achar e consertar. |
+| **Projeto final: Hotel de Gatos** | Um projeto aberto em 5 etapas: modelar o esquema, carregar uma planilha suja sem duplicar, responder perguntas de negócio, escolher índices e impedir reservas sobrepostas. A modelagem é corrigida por testes de comportamento, então projetos diferentes e corretos passam. Termina com um gabarito comentado. |
 | **O Caso do Vaso Quebrado** | Modo história: investigue a casa com SQL e descubra quem quebrou o vaso. A Frida jura que já estava assim. |
 | **Lição do Dia** e **Questões Rápidas** | Prática curta para manter o hábito. |
 | **Revisão espaçada** | Seus erros voltam no momento certo (1, 3, 7, 16 e 35 dias). |
@@ -42,9 +43,9 @@ A mascote é a Frida, a gata que eu divido com a Giovana, com seis expressões q
 | **Biblioteca** | 29 tutoriais completos com exemplos que rodam na hora. |
 | **Teste de Nivelamento** | Descobre seu nível e destrava o que você já sabe. |
 
-E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembrete diário por notificação, tema escuro e backup do progresso.
+E mais: ofensiva diária, XP e níveis, petiscos (vidas), 26 conquistas, lembrete diário por notificação, tema escuro e backup do progresso.
 
-**Em números:** cerca de 1.800 exercícios, 449 deles escrevendo SQL que é conferido rodando a consulta no motor do app.
+**Em números:** cerca de 1.960 exercícios, 476 deles escrevendo SQL que é conferido rodando a consulta no motor do app.
 
 <p align="center">
   <img src="docs/telas/02-licao-card.png" width="180" alt="Card de lição">
@@ -56,6 +57,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
 
 ## Versões
 
+- **2.0** · Nova 17ª unidade, "SQL avançado: teoria e motor" (álgebra relacional e equivalências, páginas e B+trees, estatísticas e custo das junções, log, recuperação e grafo de precedência), e o Projeto final: Hotel de Gatos, corrigido por testes de comportamento. Os dois passaram por duas revisões independentes depois de escritos. Também uma super revisão do curso inteiro, afirmação por afirmação (cerca de 2.300 conferidas no motor, na documentação oficial ou na definição de livro): 27 imprecisões corrigidas, quase todas generalizações como "sempre" ou "todos os bancos".
 - **1.12** · Mais duas revisões. A primeira respondeu às cegas, com as alternativas embaralhadas de verdade, tudo o que a 1.11 reescreveu: 1 explicação errada (o cifrão não exige aspas), 2 exercícios que aceitavam resposta sem o desempate ou sem um estado e 22 pistas pela forma. A segunda simulou 90 dias de uso com o relógio adiantado: uma lição começada antes da meia-noite e terminada depois não quebra mais a ofensiva, a Lição do Dia não troca no meio, as revisões vencem no dia certo (não na mesma hora), progresso salvo por versões antigas é migrado, e o lembrete do Android conta os sachês.
 - **1.11** · Mais duas revisões. A primeira respondeu às cegas as cerca de 255 questões reescritas na 1.10: nenhum gabarito errado, e 39 ajustes de pistas e ambiguidades. A segunda conferiu a camada de ajuda: dicas que citavam o que a solução não usa, dicas que entregavam o código no primeiro degrau, o esqueleto automático da solução (agora mostra números, REFERENCES e molduras de janela) e as mensagens de erro e diagnóstico, que passaram a apontar a causa certa (palavra-chave digitada errado, agregação sem GROUP BY, aspa ou parêntese aberto) e a traduzir os erros que ainda saíam em inglês. Mais 105 alternativas certas que eram bem mais longas foram equilibradas.
 - **1.10** · Mais duas revisões. A primeira conferiu o que a 1.9 mudou: 2 frases que perderam uma ressalva ao serem enxugadas e 2 ajustes de redação. A segunda olhou só as questões de múltipla escolha, lacuna, ordenar e ligar: cerca de 240 alternativas certas que se entregavam por serem mais longas ou detalhadas foram equilibradas, distratores de piada viraram plausíveis, 11 lacunas, blocos de ordenar e respostas do mistério passaram a aceitar respostas certas que recusavam, e comandos com crase no simulador voltaram a mostrar a crase. "Ver tabelas" agora mostra também as linhas que o exercício acrescenta.
@@ -113,7 +115,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=14 VNAME=1.12 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=15 VNAME=2.0 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

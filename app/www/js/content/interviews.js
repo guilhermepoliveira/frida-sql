@@ -288,7 +288,7 @@ ORDER BY pct DESC;`,
     alt: [`SELECT d.nome, SUM(f.salario), ROUND(100.0 * SUM(f.salario) / (SELECT SUM(salario) FROM funcionarios), 1) AS pct FROM funcionarios f JOIN departamentos d ON d.id = f.departamento_id GROUP BY d.id ORDER BY pct DESC;`],
     ordered: true,
     hints: ["O denominador é a soma de todos os salários.", "Você pode obtê-lo com uma subconsulta escalar ou com `SUM(SUM(salario)) OVER ()`.", "Multiplique por `100.0` para garantir divisão decimal."],
-    exp: "`SUM(SUM(x)) OVER ()` soma os subtotais de todos os grupos sem precisar de subconsulta: a janela roda depois do `GROUP BY`. Em bancos com divisão inteira (PostgreSQL, SQL Server), `100 * inteiro / inteiro` trunca o resultado; o `100.0` evita isso."
+    exp: "`SUM(SUM(x)) OVER ()` soma os subtotais de todos os grupos sem precisar de subconsulta: a janela roda depois do `GROUP BY`. Em bancos com divisão inteira (SQLite, PostgreSQL, SQL Server), `100 * inteiro / inteiro` trunca o resultado; o `100.0` evita isso."
   },
   {
     id: 'int-21', title: 'Acima da média da própria equipe', level: 3, tags: ['subconsulta correlacionada', 'avg'], db: 'rh',

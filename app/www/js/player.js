@@ -313,6 +313,13 @@ var Player = (function () {
     }
     return 'O resultado não confere.';
   }
+  /** Itens com testes de comportamento: diz quais testes falharam (os rótulos já dizem o que era esperado). */
+  function probeReason(g) {
+    var want = (g.expected && g.expected.values) || [], got = (g.user && g.user.values) || [], bad = [];
+    want.forEach(function (r, i) { var u = got[i]; if (!u || String(u[1]) !== String(r[1])) bad.push('"' + r[0] + '" deu ' + (u ? u[1] : '?')); });
+    return (bad.length === 1 ? '1 teste' : bad.length + ' testes') + ' de ' + want.length + ' não ' + (bad.length === 1 ? 'deu' : 'deram') + ' o esperado: ' +
+      bad.slice(0, 4).join('; ') + (bad.length > 4 ? '; …' : '') + '. A tabela "Testes no seu banco" mostra todos.';
+  }
   R.query = function (it, ctx) {
     var out = h('div', { class: 'q-out' });
     var ed = sqlEditor({ value: it.starter || it.broken || '', db: it.db, setup: it.setup, dark: ctx.dark, onChange: function (v) { ctx.ready(v.trim().length > 0); }, onRun: run });
@@ -335,11 +342,19 @@ var Player = (function () {
     var api = { el: el, editor: ed, query: true, revealHint: hl.reveal, hintsLeft: hl.left, hintsUsed: hl.used };
     api.check = function () {
       var code = ed.value;
-      return Engine.grade({ db: it.db, setup: it.setup, code: code, sol: it.sol, check: it.check, ordered: it.ordered }).then(function (g) {
+      return Engine.grade({ db: it.db, setup: it.setup, code: code, sol: it.sol, check: it.check, probes: it.probes, ordered: it.ordered }).then(function (g) {
         clear(out);
         if (g.shown && g.shown.length) g.shown.filter(function (x) { return x.columns.length; }).slice(-2).forEach(function (x) { out.appendChild(resultTable(x, { max: 60 })); });
+        // testes de comportamento: mostra o que o banco de quem estuda aceitou e recusou
+        if (it.probes && g.user && g.user.values) {
+          var want = (g.expected && g.expected.values) || [];
+          var rows = g.user.values.map(function (r, i) { return [r[0], r[1], want[i] && String(want[i][1]) === String(r[1]) ? '✓' : '✗']; });
+          out.appendChild(h('div', { class: 'muted small', text: 'Testes no seu banco:' }));
+          out.appendChild(resultTable({ columns: ['teste', 'resultado', 'ok'], values: rows, total: rows.length }, { max: 60 }));
+        }
         var reason = '';
         if (g.error) reason = (g.internal ? g.error : traduzErro(g.error, code));
+        else if (!g.ok && it.probes) reason = probeReason(g);
         else if (!g.ok) reason = diagnose(g, it, code);
         return { ok: !!g.ok, reason: reason, expected: g.expected, query: true };
       });

@@ -356,7 +356,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'Upsert: insira o estoque do produto 7 ou, se já existir, atualize.',
             code: 'INSERT INTO estoque (produto_id, qtd) VALUES (7, 10)\nON ___ (produto_id) DO UPDATE SET qtd = EXCLUDED.qtd;',
             a: ['CONFLICT'],
-            exp: '`INSERT ... ON CONFLICT` precisa que a coluna entre parênteses tenha uma restrição UNIQUE ou PRIMARY KEY; sem ela, o Postgres recusa o comando. `EXCLUDED.qtd` é o valor que tentou entrar.'
+            exp: '`INSERT ... ON CONFLICT` precisa que a coluna entre parênteses tenha uma restrição UNIQUE ou PRIMARY KEY (ou um índice único); sem isso, o Postgres recusa o comando. `EXCLUDED.qtd` é o valor que tentou entrar.'
           },
           {
             t: 'fill',

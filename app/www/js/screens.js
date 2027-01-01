@@ -224,6 +224,7 @@ var Screens = {};
       ['Entrevistas de SQL', (FR.interviews || []).length + ' desafios como os de processos seletivos.', 'cacadora', 'pink', Screens.interviewList],
       ['Caça ao Bug', 'Conserte consultas que estão erradas.', 'desconfiada', 'mint', Screens.bugList],
       ['O Caso do Vaso Quebrado', 'Investigue a casa com SQL. A Frida jura que é inocente.', 'inocente', 'red', Screens.mystery],
+      ['Projeto final', projectBlurb(), 'cacadora', 'mustard', Screens.project],
       ['Revisão', due ? (due === 1 ? '1 item esperando' : due + ' itens esperando') + ' por você.' : 'Seus erros voltam aqui no momento certo.', 'ofendida', 'lavender', Screens.review],
       ['Teste de Nivelamento', 'Descubra seu nível e pule o que já sabe.', 'inocente', 'mustard', Screens.placement]
     ];
@@ -522,13 +523,98 @@ var Screens = {};
           }
         });
       }
-      function ending() {
-        App.push('ending', function (e2) {
-          e2.appendChild(backHead('Caso encerrado'));
-          e2.appendChild(h('div', { class: 'pad center' }, fridaImg('inocente', 'badge huge'), h('h1', { text: '"Já tava assim quando eu cheguei."' })));
-          e2.appendChild(h('div', { class: 'pad' }, mdBlock(M.ending)));
+      function ending() { storyEnding('Caso encerrado', 'inocente', '"Já tava assim quando eu cheguei."', M.ending); }
+      draw(); scr.onShow = draw;
+    });
+  };
+  /** Tela de encerramento de uma história (mistério, projeto final): Frida, uma frase e o texto final. */
+  function storyEnding(title, mood, headline, md) {
+    App.push('ending', function (e2) {
+      e2.appendChild(backHead(title));
+      e2.appendChild(h('div', { class: 'pad center' }, fridaImg(mood, 'badge huge'), h('h1', { text: headline })));
+      e2.appendChild(h('div', { class: 'pad' }, mdBlock(md)));
+    });
+  }
+
+  /* --- Projeto final --- */
+  // Progresso em S().project = { step, done }: step é quantos itens seguidos (de todas as etapas, na ordem) já foram resolvidos.
+  function projectFlat() {
+    var P = FR.project, flat = [], starts = [];
+    (P.stages || []).forEach(function (st, si) { starts.push(flat.length); (st._items || []).forEach(function (it) { it._gi = flat.length; flat.push(it); }); });
+    starts.push(flat.length);
+    return { list: flat, starts: starts };
+  }
+  function projectBlurb() {
+    var P = FR.project; if (!P) return '';
+    var st = S().project, F = projectFlat(), n = P.stages.length, cur = 0;
+    while (cur < n && st.step >= F.starts[cur + 1]) cur++;
+    if (st.done) return 'Projeto entregue. O gabarito comentado fica à mão.';
+    if (st.step) return 'Etapa ' + Math.min(cur + 1, n) + ' de ' + n + ': ' + P.stages[Math.min(cur, n - 1)].title + '.';
+    return 'Modele, carregue e otimize um banco de verdade. Ideal depois da Unidade 16.';
+  }
+  Screens.project = function () {
+    var P = FR.project; if (!P) return;
+    App.push('project', function (el, scr) {
+      var F = projectFlat(), n = P.stages.length;
+      function stageOf(step) { var i = 0; while (i < n && step >= F.starts[i + 1]) i++; return i; } // primeira etapa não concluída (n = todas)
+      function draw() {
+        clear(el);
+        el.appendChild(backHead(P.title));
+        var st = S().project, cur = stageOf(st.step), ready = coveredUnit() >= 16;
+        el.appendChild(h('div', { class: 'pad' }, h('div', { class: 'banner c-mustard' }, fridaImg(st.done ? 'derretida' : 'cacadora', 'mini'),
+          h('div', null, h('b', { text: st.done ? 'Projeto entregue!' : cur + ' de ' + n + ' etapas concluídas' }),
+            h('div', { class: 'small', text: st.done || ready ? 'Cada etapa começa do gabarito das anteriores: um erro seu não atrapalha a próxima.' : 'Recomendado depois da Unidade 16: o projeto usa quase tudo da trilha. Pode começar quando quiser.' })))));
+        var list = h('div', { class: 'proj-stages' });
+        P.stages.forEach(function (sg, si) {
+          var done = st.step >= F.starts[si + 1], open = si <= cur, items = F.starts[si + 1] - F.starts[si];
+          var solved = Math.max(0, Math.min(items, st.step - F.starts[si]));
+          list.appendChild(h('button', { class: 'lvl c-' + (done ? 'mint' : si === cur ? 'mustard' : 'lavender') + (open ? '' : ' locked'), onclick: function () { if (open) play(si); else toast('Termine a etapa ' + si + ' primeiro.', 'ofendida'); } },
+            h('div', { class: 'lvl-badge', style: { background: 'var(--ink)' }, text: String(si + 1) }),
+            h('div', { class: 'lvl-txt' }, h('div', { class: 'lvl-t', text: sg.title }),
+              h('div', { class: 'lvl-s', text: done ? 'Concluída · toque para refazer' : si === cur ? (solved ? solved + ' de ' + items + ' itens' : items + ' itens') : 'Trancada' })),
+            done ? icon('check') : open ? icon('play') : icon('lock')));
+        });
+        el.appendChild(h('div', { class: 'pad proj-go' },
+          st.done ? h('button', { class: 'btn primary wide', text: 'Ver o gabarito comentado', onclick: ending }) :
+            h('button', { class: 'btn primary wide', text: st.step ? 'Continuar a etapa ' + (cur + 1) : 'Começar o projeto', onclick: function () { play(cur); } })));
+        el.appendChild(list);
+        el.appendChild(h('details', { class: 'scratch pad', open: st.step ? null : true }, h('summary', { text: 'O briefing do projeto' }), mdBlock(P.intro, { tipMood: 'cacadora' })));
+        el.appendChild(h('div', { class: 'pad' },
+          h('button', { class: 'btn ghost wide', text: 'Ver as tabelas da planilha', onclick: function () { showSchemaSheet(P.db); } }),
+          st.step ? h('button', { class: 'btn ghost wide', text: 'Recomeçar do zero', onclick: function () { confirmBox('Recomeçar o projeto?', 'Você volta para a primeira etapa. O XP que já ganhou continua seu.', 'Recomeçar', 'Cancelar').then(function (y) { if (y) { S().project = { step: 0, done: false }; Store.save(); draw(); } }); } }) : null));
+      }
+      function play(si) {
+        var st = S().project, start = F.starts[si], end = F.starts[si + 1];
+        var redo = st.step >= end; // etapa já concluída: treino, sem mexer no progresso
+        var from = redo ? start : Math.max(start, st.step);
+        while (from > start && F.list[from - 1].t === 'card') from--; // retoma mostrando o card que introduz o item
+        var sg = P.stages[si], wasDone = st.done, solved = {};
+        var items = [Content.prep({ t: 'card', title: 'Etapa ' + (si + 1) + ' de ' + n + ' · ' + sg.title, md: sg.card }, 'pf' + si + '#card')].concat(F.list.slice(from, end));
+        Player.start({
+          items: items, subtitle: 'Projeto final · ' + sg.title, mood: 'cacadora', showReview: false, requeue: true,
+          quitText: 'Os itens resolvidos em sequência ficam salvos. Da próxima vez, a etapa continua de onde parou.',
+          onItem: function (it, res) {
+            if (redo || it._gi === undefined) return;
+            if (res.ok || it.t !== 'query') solved[it._gi] = true; // escolha única e previsão contam ao responder (a explicação aparece na hora)
+            var p = S().project;
+            while (p.step < F.list.length && (solved[p.step] || F.list[p.step].t === 'card')) p.step++;
+            Store.save();
+          },
+          onFinish: function (r) {
+            var p = S().project, finished = p.step >= end, all = p.step >= F.list.length, first = all && !wasDone;
+            if (all) p.done = true;
+            var xp = redo ? r.correct * 2 : r.correct * 5 + (finished ? 30 : 0) + (first ? 100 : 0);
+            var x = Store.addXP(xp);
+            return {
+              xp: xp, streakUp: x.streakUp, mood: finished ? 'derretida' : 'cacadora',
+              title: first ? 'Projeto entregue!' : finished ? 'Etapa ' + (si + 1) + ' concluída!' : 'Etapa pausada',
+              text: first ? 'Agora compare seu trabalho com o gabarito comentado.' : redo ? 'Treino feito. Seu progresso continua o mesmo.' : finished ? (si + 1 < n ? 'Próxima: ' + P.stages[si + 1].title + '.' : '') : 'Resolva os itens que faltam para fechar a etapa. O que você fez em sequência ficou salvo.',
+              then: first ? ending : null
+            };
+          }
         });
       }
+      function ending() { storyEnding('Gabarito comentado', 'derretida', 'O hotel saiu da planilha!', P.ending); }
       draw(); scr.onShow = draw;
     });
   };
@@ -554,7 +640,7 @@ var Screens = {};
   Screens.lab = function (el, scr) {
     var L = S().lab;
     el.appendChild(topbar('Laboratório'));
-    var dbs = Object.keys(FR.datasets).filter(function (k) { return k !== 'caso' || S().mystery.done; }).concat(['vazio']);
+    var dbs = Object.keys(FR.datasets).filter(function (k) { return (k !== 'caso' || S().mystery.done) && (k !== 'hotel' || S().project.done); }).concat(['vazio']);
     var dbRow = h('div', { class: 'dbrow' });
     function drawDbs() { clear(dbRow); dbs.forEach(function (k) { dbRow.appendChild(h('button', { class: 'chip big' + (L.db === k ? ' on' : ''), text: k === 'vazio' ? 'banco vazio' : k, onclick: function () { if (L.db === k) return; L.db = k; Store.save(); Engine.labReset(k === 'vazio' ? null : k).then(function () { drawDbs(); remakeEditor(); clear(out); out.appendChild(h('div', { class: 'muted', text: 'Banco "' + k + '" carregado. ' + (FR.datasets[k] ? FR.datasets[k].desc : 'Crie suas próprias tabelas.') })); }); } })); }); }
     drawDbs();
@@ -768,7 +854,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.12 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 2.0 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));

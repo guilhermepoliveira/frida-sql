@@ -29,17 +29,39 @@ function FridaSqlCore(SQL) {
     var it = db.iterateStatements(code);
     for (var stmt of it) {
       var cols = stmt.getColumnNames();
-      var rows = [], total = 0;
-      while (stmt.step()) {
-        total++;
-        if (rows.length < max) rows.push(stmt.get());
-      }
-      var sqlText = '';
-      try { sqlText = stmt.getSQL(); } catch (e) { }
-      stmt.free();
+      var rows = [], total = 0, sqlText = '';
+      try {
+        while (stmt.step()) {
+          total++;
+          if (rows.length < max) rows.push(stmt.get());
+        }
+        try { sqlText = stmt.getSQL(); } catch (e) { }
+      } finally { stmt.free(); } // um comando que falha não pode ficar aberto (atrapalharia o ROLLBACK TO dos testes)
       out.push({ columns: cols, values: rows, total: total, changes: changesOf(db, cols, sqlText), sql: sqlText });
     }
     return out;
+  }
+  /* Testes de comportamento (it.probes = [['rótulo', 'SQL'], ...]): cada um roda num SAVEPOINT, com as chaves estrangeiras
+     ligadas, depois do código. Resultado: 'aceito' (rodou), 'recusado' (uma restrição ou um gatilho barrou), o primeiro
+     valor devolvido (num SELECT) ou 'erro: ...' (tabela ou coluna que não existe, sintaxe). O que um teste grava fica para os seguintes. */
+  var PROBE_BROKEN = /no such (table|column|function)|syntax error|has no column named|incomplete input|values were supplied|values for \d+ columns|unrecognized token|ambiguous column|no such savepoint/i;
+  function runProbes(db, probes) {
+    try { db.exec('PRAGMA foreign_keys = ON'); } catch (e) { }
+    var rows = probes.map(function (p) {
+      var out;
+      try { db.exec('SAVEPOINT frida_teste'); } catch (e) { return [p[0], 'erro: ' + String(e.message || e)]; }
+      try {
+        var last = lastWithCols(execAll(db, p[1], 1));
+        out = last.columns.length ? (last.values.length ? String(norm(last.values[0][0])) : '(nada)') : 'aceito';
+        db.exec('RELEASE frida_teste');
+      } catch (e) {
+        var msg = String(e.message || e);
+        try { db.exec('ROLLBACK TO frida_teste; RELEASE frida_teste'); } catch (e2) { }
+        out = PROBE_BROKEN.test(msg) ? 'erro: ' + msg : 'recusado';
+      }
+      return [p[0], out];
+    });
+    return { columns: ['teste', 'resultado'], values: rows, total: rows.length };
   }
   function lastWithCols(list) {
     for (var i = list.length - 1; i >= 0; i--) if (list[i].columns.length) return list[i];
@@ -111,19 +133,19 @@ function FridaSqlCore(SQL) {
       try {
         if (m.setup) db.exec(m.setup);
         var el = execAll(db, m.sol, GRADE_MAX + 1);
-        exp = m.check ? lastWithCols(execAll(db, m.check, GRADE_MAX + 1)) : lastWithCols(el);
+        exp = m.probes ? runProbes(db, m.probes) : m.check ? lastWithCols(execAll(db, m.check, GRADE_MAX + 1)) : lastWithCols(el);
       } catch (e) { return { error: 'Erro na solução de referência: ' + (e.message || e), internal: true }; }
       finally { db.close(); }
       var db2 = fresh(m.db), ul = [];
       try {
         if (m.setup) db2.exec(m.setup);
         ul = execAll(db2, m.code, GRADE_MAX + 1);
-        usr = m.check ? lastWithCols(execAll(db2, m.check, GRADE_MAX + 1)) : lastWithCols(ul);
+        usr = m.probes ? runProbes(db2, m.probes) : m.check ? lastWithCols(execAll(db2, m.check, GRADE_MAX + 1)) : lastWithCols(ul);
       } catch (e) { err = String(e.message || e); }
       finally { db2.close(); }
       if (err) return { ok: false, error: err, expected: cut(exp) };
-      var c = compare(usr, exp, !!m.ordered);
-      if (!m.check && !usr.columns.length) c = { ok: false, reason: 'noresult' };
+      var c = compare(usr, exp, !!m.ordered || !!m.probes);
+      if (!m.check && !m.probes && !usr.columns.length) c = { ok: false, reason: 'noresult' };
       return { ok: c.ok, reason: c.reason, info: c, user: cut(usr), shown: ul.map(cut), expected: cut(exp) };
     },
     schema: function (m) {

@@ -264,7 +264,7 @@ O SQLite tem a função \`typeof()\`, que diz o tipo de um valor:
 SELECT typeof('Frida'), typeof(25), typeof(4.2), typeof('2021-06-14');
 \`\`\`
 
-O SQLite não tem um tipo próprio para datas: mesmo numa coluna declarada \`DATE\`, o valor fica como texto ou número. O costume é texto AAAA-MM-DD (também dá para usar dia juliano ou segundos Unix). Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, e AAAA-MM-DD também é o formato mais seguro neles.`
+O SQLite não tem tipo próprio para datas: mesmo numa coluna declarada \`DATE\`, o valor fica como texto (o costume é AAAA-MM-DD, o formato ISO) ou como número. Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, mas cada um tem regras próprias para ler uma data escrita como texto.`
           },
           {
             t: 'mc',
@@ -1470,7 +1470,7 @@ Atenção à assimetria: o **WHERE** mantém só o que é TRUE, mas uma regra **
             q: 'Liste o `nome` dos tutores **sem telefone** cadastrado.',
             db: 'gatos',
             sol: 'SELECT nome FROM tutores WHERE telefone IS NULL;',
-            exp: 'IS NULL é o único jeito confiável de testar ausência de valor: Carla, Felipe e João.'
+            exp: 'IS NULL é o jeito certo de testar ausência de valor (= NULL nunca funciona): Carla, Felipe e João.'
           },
           {
             t: 'query',
@@ -1883,7 +1883,7 @@ ORDER BY id
 LIMIT 10 OFFSET 20;
 \`\`\`
 
-O SQLite e o MySQL também aceitam \`LIMIT 20, 10\` — atenção: aí o **offset vem primeiro**. Em tabelas enormes, OFFSET fica lento (o banco precisa contar as linhas puladas); a alternativa é paginar por chave: \`WHERE id > último_id_visto\`.`
+O SQLite e o MySQL também aceitam \`LIMIT 20, 10\` — atenção: aí o **offset vem primeiro**. Em tabelas enormes, OFFSET fica lento (o banco percorre e descarta todas as linhas puladas); a alternativa é paginar por chave: \`WHERE id > último_id_visto\`.`
           },
           {
             t: 'query',
@@ -2280,7 +2280,7 @@ O SQLite também traz \`CEIL\`, \`FLOOR\`, \`POWER\`, \`SQRT\` e outras funçõe
 
 O desempate do 0.5 muda de banco para banco: o SQLite afasta do zero (\`ROUND(-2.5)\` dá -3.0), e alguns tipos arredondam para o par mais próximo (no PostgreSQL, \`round(2.5::float8)\` costuma dar 2).
 
-> ROUND no SQLite sempre devolve um número real: \`ROUND(36)\` vira \`36.0\`.`
+> O ROUND do SQLite devolve número real: \`ROUND(36)\` dá \`36.0\` (aqui no app, o \`.0\` não aparece).`
           },
           {
             t: 'card',
@@ -2367,7 +2367,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
           {
             t: 'card',
             title: 'Datas no SQLite',
-            md: `O SQLite guarda datas como texto ISO (\`'2024-02-14'\` ou \`'2024-02-14 18:30:00'\`) e tem funções para mexer nelas:
+            md: `No SQLite, as datas costumam ser texto ISO (\`'2024-02-14'\` ou \`'2024-02-14 18:30:00'\`), e há funções para mexer nelas:
 
 | Função | Exemplo | Resultado |
 |---|---|---|
@@ -2696,7 +2696,7 @@ FROM consultas;
 
 Sem GROUP BY, a tabela inteira vira **uma linha** de resultado.
 
-No SQLite, AVG sempre devolve número real. No SQL Server, AVG de coluna **inteira** devolve inteiro (a média de 1 e 2 dá 1): lá, use \`AVG(col * 1.0)\`. É a divisão inteira da unidade 5 de novo.`
+No SQLite, AVG devolve número real mesmo com inteiros (e NULL se não houver valor). No SQL Server, AVG de coluna **inteira** devolve inteiro (a média de 1 e 2 dá 1): lá, use \`AVG(col * 1.0)\`. É a divisão inteira da unidade 5 de novo.`
           },
           {
             t: 'card',
@@ -2710,7 +2710,7 @@ SELECT COUNT(*), COUNT(telefone), COUNT(DISTINCT cidade)
 FROM tutores;
 \`\`\`
 
-Resultado: 12 tutores, 9 com telefone, 9 cidades diferentes. Todas as agregações (menos \`COUNT(*)\`) **ignoram NULL**: \`AVG(estoque)\` divide só pelos petiscos que têm estoque informado.
+Resultado: 12 tutores, 9 com telefone, 9 cidades diferentes. As agregações da tabela (menos \`COUNT(*)\`) **ignoram NULL**: \`AVG(estoque)\` divide só pelos petiscos que têm estoque informado.
 
 > Eu conto sachês com COUNT(*). Todos contam, até os vazios.`
           },
@@ -3193,7 +3193,7 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
             q: 'Tabela `alocacoes`: para cada `projeto_id`, mostre o número de pessoas alocadas e o total de `horas` (3 colunas), só dos projetos com **pelo menos 440 horas**.',
             db: 'rh',
             sol: 'SELECT projeto_id, COUNT(*), SUM(horas) FROM alocacoes GROUP BY projeto_id HAVING SUM(horas) >= 440;',
-            exp: 'Agregação + HAVING em uma tabela de ligação: os projetos 3, 5, 6 e 7 passam. O 6 tem exatamente 440 horas, por isso "pelo menos" pede >=, e não >.'
+            exp: 'Agregação + HAVING em alocacoes, a tabela que liga funcionários a projetos: os projetos 3, 5, 6 e 7 passam. O 6 tem exatamente 440 horas, por isso "pelo menos" pede >=, e não >.'
           },
           {
             t: 'query',
@@ -3255,7 +3255,7 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
 
 Por isso a tabela \`gatos\` guarda só \`tutor_id\`, uma **chave estrangeira** (*foreign key*): uma coluna que aponta para a chave primária de outra tabela (\`tutores.id\`).
 
-Separar os dados assim faz parte da **normalização**. Para juntar de novo na consulta, usamos \`JOIN\`.
+Separar os dados assim faz parte da **normalização**. Para juntar de novo na consulta, usamos \`JOIN\` (em português, *junção*).
 
 > Eu também tenho chave estrangeira: aponto para o Guilherme e a Giovana sempre que a tigela esvazia.`
           },
@@ -3268,7 +3268,7 @@ FROM gatos AS g
 JOIN tutores AS t ON t.id = g.tutor_id;
 \`\`\`
 
-- \`g\` e \`t\` são **apelidos de tabela**: deixam tudo mais curto;
+- \`g\` e \`t\` são **apelidos de tabela**: deixam tudo mais curto (no Oracle, escreva sem o AS: \`gatos g\`);
 - \`ON\` diz como as linhas casam;
 - \`JOIN\` = \`INNER JOIN\`: só ficam as linhas que **têm par** nas duas tabelas.
 
@@ -3773,7 +3773,7 @@ LEFT JOIN pedidos p ON p.cliente_id = c.id;`,
             q: 'Monte a consulta que mostra o nome de cada produto e o nome da sua categoria.',
             tokens: ['SELECT pr.nome, c.nome', 'FROM produtos pr', 'JOIN categorias c', 'ON', 'c.id = pr.categoria_id'],
             extra: ['USING', 'GROUP BY'],
-            exp: 'FROM tabela, JOIN outra tabela, ON condição. O USING também liga tabelas, mas só com parênteses e uma coluna de mesmo nome dos dois lados, como USING (categoria_id) se as duas tabelas tivessem essa coluna.'
+            exp: 'FROM tabela, JOIN outra tabela, ON condição. O USING também liga tabelas, mas só por colunas que têm o mesmo nome dos dois lados, entre parênteses, como USING (categoria_id) se as duas tabelas tivessem essa coluna.'
           },
           {
             t: 'mc',
@@ -4069,7 +4069,7 @@ WHERE a.horas > (SELECT AVG(a2.horas)
           {
             t: 'card',
             title: 'Subconsulta no FROM',
-            md: `Um SELECT entre parênteses no \`FROM\` vira uma **tabela derivada** e precisa de um apelido:
+            md: `Um SELECT entre parênteses no \`FROM\` vira uma **tabela derivada**. Dê sempre um apelido a ela: o SQLite aceita sem, mas o MySQL e o SQL Server (e o PostgreSQL antes da versão 16) dão erro.
 
 \`\`\`sql:rh
 SELECT AVG(n) AS media_pessoas_por_projeto

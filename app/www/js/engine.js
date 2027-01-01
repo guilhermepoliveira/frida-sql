@@ -80,7 +80,7 @@ var Engine = (function () {
     boot: boot,
     version: function () { return version; },
     run: function (o) { return call({ action: 'run', db: o.db, setup: o.setup, code: o.code }); },
-    grade: function (o) { return call({ action: 'grade', db: o.db, setup: o.setup, code: o.code, sol: o.sol, check: o.check, ordered: o.ordered }); },
+    grade: function (o) { return call({ action: 'grade', db: o.db, setup: o.setup, code: o.code, sol: o.sol, check: o.check, probes: o.probes, ordered: o.ordered }); },
     schema: function (db, setup) { return call({ action: 'schema', db: db, setup: setup }); },
     labSchema: function () { return call({ action: 'schema', lab: true }); },
     preview: function (db, table, lab, setup) { return call({ action: 'preview', db: db, table: table, lab: lab, setup: setup }); },

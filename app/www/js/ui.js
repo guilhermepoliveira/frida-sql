@@ -131,7 +131,9 @@ function sheet(content, opts) {
   var bg = h('div', { class: 'sheet-bg' });
   var box = h('div', { class: 'sheet ' + (opts.cls || '') }, h('div', { class: 'sheet-grip' }), content);
   bg.appendChild(box);
-  function close() { bg.classList.remove('show'); setTimeout(function () { bg.remove(); }, 250); var i = Overlay.stack.indexOf(api); if (i >= 0) Overlay.stack.splice(i, 1); if (opts.onClose) opts.onClose(); }
+  var closed = false;
+  // durante a animação de saída a folha não aceita mais toques: um toque duplo em "Continuar" pulava o exercício seguinte
+  function close() { if (closed) return; closed = true; bg.classList.remove('show'); bg.style.pointerEvents = 'none'; setTimeout(function () { bg.remove(); }, 250); var i = Overlay.stack.indexOf(api); if (i >= 0) Overlay.stack.splice(i, 1); if (opts.onClose) opts.onClose(); }
   var api = { close: close, el: box, noBack: !!opts.sticky };
   if (!opts.sticky) bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
   document.body.appendChild(bg);

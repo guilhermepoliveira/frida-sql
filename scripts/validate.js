@@ -17,6 +17,27 @@ const warn = (where, msg) => { warns++; console.log('⚠', where, '→', msg); }
 
 initSqlJs().then(SQL => {
   const cache = {};
+  // o corretor do app, para os itens com testes de comportamento (probes)
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/www/js/sqlcore.js'), 'utf8'), ctx, { filename: 'sqlcore.js' });
+  const core = ctx.FridaSqlCore(SQL), dsMap = {};
+  Object.keys(FR.datasets).forEach(k => { dsMap[k] = FR.datasets[k].sql; });
+  core({ action: 'init', datasets: dsMap });
+  function checkProbes(it, where) {
+    if (it.check) return err(where, 'use probes ou check, não os dois');
+    if (!Array.isArray(it.probes) || !it.probes.length) return err(where, 'probes deve ser lista de [rótulo, SQL]');
+    const labels = new Set();
+    for (const p of it.probes) {
+      if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== 'string' || typeof p[1] !== 'string') return err(where, 'probe inválido: ' + JSON.stringify(p));
+      if (labels.has(p[0])) err(where, 'rótulo de probe repetido: ' + p[0]); labels.add(p[0]);
+    }
+    const g = core({ action: 'grade', db: it.db, setup: it.setup, code: it.sol, sol: it.sol, probes: it.probes });
+    if (g.error) return err(where, 'sol falhou: ' + g.error);
+    g.expected.values.forEach(r => { if (/^erro: /.test(r[1])) err(where, 'probe "' + r[0] + '" deu ' + r[1]); });
+    for (const a of it.alt || []) {
+      const ga = core({ action: 'grade', db: it.db, setup: it.setup, code: a, sol: it.sol, probes: it.probes });
+      if (!ga.ok) err(where, 'alt difere da sol: ' + (ga.error || ga.user.values.filter((r, i) => r[1] !== g.expected.values[i][1]).map(r => r[0] + ' = ' + r[1]).join('; ')));
+    }
+  }
   function freshDb(name, setup) {
     if (name && !FR.datasets[name]) throw new Error('dataset inexistente: ' + name);
     const db = new SQL.Database();
@@ -36,6 +57,7 @@ initSqlJs().then(SQL => {
   }
   function checkQueryItem(it, where) {
     if (!it.sol) return err(where, 'query sem sol');
+    if (it.probes) return checkProbes(it, where);
     let db;
     try { db = freshDb(it.db, it.setup); } catch (e) { return err(where, e.message); }
     let res;
@@ -98,6 +120,21 @@ initSqlJs().then(SQL => {
   (FR.interviews || []).forEach(it => { uid(it.id, it.id); checkItem(Object.assign({ t: 'query' }, it), it.id); });
   (FR.bugs || []).forEach(it => { uid(it.id, it.id); if (!it.broken) err(it.id, 'sem broken'); checkItem(Object.assign({ t: 'query' }, it), it.id); });
   if (FR.mystery) (FR.mystery.steps || []).forEach((s, i) => { if (s.t === 'answer') { if (!s.a || !s.a.length) err('mystery#' + i, 'answer sem a'); count++; } else checkItem(Object.assign({ t: 'query', db: FR.mystery.db }, s), 'mystery#' + i); });
+  if (FR.project) { // mesmo setup acumulado de Content.build (main.js): cada item roda depois da referência de tudo o que vem antes
+    const P = FR.project; let acc = '';
+    if (!P.db || !FR.datasets[P.db]) err('project', 'db inexistente: ' + P.db);
+    if (!P.intro || !P.ending) err('project', 'faltando intro ou ending');
+    (P.stages || []).forEach((st, si) => {
+      if (!st.title || !st.card) err('project.' + si, 'etapa sem title ou card');
+      if (st.setup) acc += st.setup + '\n;\n';
+      if (!st.items || !st.items.length) err('project.' + si, 'etapa sem itens');
+      (st.items || []).forEach((it, i) => {
+        if (it.setup) acc += it.setup + '\n;\n';
+        checkItem(Object.assign({ db: P.db }, it, { setup: acc || undefined }), 'project.' + si + '#' + i, P.db);
+        if (it.t === 'query' && it.sol) acc += it.sol + '\n;\n';
+      });
+    });
+  }
   console.log(`\n${count} itens verificados: ${errors} erro(s), ${warns} aviso(s).`);
   if (errors) process.exitCode = 1;
 });

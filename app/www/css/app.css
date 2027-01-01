@@ -113,6 +113,8 @@ body.no-tabs #app { bottom: 0; }
 .badge { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--ink); }
 .badge.big { width: 104px; height: 104px; }
 .badge.huge { width: 150px; height: 150px; }
+.center > .frida { margin-left: auto; margin-right: auto; } /* a imagem é block: sem isso ela fica à esquerda nas telas de encerramento */
+.proj-go { margin-bottom: 14px; }
 .mini { }
 img.mini { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); }
 .pop { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }

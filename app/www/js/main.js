@@ -90,6 +90,22 @@ var Content = (function () {
     (FR.tutorials || []).forEach(function (t) { t._quiz = (t.quiz || []).map(function (it, i) { return prep(it, t.id + '#q' + i, null, 'Tutorial · ' + t.title); }); });
     (FR.interviews || []).forEach(function (it) { prep(Object.assign({ t: 'query' }, it), it.id, null, 'Entrevista'); });
     (FR.bugs || []).forEach(function (it) { prep(Object.assign({ t: 'query' }, it), it.id, null, 'Caça ao Bug'); });
+    // Projeto final: cada item roda depois da solução de referência de tudo o que vem antes (setups das etapas e dos itens, e os `sol`),
+    // então um erro numa etapa nunca passa para a seguinte. scripts/validate.js monta o mesmo setup.
+    if (FR.project) {
+      var acc = '';
+      FR.project.stages.forEach(function (st, si) {
+        if (st.setup) acc += st.setup + '\n;\n';
+        st._items = st.items.map(function (it, i) {
+          if (it.setup) acc += it.setup + '\n;\n';
+          var c = prep(Object.assign({}, it, { setup: acc || undefined }), 'pf' + si + '#' + i, FR.project.db, 'Projeto final');
+          if (it.t === 'query' && it.sol) acc += it.sol + '\n;\n';
+          c._stage = si;
+          return c;
+        });
+        st._setup = acc; // estado do banco ao fim da etapa (para "Ver tabelas")
+      });
+    }
   }
   return { build: build, index: index, lessons: lessonList, prep: prep, item: function (k) { return index[k]; } };
 })();

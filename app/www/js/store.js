@@ -12,7 +12,7 @@ var Store = (function () {
       xp: 0, xpDay: {}, streak: { n: 0, last: null, best: 0, freezes: 1 },
       pet: { n: 5, t: Date.now() },
       lessons: {}, skipTo: 0, timed: {}, timedMax: 1, daily: {}, quickBest: 0,
-      dialects: {}, interviews: {}, bugs: {}, mystery: { step: 0, done: false, answers: {} }, tutorials: {}, tutQuiz: {},
+      dialects: {}, interviews: {}, bugs: {}, mystery: { step: 0, done: false, answers: {} }, project: { step: 0, done: false }, tutorials: {}, tutQuiz: {},
       review: {}, ach: {}, stats: { answered: 0, correct: 0, queries: 0, labRuns: 0, perfect: 0, reviewed: 0, minutes: 0, sessions: 0, persist: 0 },
       settings: { sound: true, vibrate: true, dark: false, zen: false },
       lab: { db: 'gatos', saved: [], history: [] }, placement: null
@@ -34,7 +34,7 @@ var Store = (function () {
     // nomes antigos das estatísticas
     if (o.stats.queries === undefined && typeof o.stats.q === 'number') o.stats.queries = o.stats.q;
     if (o.stats.labRuns === undefined && typeof o.stats.lab === 'number') o.stats.labRuns = o.stats.lab;
-    ['stats', 'settings', 'streak', 'lab', 'mystery', 'pet'].forEach(function (k) {
+    ['stats', 'settings', 'streak', 'lab', 'mystery', 'project', 'pet'].forEach(function (k) {
       Object.keys(b[k]).forEach(function (j) {
         var bv = b[k][j], v = o[k][j];
         if (v === undefined || (typeof bv === 'number' && (typeof v !== 'number' || !isFinite(v)))) o[k][j] = bv;
@@ -59,6 +59,7 @@ var Store = (function () {
     if (!Array.isArray(o.lab.saved)) o.lab.saved = [];
     if (!Array.isArray(o.lab.history)) o.lab.history = [];
     if (!isObj(o.mystery.answers)) o.mystery.answers = {};
+    o.project.step = Math.max(0, Math.round(o.project.step));
     if (o.streak.last !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.streak.last))) o.streak.last = null;
     if (o.goal <= 0) o.goal = b.goal;
     if (o.pet.t > Date.now()) o.pet.t = Date.now();
@@ -166,7 +167,7 @@ var Store = (function () {
     ['first', 'Primeira patinha', 'Concluiu a primeira lição.', 'inocente'],
     ['five', 'Ritmo de gato', 'Concluiu 5 lições.', 'cacadora'],
     ['twenty', 'Trilha felina', 'Concluiu 20 lições.', 'cacadora'],
-    ['allunits', 'Sete vidas, dezesseis unidades', 'Concluiu a trilha inteira.', 'derretida'],
+    ['allunits', 'Sete vidas, dezessete unidades', 'Concluiu a trilha inteira.', 'derretida'],
     ['unit', 'Unidade completa', 'Terminou todas as lições de uma unidade.', 'derretida'],
     ['perfect', 'Sem um arranhão', 'Fez uma lição sem errar.', 'derretida'],
     ['s3', 'Três dias seguidos', 'Ofensiva de 3 dias.', 'faminta'],
@@ -181,6 +182,7 @@ var Store = (function () {
     ['t4', 'Relógio domado', 'Chegou ao nível Médio no Contra o Tempo.', 'desconfiada'],
     ['t7', 'Cérebro derretido', 'Fez 5 acertos numa rodada do Derrete Cérebro.', 'derretida'],
     ['mystery', 'Detetive felina', 'Resolveu O Caso do Vaso Quebrado.', 'desconfiada'],
+    ['project', 'Hotel cinco estrelas', 'Entregou o Projeto final do Hotel de Gatos.', 'derretida'],
     ['int10', 'Contratável', 'Resolveu 10 desafios de entrevista.', 'cacadora'],
     ['bug10', 'Caçadora de bugs', 'Corrigiu 10 consultas com defeito.', 'cacadora'],
     ['dial', 'Poliglota', 'Completou o nível 1 dos cinco bancos.', 'inocente'],
@@ -201,6 +203,7 @@ var Store = (function () {
     c(S.stats.labRuns >= 1, 'lab1'); c(S.stats.labRuns >= 50, 'lab50'); c(S.stats.queries >= 100, 'q100');
     c(S.timedMax >= 4, 't4'); c(S.timed[7] && (S.timed[7].bestCorrect || 0) >= 5, 't7');
     c(S.mystery.done, 'mystery');
+    c(S.project.done, 'project');
     c(Object.keys(S.interviews).filter(function (k) { return S.interviews[k].ok; }).length >= 10, 'int10');
     c(Object.keys(S.bugs).filter(function (k) { return S.bugs[k].ok; }).length >= 10, 'bug10');
     c(['postgres', 'mysql', 'sqlserver', 'oracle', 'sqlite'].every(function (k) { return S.dialects[k] && S.dialects[k][0]; }), 'dial');

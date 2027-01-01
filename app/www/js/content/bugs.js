@@ -127,7 +127,7 @@ HAVING COUNT(*) > 4
 ORDER BY clientes DESC, estado;`,
     ordered: true,
     hint: "Filtro sobre linhas ou sobre grupos?",
-    exp: "O `WHERE` é avaliado antes do agrupamento, quando ainda não existe contagem: por isso o erro 'misuse of aggregate'. Condições sobre agregações vão no `HAVING`, que roda depois do `GROUP BY`."
+    exp: "O `WHERE` é avaliado antes do agrupamento, quando ainda não existe contagem: por isso o SQLite responde 'misuse of aggregate: COUNT()'. Condições sobre agregações vão no `HAVING`, que roda depois do `GROUP BY`."
   },
   {
     id: 'bug-09', title: 'A coluna que faltou no GROUP BY', level: 2, db: 'loja',
@@ -371,7 +371,7 @@ FROM (SELECT cliente_id, COUNT(*) AS qtd FROM pedidos GROUP BY cliente_id);`,
     alt: [`SELECT ROUND(1.0 * COUNT(*) / COUNT(DISTINCT cliente_id), 2) FROM pedidos;`],
     ordered: false,
     hint: "Agregação dentro de agregação precisa de dois níveis de consulta.",
-    exp: "Não dá para aninhar agregações no mesmo `SELECT` (o SQLite reclama de 'misuse of aggregate'). Calcule as contagens numa subconsulta e tire a média por fora. Alternativa direta: total de pedidos dividido pelo número de clientes distintos, com `1.0 *` para fugir da divisão inteira."
+    exp: "Não dá para aninhar agregações no mesmo `SELECT` (o SQLite reclama: 'misuse of aggregate function COUNT()'). Calcule as contagens numa subconsulta e tire a média por fora. Alternativa direta: total de pedidos dividido pelo número de clientes distintos, com `1.0 *` para fugir da divisão inteira."
   },
   {
     id: 'bug-23', title: 'Soma que vira NULL', level: 3, db: 'rh',

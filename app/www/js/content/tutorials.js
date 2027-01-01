@@ -89,7 +89,7 @@ O banco não é só um depósito. Ele pode **recusar dados inválidos** com rest
 - \`NOT NULL\`: a coluna é obrigatória.
 - \`UNIQUE\`: não pode repetir (ex.: e-mail do cliente na \`loja\`).
 - \`CHECK\`: uma regra qualquer (ex.: \`preco >= 0\`).
-- \`FOREIGN KEY\`: o valor precisa existir na tabela referenciada.
+- \`FOREIGN KEY\`: o valor precisa existir na tabela referenciada (no SQLite, só com a verificação ligada; o tutorial de chaves mostra como).
 
 Com essas regras, a qualidade do dado não depende da boa vontade de cada aplicação que escreve no banco.
 
@@ -140,7 +140,7 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
           "A linha entra, mas some das consultas"
         ],
         "a": 0,
-        "exp": "Restrições como `CHECK`, `NOT NULL`, `UNIQUE` e chave estrangeira são verificadas pelo próprio banco em todo `INSERT` e `UPDATE`. É por isso que a qualidade do dado não depende de cada aplicação ou script lembrar da regra."
+        "exp": "Restrições como `CHECK`, `NOT NULL`, `UNIQUE` e chave estrangeira são verificadas pelo próprio banco em todo `INSERT` e `UPDATE` (no SQLite, a chave estrangeira só com `PRAGMA foreign_keys = ON`). É por isso que a qualidade do dado não depende de cada aplicação ou script lembrar da regra."
       },
       {
         "t": "query",
@@ -196,7 +196,7 @@ HAVING COUNT(*) >= 5             -- filtra grupos
 ORDER BY pedidos DESC;
 \`\`\`
 
-Escrever \`WHERE COUNT(*) >= 5\` dá erro em qualquer banco: "misuse of aggregate" no SQLite.
+Escrever \`WHERE COUNT(*) >= 5\` dá erro em qualquer banco (no SQLite, a mensagem começa com "misuse of aggregate").
 
 ### Consequência 2: aliases do SELECT chegam tarde
 
@@ -742,7 +742,7 @@ WHERE pedido_id = 1;
 
 No SQLite, uma coluna \`INTEGER PRIMARY KEY\` vira apelido do \`rowid\` interno, e o banco gera o valor sozinho quando você não informa. Outros bancos usam \`GENERATED ... AS IDENTITY\` (PostgreSQL, Oracle 12c+), \`AUTO_INCREMENT\` (MySQL), \`IDENTITY(1,1)\` (SQL Server) ou sequências.
 
-> Detalhe do SQLite: por um defeito histórico, chaves primárias que não sejam \`INTEGER PRIMARY KEY\` aceitam NULL, a menos que você declare \`NOT NULL\`. Declare sempre.
+> Detalhe do SQLite: por um defeito histórico, numa tabela comum (sem \`STRICT\` nem \`WITHOUT ROWID\`), chaves primárias que não sejam \`INTEGER PRIMARY KEY\` aceitam NULL, a menos que você declare \`NOT NULL\`. Declare sempre.
 
 ### Chave estrangeira: referências que não quebram
 
@@ -821,7 +821,7 @@ Restrições também documentam o modelo. Quem lê \`REFERENCES clientes(id)\` e
 
 ### Resumo
 
-- PK: única e não nula; prefira chaves substitutas estáveis.
+- PK: única e não nula; escolha uma chave estável (muitas vezes, uma substituta).
 - FK: o valor precisa existir no pai; escolha a ação ao apagar.
 - No SQLite, ligue \`PRAGMA foreign_keys = ON\`.
 - Procure órfãos com \`LEFT JOIN ... WHERE pai.id IS NULL\`.
@@ -1415,7 +1415,7 @@ Todos os NULLs caem num único grupo. Em \`gatos\`, os dois gatos de rua formam 
 
 1. \`COUNT(coluna)\` quando queria \`COUNT(*)\` (perde as linhas com NULL).
 2. Agregação depois de um JOIN que multiplicou linhas (somas infladas).
-3. Média de inteiros esperando decimal: no SQLite \`AVG\` sempre devolve REAL, mas no SQL Server \`AVG\` de uma coluna inteira devolve inteiro (trunca a fração), e em PostgreSQL e SQL Server \`SUM(inteiro) / COUNT(*)\` é divisão inteira.
+3. Média de inteiros esperando decimal: no SQLite \`AVG\` sempre devolve REAL, mas no SQL Server \`AVG\` de uma coluna inteira devolve inteiro (trunca a fração), e no SQLite, no PostgreSQL e no SQL Server \`SUM(inteiro) / COUNT(*)\` é divisão inteira.
 4. Filtrar por agregação no \`WHERE\` em vez do \`HAVING\`.`,
     quiz: [
       {
@@ -1895,7 +1895,7 @@ ORDER BY folha DESC;
 O SQLite não tem um tipo de data. Ele entende três representações:
 
 - **Texto ISO 8601**: \`'2025-01-04'\` ou \`'2025-01-04 12:22:00'\` (o mais comum, e o usado nos bancos do app).
-- **Número juliano** (REAL): dias desde 24 de novembro de 4714 a.C.
+- **Número juliano** (REAL): dias desde o meio-dia (em Greenwich) de 24 de novembro de 4714 a.C.
 - **Unix epoch** (INTEGER): segundos desde 1970-01-01 UTC.
 
 Com texto ISO, ordenar e comparar texto funciona como ordenar datas, e as funções leem o formato direto.
@@ -2140,7 +2140,7 @@ A forma portável é normalizar os dois lados: \`WHERE lower(nome) = lower('Frid
 | \`replace(s, de, para)\` | \`replace('a-b', '-', '/')\` | a/b |
 | \`printf\` / \`format\` | \`format('%.2f', 3.14159)\` | 3.14 |
 
-Os índices de \`substr\` começam em **1**, não em 0. Isso vale para todos os bancos SQL.
+Os índices de \`substr\` começam em **1**, não em 0. Isso vale também no PostgreSQL, no MySQL, no SQL Server e no Oracle.
 
 ### Exemplo: separando prefixo e nome
 
@@ -4223,7 +4223,7 @@ No **isolamento de snapshot** (SI), cada transação lê uma foto do banco tirad
 ### Cada banco implementa do seu jeito
 
 - **PostgreSQL**: padrão READ COMMITTED. Nunca permite leitura suja (READ UNCOMMITTED se comporta como READ COMMITTED). Seu REPEATABLE READ é *snapshot*: evita fantasmas e aborta a transação quando detecta uma atualização concorrente da mesma linha, mas permite o desvio de escrita. O SERIALIZABLE usa o SSI (*serializable snapshot isolation*): detecta os padrões perigosos e aborta uma das transações, que a aplicação deve repetir. Esse sim é serializável.
-- **MySQL (InnoDB)**: padrão REPEATABLE READ. O SELECT comum lê o *snapshot*, mas UPDATE, DELETE e \`SELECT ... FOR UPDATE\` leem a versão **atual** da linha e usam travas de intervalo (*next-key locks*). Por isso o fluxo "ler no app → calcular → gravar o valor" sofre **atualização perdida** mesmo em REPEATABLE READ, se você não usar \`FOR UPDATE\`. O SERIALIZABLE do InnoDB transforma os SELECTs em leituras com trava compartilhada.
+- **MySQL (InnoDB)**: padrão REPEATABLE READ. O SELECT comum lê o *snapshot*, mas UPDATE, DELETE e \`SELECT ... FOR UPDATE\` leem a versão **atual** da linha e usam travas de intervalo (*next-key locks*). Por isso o fluxo "ler no app → calcular → gravar o valor" sofre **atualização perdida** mesmo em REPEATABLE READ, se você não usar \`FOR UPDATE\`. O SERIALIZABLE do InnoDB transforma os SELECTs comuns em leituras com trava compartilhada (quando o autocommit está desligado).
 - **SQL Server**: padrão READ COMMITTED com travas; com a opção \`READ_COMMITTED_SNAPSHOT\` passa a usar versões de linha (é o padrão no Azure SQL Database). O nível SNAPSHOT é isolamento de snapshot (permite desvio de escrita); o SERIALIZABLE usa travas de intervalo de chave e é serializável.
 - **Oracle**: padrão READ COMMITTED baseado em versões. O nível que ele chama de SERIALIZABLE é, na verdade, isolamento de *snapshot*: evita leitura suja, não repetível e fantasma, mas **permite o desvio de escrita**.
 - **SQLite**: as transações são **serializáveis**, porque só um escritor atua por vez no banco inteiro.
@@ -4431,7 +4431,7 @@ Para receber as linhas afetadas por um \`INSERT\`/\`UPDATE\`/\`DELETE\`: \`RETUR
 ### Recursos que mudam a escolha
 
 - **FULL OUTER JOIN**: ausente no MySQL.
-- **Funções de janela e CTEs recursivas**: todos os cinco nas versões atuais (MySQL a partir da 8.0, SQLite a partir da 3.25).
+- **Funções de janela e CTEs recursivas**: todos os cinco nas versões atuais (MySQL a partir da 8.0; no SQLite, CTEs desde a 3.8.3 e janelas desde a 3.25).
 - **JSON**: \`jsonb\` com índices no PostgreSQL; tipo \`JSON\` no MySQL; funções \`JSON_VALUE\`/\`OPENJSON\` no SQL Server; tipo \`JSON\` nativo no Oracle 21c+; funções \`json_*\` e operadores \`->\`/\`->>\` no SQLite.
 - **Procedimentos**: PL/pgSQL (PostgreSQL), T-SQL (SQL Server), PL/SQL (Oracle), stored procedures no MySQL; o SQLite não tem procedimentos armazenados.
 - **Tipos de dados**: o SQLite é flexível (afinidade); os demais são estritos.

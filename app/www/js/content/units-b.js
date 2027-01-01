@@ -134,7 +134,7 @@ Leia como uma esteira: \`receita\` calcula o valor de cada pedido, \`por_status\
       { t: 'card', title: 'CTE e desempenho', md: `Escrever em etapas não obriga o banco a executar em etapas.
 
 - **PostgreSQL**: uma CTE simples citada **uma vez** é incorporada à consulta principal, como uma subconsulta. Dá para forçar com \`AS MATERIALIZED\` (calcular uma vez e guardar) ou \`AS NOT MATERIALIZED\`. Em versões antigas, toda CTE era calculada à parte, e muita gente ainda escreve pensando nisso.
-- **SQLite**: também aceita \`MATERIALIZED\` / \`NOT MATERIALIZED\`, como dicas para o otimizador.
+- **SQLite**: também aceita \`MATERIALIZED\` (que ele sempre respeita) e \`NOT MATERIALIZED\` (só uma dica: ele ainda pode materializar).
 - **SQL Server**: trata a CTE como uma subconsulta expandida; se ela for citada duas vezes, pode ser calculada duas vezes.
 
 > Escreva para quem vai ler. Otimize depois, olhando o plano de execução.` },
@@ -502,7 +502,7 @@ SELECT * FROM t;`,
         exp: 'A âncora (que não cita a CTE) deve vir primeiro, para dar o ponto de partida. O SQLite, por exemplo, recusa a consulta dizendo que há referência circular.' },
       { t: 'fill', q: 'Complete para que a consulta final pare depois de 20 linhas mesmo sem condição no passo (vale no SQLite).', code: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n)
 SELECT x FROM n ___ 20;`, a: ['LIMIT'],
-        exp: 'No SQLite, um LIMIT numa consulta externa simples como esta interrompe a geração da CTE; com ORDER BY ou GROUP BY por fora, o banco precisaria gerar tudo antes. O PostgreSQL costuma fazer o mesmo, mas a documentação dele desaconselha o truque, e outros bancos não param: prefira sempre a condição no passo.' },
+        exp: 'No SQLite, um LIMIT numa consulta externa simples como esta interrompe a geração da CTE; com ORDER BY ou GROUP BY por fora, o banco precisaria gerar tudo antes. O PostgreSQL costuma fazer o mesmo, mas a documentação dele desaconselha o truque, porque outros bancos podem não parar: prefira sempre a condição no passo.' },
       { t: 'query', q: 'Gere todas as segundas-feiras de dezembro de 2026. Coluna: `dia` (texto AAAA-MM-DD), da primeira à última.',
         db: 'rh', ordered: true,
         sol: `WITH RECURSIVE cal(dia) AS (
@@ -538,7 +538,7 @@ FROM funcionarios;
 
 \`OVER ()\` vazio quer dizer "a janela é o resultado inteiro". As 25 pessoas aparecem, cada uma ao lado do maior salário da empresa.
 
-Qualquer agregação (\`SUM\`, \`AVG\`, \`COUNT\`, \`MIN\`, \`MAX\`) vira função de janela quando ganha \`OVER\`.
+As agregações comuns (\`SUM\`, \`AVG\`, \`COUNT\`, \`MIN\`, \`MAX\`) viram funções de janela quando ganham \`OVER\` (só não aceitam \`DISTINCT\` dentro).
 
 > A Frida observa a casa toda pela janela sem sair do sofá. Esse é o espírito.` },
       { t: 'card', title: 'PARTITION BY e % do total', md: `\`PARTITION BY\` divide a janela em grupos, como um GROUP BY que não junta as linhas:
@@ -710,7 +710,7 @@ FROM historico_salarios
 WHERE funcionario_id = 12;
 \`\`\`
 
-Forma completa: \`LAG(col, n, padrao)\`. O \`n\` diz quantas linhas voltar (padrão 1) e \`padrao\` substitui o NULL da primeira linha.
+Forma completa: \`LAG(col, n, padrao)\`. O \`n\` diz quantas linhas voltar (padrão 1) e \`padrao\` é o valor usado quando essa linha não existe (nas primeiras \`n\` linhas), no lugar do NULL.
 
 > A Frida também faz LAG: sempre lembra a que horas foi a refeição anterior.` },
       { t: 'query', q: 'Para o funcionário 9, calcule o reajuste percentual de cada registro. Colunas: `data`, `salario` e `reajuste_pct` (100 × (salário − anterior) ÷ anterior, 1 casa; NULL no primeiro registro), ordenado por data.',
@@ -852,7 +852,7 @@ FROM m ORDER BY data;`,
 SELECT mes, ROUND(receita, 2) AS receita,
        ROUND(AVG(receita) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS media_movel
 FROM r ORDER BY mes;`,
-        hints: ['Primeiro a receita de cada mês numa CTE; a média móvel vem por cima desse resultado agrupado.', 'Na janela, depois do `ORDER BY mes`, defina a moldura contando linhas: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`.'],
+        hints: ['Primeiro a receita de cada mês numa CTE; a média móvel vem por cima desse resultado agrupado.', 'Na janela, depois do `ORDER BY mes`, defina o frame contando linhas: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`.'],
         exp: 'Nos dois primeiros meses a média usa menos de 3 valores (só os que existem). O pico de outubro aparece "espalhado" nas médias de outubro a dezembro.' },
       { t: 'predict', q: 'Qual valor de `s` aparece nas duas linhas com d = 2?', db: 'banco', code: `WITH t(d, v) AS (VALUES (1, 10), (2, 10), (2, 5), (3, 1))
 SELECT d, v, SUM(v) OVER (ORDER BY d) AS s FROM t;`,
@@ -1052,7 +1052,7 @@ VALUES ('Pantera', 'SRD', 'preta', '2026-05-01', 1.9, 1, 0);`,
   (9, 'Sachê Peru', 'peru', 4.8, 60),
   (10, 'Bolinha de Catnip', 'erva', 11, 25);`,
         check: `SELECT id, nome, sabor, preco, estoque FROM petiscos ORDER BY id;`,
-        exp: 'Uma lista de tuplas separadas por vírgula. Além de mais curto, um INSERT de várias linhas é atômico: ou entram as duas, ou nenhuma.' },
+        exp: 'Uma lista de linhas entre parênteses, separadas por vírgula. Além de mais curto, um INSERT de várias linhas é atômico: ou entram as duas, ou nenhuma.' },
       { t: 'predict', q: 'O que este código mostra?', db: 'gatos', code: `-- trecho da estrutura de gatos:
 --   nome     TEXT NOT NULL
 --   tutor_id INTEGER REFERENCES tutores(id)
@@ -1070,7 +1070,7 @@ SELECT id, nome, tutor_id FROM gatos WHERE cor = 'preta';`,
       { t: 'order', q: 'Monte o INSERT de duas linhas.',
         tokens: ['INSERT INTO', 'tutores (nome, cidade)', 'VALUES', "('Rita Alves', 'Natal'),", "('Otto Klein', 'Joinville')"],
         extra: ['SET', 'WHERE'],
-        exp: 'Tabela e colunas, `VALUES` e as tuplas separadas por vírgula. INSERT não usa SET nem WHERE.' },
+        exp: 'Tabela e colunas, `VALUES` e as linhas entre parênteses, separadas por vírgula. INSERT não usa SET nem WHERE.' },
       { t: 'mc', q: 'O que acontece com este INSERT?', code: `-- trecho da estrutura de gatos:
 --   nome     TEXT NOT NULL
 --   raca     TEXT
@@ -1644,7 +1644,7 @@ CREATE TABLE banhos (
 
 O que fazer quando o "pai" é apagado (\`ON DELETE\`):
 
-- \`NO ACTION\` (o padrão) e \`RESTRICT\`: recusam apagar enquanto houver filhos. A diferença: NO ACTION verifica no fim do comando (ou no COMMIT, se a chave estiver adiada); RESTRICT verifica na hora e nunca é adiado;
+- \`NO ACTION\` (o padrão) e \`RESTRICT\`: recusam apagar enquanto houver filhos. A diferença: NO ACTION verifica no fim do comando (ou no COMMIT, se a chave estiver adiada); RESTRICT verifica na hora e nunca é adiado (no MySQL, os dois são iguais);
 - \`CASCADE\`: apaga os filhos junto;
 - \`SET NULL\`: deixa o filho órfão com NULL;
 - \`SET DEFAULT\`: coloca o valor padrão.
@@ -1760,7 +1760,7 @@ SELECT l.id, l.nome, l.responsavel_id, v.id, v.nome, v.lar_id, (SELECT foreign_k
 - \`ALTER TABLE t RENAME TO novo_nome\`
 - \`ALTER TABLE t RENAME COLUMN a TO b\`
 - \`ALTER TABLE t ADD COLUMN c TEXT\` (não pode ser PRIMARY KEY nem UNIQUE; NOT NULL exige um DEFAULT não nulo)
-- \`ALTER TABLE t DROP COLUMN c\` (não vale para colunas de chave, UNIQUE, indexadas ou usadas em chave estrangeira)
+- \`ALTER TABLE t DROP COLUMN c\` (não vale para colunas de chave, UNIQUE, indexadas ou usadas em chave estrangeira, entre outros casos)
 
 Para **mudar o tipo** de uma coluna, o SQLite não tem comando: cria-se uma tabela nova, copiam-se os dados, apaga-se a antiga e renomeia-se a nova. Outros bancos têm \`ALTER COLUMN ... TYPE\` (PostgreSQL), \`MODIFY\` (MySQL, Oracle) e \`ALTER COLUMN\` (SQL Server).
 
@@ -2514,7 +2514,7 @@ SELECT (SELECT "unique" FROM pragma_index_list('produtos') WHERE name = 'idx_pro
         db: 'loja',
         sol: `CREATE INDEX idx_clientes_email_lower ON clientes(lower(email));`,
         check: `EXPLAIN QUERY PLAN SELECT id FROM clientes WHERE lower(email) = 'alice.alves1@exemplo.com';`,
-        exp: 'A conferência pede o plano de uma busca por `lower(email)`: com o índice certo, ele vira `SEARCH clientes USING INDEX idx_clientes_email_lower (<expr>=?)`. Um índice em `upper(email)` ou só em `email` deixaria essa busca em SCAN, porque a consulta precisa usar a mesma expressão do índice.' },
+        exp: 'A conferência pede o plano de uma busca por `lower(email)`: com o índice certo, ele vira `SEARCH clientes USING COVERING INDEX idx_clientes_email_lower (<expr>=?)` (cobre a consulta, que só pede o id). Um índice em `upper(email)` ou só em `email` deixaria essa busca em SCAN, porque a consulta precisa usar a mesma expressão do índice.' },
       { t: 'query', q: 'A tela "pedidos enviados" roda `SELECT id, data_pedido FROM pedidos WHERE status = \'enviado\' ORDER BY data_pedido`, e o plano mostra `SCAN pedidos` e `USE TEMP B-TREE FOR ORDER BY`. Crie **um** índice (nome à sua escolha) que elimine as duas coisas.',
         db: 'loja',
         sol: `CREATE INDEX idx_pedidos_status_data ON pedidos(status, data_pedido);`,
@@ -2540,7 +2540,7 @@ O índice está ordenado pelo valor **da coluna**, não pelo resultado da funç�
       { t: 'card', title: 'LIKE e o índice', md: `- \`LIKE 'Rec%'\` (prefixo) **pode** usar índice: é um intervalo entre 'Rec' e 'Red'.
 - \`LIKE '%cife'\` e \`LIKE '%eci%'\` **não podem**: não há por onde começar na ordem alfabética.
 
-Detalhe do SQLite: \`LIKE\` não diferencia maiúsculas por padrão, então só usa um índice criado com \`COLLATE NOCASE\` (ou com \`PRAGMA case_sensitive_like = ON\`). Já \`GLOB 'Rec*'\` diferencia maiúsculas e usa o índice comum.
+Detalhe do SQLite: \`LIKE\` não diferencia maiúsculas por padrão, então só usa um índice criado com \`COLLATE NOCASE\`. Já \`GLOB 'Rec*'\` diferencia maiúsculas e usa o índice comum.
 
 No PostgreSQL, o prefixo exige um índice com \`text_pattern_ops\` (ou collation C); para \`'%texto%'\` existe a extensão \`pg_trgm\`. Para busca em texto livre, os bancos têm recursos de *full-text search* (no SQLite, FTS5).
 
@@ -2702,7 +2702,7 @@ SELECT * FROM pedidos WHERE cliente_id = 3 OR frete = 0;`,
         db: 'loja',
         sol: `CREATE INDEX idx_pedidos_ano ON pedidos(strftime('%Y', data_pedido));`,
         check: `EXPLAIN QUERY PLAN SELECT id FROM pedidos WHERE strftime('%Y', data_pedido) = '2026';`,
-        exp: 'A conferência pede o plano de um filtro por ano: com o índice certo, ele vira `SEARCH pedidos USING INDEX idx_pedidos_ano (<expr>=?)`. Funções de data podem ir em índices desde que não usem \'now\', \'localtime\' nem \'utc\' (o resultado tem de ser sempre o mesmo; senão o SQLite recusa com "non-deterministic use"). Mesmo assim, reescrever com intervalo costuma ser melhor: o índice comum em data_pedido serve a muito mais consultas.' },
+        exp: 'A conferência pede o plano de um filtro por ano: com o índice certo, ele vira `SEARCH pedidos USING COVERING INDEX idx_pedidos_ano (<expr>=?)` (só o id é pedido). Funções de data podem ir em índices desde que não usem \'now\', \'localtime\' nem \'utc\' (o resultado tem de ser sempre o mesmo; senão o SQLite recusa com "non-deterministic use"). Mesmo assim, reescrever com intervalo costuma ser melhor: o índice comum em data_pedido serve a muito mais consultas.' },
       { t: 'mc', q: 'O plano de uma consulta com JOIN mostra `SCAN pedidos` seguido de `SEARCH clientes USING INTEGER PRIMARY KEY`. O que está acontecendo?',
         opts: ['Para cada pedido, busca o cliente pela chave primária', 'O banco lê a tabela clientes inteira para cada pedido', 'O JOIN foi ignorado e só a tabela pedidos foi lida', 'O banco criou um índice temporário em pedidos'], a: 0,
         exp: 'É um *nested loop*: a tabela de fora é varrida e a de dentro é acessada por chave. Se a consulta filtrasse clientes, um índice em `pedidos(cliente_id)` permitiria inverter a ordem.' },
@@ -2822,7 +2822,7 @@ SELECT c.id, c.saldo, t.tipo, t.valor, t.data, t.descricao FROM contas c LEFT JO
         exp: 'Saldo e extrato precisam andar juntos. Se só o UPDATE fosse confirmado, o extrato da Carla não explicaria o dinheiro novo.' },
       { t: 'mc', q: 'A luz acaba entre o primeiro e o segundo UPDATE de uma transferência, antes do COMMIT. O que o banco mostra quando volta?',
         opts: ['Os dois saldos como estavam antes do BEGIN', 'Só o débito aplicado; o crédito se perde', 'Os dois aplicados: o banco completa a transação', 'As duas contas travadas até alguém dar COMMIT'], a: 0,
-        exp: 'Atomicidade: sem COMMIT, nada vale. O banco usa um diário (journal ou WAL) para desfazer, na recuperação, o que ficou pela metade.' },
+        exp: 'Atomicidade: sem COMMIT, nada vale. O banco usa um diário (journal ou WAL) para desfazer ou descartar, na recuperação, o que ficou pela metade.' },
       { t: 'mc', q: 'O que significa estar em modo autocommit?',
         opts: ['Cada comando é confirmado sozinho, assim que termina', 'O banco só confirma quando a conexão fecha', 'O banco agrupa os comandos e confirma a cada minuto', 'Só SELECTs são permitidos, sem gravar nada'], a: 0,
         exp: 'É o padrão da maioria dos clientes e drivers. Para agrupar comandos, você abre uma transação explícita com BEGIN.' },
@@ -2961,13 +2961,13 @@ SELECT (SELECT saldo FROM contas WHERE id = 2), tipo, valor, data, descricao FRO
 | SERIALIZABLE | não | não | não |
 | Snapshot (fora do padrão) | não | não | não |
 
-A tabela do padrão está incompleta. No **snapshot**, cada transação lê uma foto do instante em que começou: ele evita os três fenômenos e ainda permite o **desvio de escrita**; ou seja, não é serializável.
+No **snapshot**, cada transação lê uma foto do instante em que começou: ele evita os três fenômenos, mas permite o **desvio de escrita**, então não é serializável.
 
-Cada banco usa os nomes do seu jeito (o padrão de fábrica vem primeiro):
+Nomes em cada banco (o padrão de fábrica vem primeiro):
 
 - **PostgreSQL**: READ COMMITTED; REPEATABLE READ é snapshot; SERIALIZABLE é serializável de verdade.
 - **Oracle**: READ COMMITTED; o nível chamado SERIALIZABLE é snapshot.
-- **SQL Server**: READ COMMITTED com travas; SNAPSHOT é snapshot; SERIALIZABLE usa travas.
+- **SQL Server**: READ COMMITTED com travas (no Azure SQL, com versões); SNAPSHOT é snapshot; SERIALIZABLE usa travas.
 - **MySQL/InnoDB**: REPEATABLE READ: o SELECT lê uma foto, mas UPDATE e DELETE leem a versão atual.
 - **SQLite**: um escritor por vez; na prática, serializável.
 
@@ -3026,22 +3026,22 @@ WHERE id = 2 AND (SELECT SUM(saldo) FROM contas WHERE id IN (1, 2)) >= 9000;`,
 
     // ───────────────────────── u15l4 ─────────────────────────
     { id: 'u15l4', title: 'Locks, deadlocks e MVCC', db: 'banco', items: [
-      { t: 'card', title: 'Locks e o 2PL', md: `Bancos isolam transações com **locks**: **compartilhado** (de leitura; várias transações podem tê-lo) e **exclusivo** (de escrita; uma por vez).
+      { t: 'card', title: 'Locks e o 2PL', md: `Bancos isolam transações com **locks**: **compartilhado** (de leitura; vários ao mesmo tempo) e **exclusivo** (de escrita; um por vez).
 
-O modelo clássico é o **bloqueio em duas fases** (2PL): a transação só pega locks até soltar o primeiro; dali em diante, só solta. No **2PL estrito**, os de escrita ficam até o COMMIT. Se todas seguem o 2PL (travando também intervalos, contra fantasmas), o escalonamento é serializável.
+O clássico é o **bloqueio em duas fases** (2PL): a transação só pega locks até soltar o primeiro; dali em diante, só solta. No **2PL estrito**, os de escrita ficam até o COMMIT. Se todas seguem o 2PL (travando também intervalos, contra fantasmas), o escalonamento é serializável.
 
-Mas nem todo banco trava para ler. No PostgreSQL, no Oracle, no InnoDB e no SQL Server com RCSI, um SELECT comum (no nível de fábrica) lê uma versão (veja MVCC) e **não trava nada**; no padrão do SQL Server e no SERIALIZABLE do InnoDB, trava. Escritas travam linhas em todos (o InnoDB trava também o intervalo entre elas: *next-key lock*).
+Mas nem todo banco trava para ler. No PostgreSQL, no Oracle, no InnoDB e no SQL Server com RCSI, um SELECT comum (no nível de fábrica) lê uma versão (veja MVCC) e **não trava as linhas** que lê; no padrão do SQL Server e no SERIALIZABLE do InnoDB, trava. Escritas travam linhas em todos (no REPEATABLE READ, o InnoDB trava também o intervalo entre elas: *next-key lock*).
 
 O SQLite trava o **banco inteiro** para escrita: muitos leem, **um escreve por vez**.` },
-      { t: 'card', title: 'Deadlock', md: `Um **deadlock** é uma espera circular: T1 trava a conta 1 e quer a 2; T2 trava a 2 e quer a 1. Bancos com locks de linha detectam o ciclo e **abortam uma** delas (a "vítima"), que deve ser repetida.
+      { t: 'card', title: 'Deadlock', md: `Um **deadlock** é uma espera circular: T1 trava a conta 1 e quer a 2; T2 trava a 2 e quer a 1. Bancos com locks de linha detectam o ciclo e **abortam uma** delas (a "vítima"; no Oracle, só o comando que esperava), que deve ser repetida.
 
 Como prevenir:
 
 - trave sempre **na mesma ordem** (ex.: menor id primeiro);
-- mantenha transações **curtas**: nada de esperar o usuário com ela aberta;
+- mantenha transações **curtas**, sem esperar o usuário;
 - tenha **repetição** no app para erros de deadlock e de serialização.
 
-No SQLite, o parecido é duas transações \`BEGIN\` (DEFERRED) lerem e depois tentarem escrever: uma recebe \`SQLITE_BUSY\`. \`BEGIN IMMEDIATE\` reserva a escrita no início; \`PRAGMA busy_timeout = 5000\` espera até 5 s antes de desistir; no modo WAL, leitores não esperam o escritor.
+No SQLite, o parecido é duas transações \`BEGIN\` comuns lerem e depois tentarem escrever: uma recebe \`SQLITE_BUSY\`. \`BEGIN IMMEDIATE\` reserva a escrita no início; \`PRAGMA busy_timeout = 5000\` espera até 5 s antes de desistir; no modo WAL, leitores não esperam o escritor.
 
 > A Frida e o cachorro do vizinho, cada um num brinquedo e de olho no do outro: deadlock clássico.` },
       { t: 'card', title: 'MVCC', md: `**MVCC** (*Multi-Version Concurrency Control*) guarda várias versões de cada linha. Cada transação lê uma **foto** (snapshot) consistente, e:

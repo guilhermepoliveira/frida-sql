@@ -528,7 +528,7 @@ ON CONFLICT (id) DO UPDATE
 
 - \`excluded\` é a linha que você **tentou** inserir;
 - \`DO NOTHING\` ignora o conflito em silêncio;
-- precisa existir uma restrição UNIQUE ou PRIMARY KEY nas colunas do conflito.
+- precisa existir uma restrição UNIQUE ou PRIMARY KEY (ou um índice único) nas colunas do conflito.
 
 MySQL: \`ON DUPLICATE KEY UPDATE\`. SQL Server e Oracle: \`MERGE\`.` },
     items: [
