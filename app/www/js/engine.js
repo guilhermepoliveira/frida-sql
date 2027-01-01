@@ -98,6 +98,22 @@ function traduzErro(msg, code) {
   if (msg === 'TIMEOUT') return 'A consulta demorou demais e foi interrompida. Será que tem uma recursão sem fim ou um JOIN sem condição?';
   var m, s = String(msg), src = String(code || '');
   var CURLY = /[\u2018\u2019\u201C\u201D]/;
+  var CURLY_MSG = 'O SQL não entende aspas curvas (‘ ’ ou “ ”). Escreva o texto entre aspas simples retas: \'Frida\'.';
+  var bare = src.replace(/'(?:[^']|'')*'/g, "''"); // SQL sem o conteúdo dos textos
+  var opens = (bare.match(/\(/g) || []).length - (bare.match(/\)/g) || []).length;
+  var oddQuote = (src.replace(/''/g, '').match(/'/g) || []).length % 2 === 1;
+  var TYPO = { SELEC: 'SELECT', SLECT: 'SELECT', SELCT: 'SELECT', SELET: 'SELECT', SELECTE: 'SELECT', FORM: 'FROM', FRON: 'FROM', FRM: 'FROM', FROMM: 'FROM',
+    WERE: 'WHERE', WHER: 'WHERE', WHRE: 'WHERE', WEHRE: 'WHERE', WHEREE: 'WHERE', GRUOP: 'GROUP', GROPU: 'GROUP', GRUP: 'GROUP', GORUP: 'GROUP',
+    ODER: 'ORDER', ORDE: 'ORDER', ORDR: 'ORDER', OREDR: 'ORDER', HAVNG: 'HAVING', HAVIN: 'HAVING', HAVIG: 'HAVING', LIMT: 'LIMIT', LIMTI: 'LIMIT',
+    JION: 'JOIN', JOIM: 'JOIN', DISTICT: 'DISTINCT', DISTINC: 'DISTINCT', DISTINTC: 'DISTINCT' };
+  var typo = bare.match(new RegExp('\\b(' + Object.keys(TYPO).join('|') + ')\\b', 'i'));
+  var KW = /^(AND|OR|NOT|BETWEEN|IN|IS|AS|BY|ON|USING|JOIN|LEFT|RIGHT|INNER|OUTER|CROSS|FULL|NATURAL|CASE|WHEN|THEN|ELSE|END|DISTINCT|ALL|UNION|EXCEPT|INTERSECT|VALUES|SET|INTO|NULL|LIKE|GLOB|EXISTS|ASC|DESC|OFFSET|OVER|PARTITION|ROWS|RANGE|WITH|AS|TABLE|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|INDEX|VIEW|RETURNING|DEFAULT|PRIMARY|KEY|REFERENCES|CHECK|UNIQUE|CAST|FILTER|WINDOW|RECURSIVE|BEGIN|COMMIT|ROLLBACK)$/i;
+  function shortTok(t) { t = String(t).replace(/^"([\s\S]+)"$/, '$1').replace(/\s+/g, ' ').trim(); return t.length > 30 ? t.slice(0, 30) + '…' : t; }
+  function aliases() {
+    var out = [], re = /\b(?:FROM|JOIN)\s+(\w+)(?:\s+(?:AS\s+)?(\w+))?/gi, a;
+    while ((a = re.exec(bare)) && out.length < 3) { var n = a[2] && !KW.test(a[2]) && !/^(WHERE|GROUP|ORDER|LIMIT|HAVING)$/i.test(a[2]) ? a[2] : a[1]; if (out.indexOf(n) < 0) out.push(n); }
+    return out;
+  }
   var FUNCS = {
     NOW: "No SQLite, a data e hora atuais vêm de datetime('now') ou date('now').", GETDATE: "No SQLite, use datetime('now') ou date('now').", CURDATE: "No SQLite, use date('now').",
     LEN: 'No SQLite, o tamanho de um texto é LENGTH(texto).', ISNULL: 'No SQLite, use IFNULL(valor, padrão) ou COALESCE(...).', NVL: 'No SQLite, use COALESCE(valor, padrão) ou IFNULL.',
@@ -109,23 +125,42 @@ function traduzErro(msg, code) {
     [/no such table: (\S+)/i, function (m) { return 'A tabela "' + m[1] + '" não existe. Confira a grafia no botão "Ver tabelas". Se é uma tabela que você criou, o CREATE TABLE precisa rodar antes, na mesma execução.'; }],
     [/no such column: (.+)$/i, function (m) {
       var c = m[1].trim();
-      if (CURLY.test(c)) return 'O SQL não entende aspas curvas (‘ ’ ou “ ”). Escreva o texto entre aspas simples retas: \'Frida\'.';
+      if (CURLY.test(c)) return CURLY_MSG;
       if (c.indexOf('.') > 0) return 'A coluna "' + c + '" não existe. Confira se o apelido "' + c.split('.')[0] + '" foi definido no FROM ou no JOIN e se a coluna é mesmo dessa tabela.';
       return 'A coluna "' + c + '" não existe nas tabelas do FROM. Confira a grafia no "Ver tabelas" e se ela é de outra tabela (que precisaria de um JOIN). Texto entre aspas simples (\'assim\') é valor, não coluna.';
     }],
-    [/unrecognized token: (.+)$/i, function (m) { return CURLY.test(m[1]) ? 'O SQL não entende aspas curvas (‘ ’ ou “ ”). Use a aspa simples reta: \'texto\'.' : 'Tem um símbolo que o SQL não reconhece: ' + m[1] + '. Quase sempre é uma aspa aberta e não fechada.'; }],
-    [/near "(.+?)": syntax error/i, function (m) {
-      var w = m[1].toUpperCase();
+    [/unrecognized token: ([\s\S]+)$/i, function (m) {
+      if (CURLY.test(m[1]) || CURLY.test(src)) return CURLY_MSG;
+      var t = shortTok(m[1]);
+      if (t.charAt(0) === "'") return 'Tem uma aspa simples aberta e não fechada (começa em: ' + t + '). Feche o texto com outra aspa simples.';
+      return 'Tem um símbolo que o SQL não reconhece: ' + t + '. Quase sempre é uma aspa aberta e não fechada.';
+    }],
+    [/near "([\s\S]+?)": syntax error/i, function (m) {
+      m = [m[0], shortTok(m[1])];
+      var w = m[1].toUpperCase(), pre = 'Erro de sintaxe perto de "' + m[1] + '". ';
+      if (CURLY.test(m[1]) || CURLY.test(src)) return CURLY_MSG;
+      if (typo) return pre + 'Parece que "' + typo[1] + '" está escrito errado: o certo é ' + TYPO[typo[1].toUpperCase()] + '.';
+      if (/\bBETWEEN\s+[^\s;]+\s+OR\b/i.test(bare)) return pre + 'O BETWEEN usa AND entre os dois limites: BETWEEN 10 AND 20.';
+      if (oddQuote) return pre + 'Tem uma aspa simples sem par: todo texto precisa abrir e fechar com aspa simples, como \'assim\'.';
+      if (opens > 0) return pre + (opens === 1 ? 'Tem um parêntese aberto' : 'Tem ' + opens + ' parênteses abertos') + ' sem fechar: confira onde falta o ")".';
+      if (opens < 0) return pre + 'Sobrou ' + (opens === -1 ? 'um ")"' : -opens + ' ")"') + ': confira os parênteses.';
       if (/\bTOP\s+\d/i.test(src)) return 'Erro de sintaxe perto de "' + m[1] + '". O SQLite não tem SELECT TOP n (isso é do SQL Server): use LIMIT n no fim da consulta.';
       var tip = { FROM: 'Sobrou uma vírgula antes do FROM, ou a lista de colunas ficou vazia?', WHERE: 'O WHERE vem logo depois do FROM/JOIN e antes de GROUP BY, ORDER BY e LIMIT.',
-        GROUP: 'O GROUP BY vem depois do WHERE e antes do HAVING e do ORDER BY.', ORDER: 'O ORDER BY vem quase no fim, depois de GROUP BY/HAVING e antes do LIMIT.', HAVING: 'O HAVING vem logo depois do GROUP BY.',
-        ',': 'Tem uma vírgula sobrando ou faltou algo entre duas vírgulas.', ')': 'Confira os parênteses: sobrou um ")" ou tem uma vírgula logo antes dele?', '(': 'Confira o que vem antes do "(": nome de função escrito errado ou palavra faltando?',
+        GROUP: 'O GROUP BY vem depois do WHERE e antes do HAVING e do ORDER BY.', ORDER: 'O ORDER BY vem quase no fim, depois de GROUP BY/HAVING e antes do LIMIT.', HAVING: 'O HAVING vem logo depois do GROUP BY e filtra grupos. Para filtrar linhas (inclusive num UPDATE ou DELETE), use WHERE.',
+        ',': 'Tem uma vírgula sobrando ou faltou algo entre duas vírgulas.', ')': 'Confira os parênteses: sobrou um ")" ou tem uma vírgula logo antes dele?', '(': 'Confira o que vem antes do "(": faltou uma vírgula entre duas colunas, ou o nome da função está escrito errado?', ';': 'A consulta terminou antes da hora: confira se a última condição ou lista está completa.', '.': 'Faltou uma vírgula entre duas colunas com apelido (como g.nome, g.raca)?',
         SELECT: 'Faltou o ";" entre dois comandos, ou um parêntese em volta da subconsulta?', ON: 'O ON só vem depois de um JOIN.', AND: 'Confira a condição antes do AND: faltou um valor ou um operador?', LIMIT: 'O LIMIT é a última cláusula da consulta.' }[w];
-      if (!tip && /^[A-Za-z_]+$/.test(m[1])) tip = 'Confira se "' + m[1] + '" está escrito certo: uma palavra-chave com erro de digitação (SELEC, FORM, WERE) dá esse erro. Se está certo, veja se faltou uma vírgula ou um operador antes dele.';
-      return 'Erro de sintaxe perto de "' + m[1] + '". ' + (tip || 'Confira vírgulas, parênteses, aspas e a ordem das cláusulas (SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT).');
+      if (!tip && KW.test(m[1])) tip = 'Confira o que vem antes dele: faltou um valor, uma vírgula ou um operador?';
+      if (!tip && /^[A-Za-z_]\w*$/.test(m[1])) tip = 'Faltou uma vírgula ou um operador antes de "' + m[1] + '"? Se não, confira se alguma palavra-chave está escrita errada (SELEC, FORM, WERE).';
+      return pre + (tip || 'Confira vírgulas, parênteses, aspas e a ordem das cláusulas (SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT).');
     }],
-    [/incomplete input/i, function () { return 'A consulta parece incompleta. Faltou fechar um parêntese ou uma aspa, ou terminar uma cláusula (um WHERE sem condição, por exemplo)?'; }],
-    [/ambiguous column name: (\S+)/i, function (m) { return 'A coluna "' + m[1] + '" existe em mais de uma das tabelas juntadas. Diga de qual tabela ela vem com o prefixo, como apelido.' + m[1].split('.').pop() + '.'; }],
+    [/incomplete input/i, function () { if (oddQuote) return 'A consulta ficou incompleta: tem uma aspa simples aberta e não fechada.'; if (opens > 0) return 'A consulta ficou incompleta: tem parêntese aberto sem fechar.'; return 'A consulta parece incompleta. Faltou fechar um parêntese ou uma aspa, ou terminar uma cláusula (um WHERE sem condição, por exemplo)?'; }],
+    [/ambiguous column name: (\S+)/i, function (m) {
+      var c = m[1].split('.').pop(), al = aliases();
+      var ex = al.length > 1 ? al.map(function (a) { return a + '.' + c; }).join(' ou ') : 'apelido.' + c;
+      return 'A coluna "' + c + '" existe em mais de uma das tabelas juntadas. Escreva de qual tabela ela vem, com o apelido na frente: ' + ex + '.';
+    }],
+    [/table (\S+) has no column named (\S+)/i, function (m) { return 'A tabela ' + m[1] + ' não tem a coluna "' + m[2] + '". Confira a grafia na lista de colunas do comando (e no "Ver tabelas").'; }],
+    [/json_object\(\) labels must be TEXT/i, function () { return 'No json_object, cada chave precisa ser um texto entre aspas simples, como \'nome\'. Aspas duplas indicam nome de coluna.'; }],
     [/misuse of window function (\S+)/i, function (m) { return 'A função de janela ' + m[1] + ' não pode ir no WHERE, no GROUP BY nem no HAVING, porque é calculada depois deles. Calcule numa subconsulta ou CTE e filtre do lado de fora.'; }],
     [/misuse of aggregate( function)?:? ?(\S+)?/i, function () { return 'Função de agregação (COUNT, SUM, AVG…) num lugar proibido. O WHERE roda antes de agrupar, então filtros sobre agregados vão no HAVING. E não dá para pôr uma agregação dentro de outra direto (use uma subconsulta).'; }],
     [/aggregate functions are not allowed in the GROUP BY clause/i, function () { return 'O GROUP BY recebe as colunas que formam os grupos, não um COUNT/SUM. A agregação vai no SELECT (ou no HAVING).'; }],
@@ -144,7 +179,7 @@ function traduzErro(msg, code) {
     [/table (\S+) already exists/i, function (m) { return 'A tabela ' + m[1] + ' já existe. Use outro nome, ou CREATE TABLE IF NOT EXISTS.'; }],
     [/table (\S+) has (\d+) columns but (\d+) values were supplied/i, function (m) { return 'A tabela ' + m[1] + ' tem ' + m[2] + ' colunas, mas o INSERT passou ' + m[3] + (m[3] === '1' ? ' valor' : ' valores') + '. Liste as colunas: INSERT INTO ' + m[1] + ' (col1, col2) VALUES (...).'; }],
     [/cannot store (\S+) value in (\S+) column (\S+)/i, function (m) { return 'A tabela é STRICT: a coluna ' + m[3] + ' é ' + m[2] + ' e não aceita um valor do tipo ' + m[1] + '.'; }],
-    [/SELECTs to the left and right of (\S+) do not have the same number of result columns/i, function (m) { return 'As consultas dos dois lados do ' + m[1] + ' precisam ter o mesmo número de colunas, na mesma ordem.'; }],
+    [/SELECTs to the left and right of (.+?) do not have the same number of result columns/i, function (m) { return 'As consultas dos dois lados do ' + m[1] + ' precisam ter o mesmo número de colunas, na mesma ordem.'; }],
     [/wrong number of arguments to function (\S+)/i, function (m) { return 'Número errado de argumentos na função ' + m[1] + '. Confira as vírgulas dentro dos parênteses.'; }],
     [/(\d+) values for (\d+) columns/i, function (m) { return 'Você passou ' + m[1] + (m[1] === '1' ? ' valor' : ' valores') + ' para ' + m[2] + (m[2] === '1' ? ' coluna' : ' colunas') + '. Cada coluna listada recebe um valor, na mesma ordem.'; }],
     [/cannot start a transaction within a transaction/i, function () { return 'Já existe uma transação aberta. Finalize com COMMIT ou ROLLBACK antes de abrir outra.'; }],
@@ -158,6 +193,6 @@ function traduzErro(msg, code) {
     [/circular reference: (\S+)/i, function (m) { return 'Referência circular em ' + m[1] + '.'; }],
     [/recursive reference in a subquery: (\S+)/i, function (m) { return 'A CTE recursiva ' + m[1] + ' só pode ser referenciada no FROM da parte recursiva.'; }]
   ];
-  for (var i = 0; i < rules.length; i++) { m = s.match(rules[i][0]); if (m) return rules[i][1](m) + '  (SQLite: ' + s + ')'; }
+  for (var i = 0; i < rules.length; i++) { m = s.match(rules[i][0]); if (m) { var raw = s.replace(/\s+/g, ' '); return rules[i][1](m) + '  (SQLite: ' + (raw.length > 120 ? raw.slice(0, 120) + '…' : raw) + ')'; } }
   return s;
 }

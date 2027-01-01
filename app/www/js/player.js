@@ -58,12 +58,13 @@ var Player = (function () {
   /* ------- dicas em degraus ------- */
   var KW = ['WITH', 'RECURSIVE', 'SELECT', 'DISTINCT', 'FROM', 'LEFT', 'RIGHT', 'FULL', 'INNER', 'CROSS', 'OUTER', 'JOIN', 'ON', 'USING', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'EXISTS', 'BETWEEN', 'LIKE', 'IS', 'NULL',
     'GROUP', 'BY', 'HAVING', 'ORDER', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'UNION', 'ALL', 'INTERSECT', 'EXCEPT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'OVER', 'PARTITION', 'AS',
-    'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'RETURNING', 'CONFLICT', 'DO', 'NOTHING', 'CREATE', 'TABLE', 'VIEW', 'INDEX', 'ALTER', 'ADD', 'DROP', 'BEGIN', 'COMMIT', 'ROLLBACK'];
-  var KEEP_AFTER = { FROM: 1, JOIN: 1, INTO: 1, UPDATE: 1, TABLE: 1, WITH: 1, RECURSIVE: 1 };
+    'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'RETURNING', 'CONFLICT', 'DO', 'NOTHING', 'CREATE', 'TABLE', 'VIEW', 'INDEX', 'ALTER', 'ADD', 'DROP', 'BEGIN', 'COMMIT', 'ROLLBACK',
+    'REFERENCES', 'ROWS', 'RANGE', 'GROUPS', 'PRECEDING', 'FOLLOWING', 'CURRENT', 'ROW', 'UNBOUNDED'];
+  var KEEP_AFTER = { FROM: 1, JOIN: 1, INTO: 1, UPDATE: 1, TABLE: 1, WITH: 1, RECURSIVE: 1, REFERENCES: 1 };
   /** Esqueleto da solução: as cláusulas e funções na ordem, sem colunas, valores ou condições. */
   function skeletonOf(sol) {
-    var src = String(sol || '').replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, ' ? ');
-    var toks = src.match(/[A-Za-z_][\w]*|\(|\)|;|[^\s\w()]+/g) || [];
+    var src = String(sol || '').replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, ' ? ').replace(/"(?:[^"]|"")*"/g, ' ? ');
+    var toks = src.match(/[A-Za-z_][\w]*|\d+(?:\.\d+)?|\(|\)|;|[^\s\w()]+/g) || [];
     var out = [], prevKw = '';
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i], up = t.toUpperCase(), next = toks[i + 1];
@@ -90,7 +91,7 @@ var Player = (function () {
     var ctes = {}, out = [], m, re = /\b([A-Za-z_]\w*)\s*(?:\([^()]*\))?\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(/gi;
     while ((m = re.exec(src))) ctes[m[1].toLowerCase()] = 1;
     var re2 = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)/gi;
-    while ((m = re2.exec(src))) { var n = m[1]; if (!ctes[n.toLowerCase()] && !/^(SELECT|LATERAL)$/i.test(n) && out.indexOf(n) < 0) out.push(n); }
+    while ((m = re2.exec(src))) { var n = m[1]; if (!ctes[n.toLowerCase()] && !/^(SELECT|LATERAL|SET)$/i.test(n) && out.indexOf(n) < 0) out.push(n); }
     return out;
   }
   /** Lista de dicas: as do conteúdo; sem elas, as tabelas da solução; e, por último, o esqueleto da solução. */
@@ -224,31 +225,89 @@ var Player = (function () {
       autoOnly: true
     };
   };
+  /* Partes de nível 0 (fora de parênteses e textos) do último SELECT: a lista de colunas e se há ORDER BY. */
+  function outerSelect(src) {
+    var depth = 0, sel = -1, from = -1, order = false, re = /\(|\)|\b(SELECT|FROM|ORDER\s+BY)\b/gi, m;
+    while ((m = re.exec(src))) {
+      if (m[0] === '(') depth++;
+      else if (m[0] === ')') depth--;
+      else if (depth === 0) {
+        var k = m[1].toUpperCase();
+        if (k === 'SELECT') { sel = re.lastIndex; from = -1; order = false; }
+        else if (k === 'FROM' && sel >= 0 && from < 0) from = m.index;
+        else if (k !== 'SELECT' && k !== 'FROM') order = true;
+      }
+    }
+    return { list: sel < 0 ? '' : src.slice(sel, from < 0 ? src.length : from), order: order };
+  }
   /** Explica em português o que difere entre o resultado de quem estuda e o esperado, com a causa provável. */
   function diagnose(g, it, code) {
     var info = g.info || {}, got = info.got, want = info.want;
     var pre = it.check ? 'Conferindo a tabela depois do seu comando: ' : '';
-    var src = String(code || '').replace(/'(?:[^']|'')*'/g, "''");
+    var src = String(code || '').replace(/'(?:[^']|'')*'/g, "''").replace(/--[^\n]*/g, ' ');
+    var has = function (re) { return re.test(src); };
+    var cap = function (t) { return pre ? pre + t : t.charAt(0).toUpperCase() + t.slice(1); };
+    var outer = outerSelect(src);
+    var nullEq = has(/(?:[^<>!]=|<>|!=)\s*NULL\b/i) ? ' Atenção: = NULL e <> NULL nunca dão verdadeiro; use IS NULL ou IS NOT NULL.' : '';
+    var dq = has(/"[^"]*"/) ? ' Se escreveu algum texto entre aspas duplas, troque por simples: "assim" é nome de coluna, \'assim\' é texto.' : '';
+    var some = function (list) { return list.slice(0, 3).join('; ') + '?'; };
     switch (g.reason) {
       case 'cols':
-        return pre + 'seu resultado tem ' + pl(got, 'coluna', 'colunas') + ' e o esperado tem ' + want + '. ' +
-          (got > want ? (/select\s+(distinct\s+)?\*/i.test(src) ? 'O SELECT * traz todas as colunas; liste só as pedidas, na ordem do enunciado.' : 'Devolva só as colunas pedidas, na ordem do enunciado.') : 'Faltou coluna: releia o enunciado e liste todas as pedidas, na ordem.');
+        var c0 = cap('seu resultado tem ' + pl(got, 'coluna', 'colunas') + ' e o esperado tem ' + want + '. ');
+        if (got > want) return c0 + (/^\s*(distinct\s+)?\*/i.test(outer.list) ? 'O SELECT * traz todas as colunas; liste só as pedidas, na ordem do enunciado.' : 'Devolva só as colunas pedidas, na ordem do enunciado.');
+        var miss = '';
+        outer.list.split(/,(?![^()]*\))/).some(function (p) {
+          var mm = p.trim().match(/^([\w.]+)\s+(?!AS\b)([A-Za-z_]\w*)$/i);
+          if (mm) miss = ' Em "' + mm[1] + ' ' + mm[2] + '", faltou uma vírgula? Sem ela, o SQL lê ' + mm[2] + ' como apelido de ' + mm[1] + '.';
+          return !!mm;
+        });
+        return c0 + 'Faltou coluna: releia o enunciado e liste todas as pedidas, na ordem.' + miss;
       case 'rows':
-        if (it.check) return pre + 'ficaram ' + pl(got, 'linha', 'linhas') + ', mas o esperado são ' + want + '. Confira o WHERE do seu comando: ele atingiu linhas demais ou de menos?';
-        if (got === 0) return 'Sua consulta não devolveu nenhuma linha; o esperado tem ' + pl(want, 'linha', 'linhas') + '. O filtro está restritivo demais? Lembre que texto no = diferencia maiúsculas e acentos (\'frida\' ≠ \'Frida\') e que = NULL nunca é verdadeiro (use IS NULL).';
-        return 'Seu resultado tem ' + pl(got, 'linha', 'linhas') + ' e o esperado tem ' + want + '. ' + (got > want
-          ? 'Sobrou linha: faltou um filtro, um DISTINCT ou um LIMIT? Se tem JOIN, ele pode estar duplicando linhas (confira a condição do ON).'
-          : 'Faltou linha: o filtro cortou demais? Se tem JOIN, um INNER JOIN some com quem não tem par (talvez seja caso de LEFT JOIN); e NULL não passa em comparações comuns.');
+        if (it.check) return pre + (got === 1 ? 'ficou 1 linha' : 'ficaram ' + got + ' linhas') + ', mas o esperado ' + (want === 1 ? 'é 1' : 'são ' + want) + '. ' +
+          (has(/\b(UPDATE|DELETE)\b[\s\S]*\bWHERE\b/i) ? 'Confira o WHERE do seu comando: ele atingiu linhas demais ou de menos?'
+            : has(/\bINSERT\b/i) ? 'Confira quantas linhas o seu INSERT incluiu (e se algum id repetido foi recusado ou substituiu outra linha).'
+              : 'Confira se o seu comando incluiu ou apagou as linhas certas.') + nullEq;
+        var strCmp = has(/(?:=|<>|!=|\bIN\s*\(|\bLIKE)\s*''/i), innerJoin = has(/\bJOIN\b/i) && !has(/\bLEFT\s+(OUTER\s+)?JOIN\b/i);
+        if (got === 0) return 'Sua consulta não devolveu nenhuma linha; o esperado tem ' + pl(want, 'linha', 'linhas') + '. ' +
+          (nullEq ? nullEq.slice(1) : 'O filtro está restritivo demais?' + (strCmp ? ' Lembre que texto no = diferencia maiúsculas e acentos (\'frida\' ≠ \'Frida\').' : '') +
+            (innerJoin ? ' Com JOIN comum, quem não tem par já some antes do WHERE (talvez seja caso de LEFT JOIN).' : '')) + dq;
+        var r0 = 'Seu resultado tem ' + pl(got, 'linha', 'linhas') + ' e o esperado tem ' + want + '. ', h = [];
+        var agg = /\b(COUNT|SUM|AVG|MIN|MAX|TOTAL|GROUP_CONCAT)\s*\(/i.test(outer.list) && !/\bOVER\b/i.test(outer.list);
+        var txt = strCmp ? ' (texto no = diferencia maiúsculas e acentos)' : '';
+        if (got < want) {
+          if (got === 1 && agg && !has(/\bGROUP\s+BY\b/i)) return r0 + 'Uma agregação (COUNT, SUM, AVG…) sem GROUP BY resume tudo numa linha só. Para ter uma linha por grupo, agrupe com GROUP BY pela coluna do grupo.';
+          if (has(/\bLIMIT\b/i)) h.push('Confira o número do LIMIT (e do OFFSET).');
+          if (has(/\bGROUP\s+BY\b/i)) h.push('O GROUP BY tem todas as colunas que formam os grupos?');
+          if (has(/\b(WHERE|HAVING)\b/i)) h.push('O filtro cortou demais' + txt + '? NULL não passa em comparações comuns.');
+          if (innerJoin) h.push('O JOIN some com quem não tem par: talvez seja caso de LEFT JOIN.');
+          if (has(/\bDISTINCT\b|\bUNION\b(?!\s+ALL)/i)) h.push('DISTINCT e UNION tiram as linhas repetidas.');
+          return r0 + 'Faltou linha. ' + (h.length ? h.slice(0, 3).join(' ') : 'Releia o enunciado e veja o que deveria aparecer.') + nullEq + dq;
+        }
+        var f = [];
+        if (!has(/\b(WHERE|HAVING)\b/i)) f.push('um filtro (WHERE)');
+        if (!has(/\bLIMIT\b/i)) f.push('um LIMIT');
+        if (!has(/\bDISTINCT\b/i)) f.push('um DISTINCT');
+        if (has(/\b(WHERE|HAVING)\b/i)) h.push('O filtro deixou passar demais' + txt + '?');
+        if (f.length) h.push('Faltou ' + (f.length > 1 ? f.slice(0, -1).join(', ') + ' ou ' + f[f.length - 1] : f[0]) + '?');
+        if (has(/\bLIMIT\b/i)) h.push('Confira o número do LIMIT.');
+        if (has(/\bJOIN\b/i)) h.push('O JOIN pode estar duplicando linhas: confira a condição do ON.');
+        if (has(/\bGROUP\s+BY\b/i)) h.push('O GROUP BY tem coluna a mais?');
+        return r0 + 'Sobrou linha. ' + h.slice(0, 3).join(' ') + nullEq + dq;
       case 'values':
         var u = g.user, e = g.expected;
         if (u && e && u.values && e.values && u.values.length === e.values.length && u.values.length) {
           var sortRow = function (r) { return JSON.stringify(r.map(function (v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v === null ? null : String(v); }).sort()); };
           var A = u.values.map(sortRow).sort().join('|'), B = e.values.map(sortRow).sort().join('|');
-          if (A === B) return pre + 'os valores estão certos, mas as colunas estão em outra ordem. Siga a ordem de colunas que o enunciado pede.';
+          if (A === B) return cap('os valores estão certos, mas as colunas estão em outra ordem. Siga a ordem de colunas que o enunciado pede.');
         }
-        return pre + 'a quantidade de linhas e colunas bate, mas alguns valores estão diferentes. Compare com o resultado esperado: confira a condição do filtro, contas e arredondamentos, e se NULLs foram tratados como o enunciado pede.';
+        var v0 = cap('a quantidade de linhas e colunas bate, mas alguns valores estão diferentes. ');
+        if (it.check) return v0 + (has(/\bUPDATE\b/i) ? 'Confira o SET e se o WHERE do UPDATE pegou as linhas certas.' : has(/\bINSERT\b/i) ? 'Confira os valores do INSERT, na ordem das colunas.' : 'Confira as expressões e os valores do seu comando.') + nullEq + dq;
+        var tip = '';
+        if (has(/[\w)]\s*\/\s*[\w(]/) && !has(/\d\.\d|\bCAST\s*\([^)]*REAL/i)) tip = ' Se tem divisão: entre números inteiros o SQLite corta as casas decimais (7 / 2 dá 3); use 7.0 / 2 ou multiplique por 1.0.';
+        else if (has(/\bLIMIT\b/i) && outer.order) tip = ' Com LIMIT, é o ORDER BY que decide quais linhas entram: confira a coluna e o sentido (ASC ou DESC).';
+        return v0 + 'Compare com o esperado: confira filtros, contas, arredondamentos e o tratamento de NULL.' + tip + nullEq + dq;
       case 'order':
-        return 'Os valores estão certos, mas a ordem das linhas não é a pedida. ' + (/order\s+by/i.test(src) ? 'Confira a coluna do ORDER BY, o sentido (ASC ou DESC) e o critério de desempate.' : 'Sem ORDER BY, o banco devolve as linhas em qualquer ordem: inclua um.');
+        return 'Os valores estão certos, mas a ordem das linhas não é a pedida. ' + (outer.order ? 'Confira a coluna do ORDER BY, o sentido (ASC ou DESC) e o critério de desempate.' : 'Sem ORDER BY no fim da consulta, o banco devolve as linhas em qualquer ordem: inclua um.');
       case 'noresult': return 'Sua consulta não devolveu uma tabela. Faltou um SELECT no final?';
       case 'big': return 'O resultado ficou grande demais. Confira as condições de JOIN (um JOIN sem ON combina todas as linhas com todas) e os filtros.';
     }

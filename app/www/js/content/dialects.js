@@ -106,8 +106,8 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'Você digitou `SELECT * FROM gatos` e apertou Enter, mas nada aconteceu e o prompt virou `frida-#`. Por quê?',
             opts: [
               'Faltou o `;`: o psql está esperando o resto do comando',
-              'A tabela está vazia',
-              'O servidor caiu',
+              'A tabela está vazia, então não há o que mostrar',
+              'O servidor caiu e o psql está tentando reconectar',
               'O psql só executa com o comando \\go'
             ],
             a: 0,
@@ -131,10 +131,10 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'Você criou `CREATE TABLE vendas.pedidos (...)`, mas `\\dt` não mostra a tabela. O que está acontecendo?',
             opts: [
-              'Por padrão, \\dt só mostra os schemas do search_path; use \\dt vendas.*',
+              '\\dt só busca no search_path; use \\dt vendas.*',
               'A tabela só aparece depois de um COMMIT manual',
-              '\\dt lista apenas views',
-              'É preciso reiniciar o psql'
+              '\\dt lista apenas views do schema public',
+              'É preciso reiniciar o psql para ver a tabela'
             ],
             a: 0,
             exp: 'A tabela está no schema `vendas`, fora do *search_path* padrão (`public`). O psql está em modo *autocommit*, então o CREATE já foi gravado.'
@@ -291,7 +291,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
           {
             t: 'mc',
             q: 'No PostgreSQL, qual a diferença de desempenho entre `TEXT` e `VARCHAR(n)`?',
-            opts: ['Nenhuma relevante: VARCHAR(n) só põe um limite', 'TEXT é bem mais lento em buscas', 'VARCHAR(n) está obsoleto no Postgres', 'TEXT guarda no máximo 255 caracteres'],
+            opts: ['Nenhuma relevante: VARCHAR(n) só limita', 'TEXT é mais lento: não aceita índice', 'VARCHAR(n) é obsoleto: use só TEXT', 'TEXT guarda no máximo 255 caracteres'],
             a: 0,
             exp: 'Os dois são guardados do mesmo jeito, e a documentação do Postgres diz que não há diferença de desempenho entre eles. Use `VARCHAR(n)` quando o limite for uma regra de negócio.'
           },
@@ -369,8 +369,8 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             t: 'mc',
             q: 'O que faz `INSERT INTO clientes (email) VALUES (\'ana@exemplo.com\') ON CONFLICT (email) DO NOTHING;` quando o e-mail já existe?',
             opts: [
-              'Não insere e não dá erro: a linha é simplesmente ignorada',
-              'Substitui a linha antiga',
+              'Não insere e não dá erro: ignora a linha',
+              'Substitui a linha antiga pela nova',
               'Dá erro de chave duplicada',
               'Insere uma segunda linha com o mesmo e-mail'
             ],
@@ -537,10 +537,10 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'No PostgreSQL, o que acontece aqui?',
             code: 'BEGIN;\nCREATE TABLE teste (id int);\nROLLBACK;\n\\dt teste',
             opts: [
-              'A tabela não existe: no Postgres, DDL é transacional e o ROLLBACK desfaz o CREATE',
+              'A tabela não existe: o ROLLBACK desfaz o CREATE',
               'A tabela existe: CREATE TABLE confirma sozinho',
               'Erro: não se pode criar tabela dentro de uma transação',
-              'A tabela existe, mas vazia'
+              'A tabela existe, mas vazia: só os dados voltam'
             ],
             a: 0,
             exp: 'O Postgres permite desfazer DDL. No MySQL e no Oracle, um CREATE TABLE faz commit implícito e não volta mais.'
@@ -646,9 +646,9 @@ O cliente de linha de comando se chama **mysql**.
             q: 'No comando `mysql -u ana -p loja`, o que faz o `-p`?',
             opts: [
               'Pede a senha de forma interativa',
-              'Define a porta',
+              'Define a porta de conexão',
               'Indica o banco padrão',
-              'Ativa o modo protegido'
+              'Ativa o modo protegido (SSL)'
             ],
             a: 0,
             exp: '`-p` sem valor faz o cliente perguntar a senha sem mostrá-la. A porta é `-P` (maiúsculo), e o último argumento (`loja`) é o banco.'
@@ -744,10 +744,10 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'O que é `BOOLEAN` no MySQL?',
             opts: [
-              'Um sinônimo de TINYINT(1): TRUE vale 1 e FALSE vale 0',
+              'Sinônimo de TINYINT(1): TRUE é 1, FALSE é 0',
               'Um tipo próprio que só aceita TRUE/FALSE',
               'Um texto "true"/"false"',
-              'Não existe'
+              'Não existe: use BIT(1)'
             ],
             a: 0,
             exp: 'O MySQL aceita a palavra BOOLEAN, mas guarda um inteiro pequeno. `SELECT TRUE;` mostra 1, e nada impede gravar 2.'
@@ -892,10 +892,10 @@ O cliente de linha de comando se chama **mysql**.
             q: 'Numa coluna JSON, o que faz o operador `->>` nesta consulta?',
             code: 'SELECT dados->>\'$.cidade\' FROM eventos;',
             opts: [
-              'Extrai o valor de cidade e tira as aspas do JSON',
-              'Compara dois JSONs',
+              'Extrai cidade e tira as aspas do JSON',
+              'Compara dois JSONs campo a campo',
               'Converte a coluna em texto inteiro',
-              'Cria um índice no campo'
+              'Cria um índice no campo cidade'
             ],
             a: 0,
             exp: 'No MySQL, `->` extrai (ainda como JSON) e `->>` extrai e "desaspa". O caminho começa com `$`, como no SQLite. Cuidado ao migrar para o PostgreSQL: lá `->>` recebe o **nome da chave** (`dados ->> \'cidade\'`), não um caminho com `$`, e sempre devolve texto.'
@@ -923,16 +923,16 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'Por que `REPLACE INTO` pode ser perigoso como upsert?',
-            opts: ['Apaga a linha antiga: o que não veio volta ao padrão', 'Não funciona em tabelas com AUTO_INCREMENT', 'Duplica a linha em vez de substituir', 'Trava o banco inteiro durante o upsert'],
+            opts: ['Apaga a antiga: o que não veio volta ao padrão', 'Não funciona em tabelas com AUTO_INCREMENT', 'Duplica a linha: a antiga continua lá', 'Trava o banco inteiro: nada mais grava'],
             a: 0,
             exp: '`REPLACE` é "DELETE + INSERT". Gatilhos de DELETE disparam e chaves estrangeiras com `ON DELETE CASCADE` podem apagar linhas filhas.'
           },
           {
             t: 'mc',
             q: 'O que faz `INSERT IGNORE`?',
-            opts: ['Vira os erros em avisos e pula as linhas', 'Ignora as colunas NULL ao inserir', 'Insere sem verificar o tipo dos dados', 'Insere sem gravar nada no log binário'],
+            opts: ['Vira erros em avisos e pula as duplicadas', 'Ignora as colunas NULL ao inserir', 'Insere sem verificar o tipo dos dados', 'Insere sem gravar nada no log binário'],
             a: 0,
-            exp: 'Erros como chave duplicada viram avisos, e as linhas problemáticas ficam de fora. É prático, mas esconde outros problemas também (como valores convertidos). Confira `SHOW WARNINGS` depois.'
+            exp: 'Erros como chave duplicada viram avisos, e essas linhas ficam de fora. Valores inválidos, por outro lado, são ajustados e gravados mesmo assim. É prático, mas esconde problemas. Confira `SHOW WARNINGS` depois.'
           },
           {
             t: 'mc',
@@ -959,7 +959,7 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'No servidor de produção, sua consulta com `ROW_NUMBER() OVER (...)` dá erro de sintaxe, mas na sua máquina funciona. Qual a causa mais provável?',
             opts: [
-              'O servidor roda MySQL 5.7, que não tem funções de janela nem CTEs',
+              'O servidor é MySQL 5.7, sem funções de janela',
               'No MySQL, ROW_NUMBER exige GROUP BY',
               'Falta ligar o ONLY_FULL_GROUP_BY',
               'O MySQL exige PARTITION BY em toda janela'
@@ -991,10 +991,10 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'Você precisa de um `FULL OUTER JOIN` no MySQL. O que fazer?',
             opts: [
-              'Fazer o LEFT JOIN e juntar, com UNION ALL, só as linhas do RIGHT JOIN que ficaram sem par (chave da tabela da esquerda `IS NULL`)',
+              'LEFT JOIN + UNION ALL das linhas do RIGHT JOIN sem par (esquerda `IS NULL`)',
               'Juntar um LEFT JOIN e um RIGHT JOIN com UNION (sem ALL), que tira as linhas repetidas',
               'Escrever FULL OUTER JOIN normalmente',
-              'Usar CROSS JOIN'
+              'Usar CROSS JOIN e filtrar no WHERE'
             ],
             a: 0,
             exp: 'O MySQL não implementa FULL OUTER JOIN. O LEFT JOIN já traz os pares e as sobras da esquerda; falta acrescentar só as sobras da direita, com UNION ALL. O `UNION` sem ALL parece funcionar, mas remove também as linhas repetidas legítimas: dois pares idênticos virariam um só.'
@@ -1022,10 +1022,10 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'No resultado clássico do `EXPLAIN`, o que significa `type = ALL`?',
             opts: [
-              'Varredura completa: a tabela inteira foi lida',
+              'Varredura completa: leu a tabela inteira',
               'Todos os índices foram usados',
               'A consulta devolveu todas as linhas',
-              'O plano está em cache'
+              'O plano foi reaproveitado do cache'
             ],
             a: 0,
             exp: '`ALL` é o pior caso. Os melhores são `const`, `eq_ref` e `ref`, que usam índice para achar as linhas.'
@@ -1052,7 +1052,7 @@ O cliente de linha de comando se chama **mysql**.
           {
             t: 'mc',
             q: 'No MySQL, `\'analista\'@\'localhost\'` e `\'analista\'@\'%\'` são:',
-            opts: ['Contas diferentes: o host faz parte da conta', 'A mesma conta escrita de dois jeitos', 'Um usuário e um grupo de usuários', 'Um erro de sintaxe no nome'],
+            opts: ['Contas diferentes: o host faz parte da conta', 'A mesma conta: o host é só um detalhe', 'Um usuário e um grupo de usuários', 'Um erro de sintaxe no nome'],
             a: 0,
             exp: '`%` aceita conexões de qualquer host; `localhost` só da própria máquina. Cada conta tem senha e privilégios próprios.'
           },
@@ -1095,7 +1095,7 @@ O cliente de linha de comando se chama **mysql**.
               'WHERE cliente_id = 7 AND data_pedido >= \'2025-01-01\'',
               'WHERE data_pedido >= \'2025-01-01\'',
               'WHERE YEAR(data_pedido) = 2025',
-              'WHERE cliente_id + 0 = 7'
+              'WHERE cliente_id + 0 = 7 AND data_pedido >= \'2025-01-01\''
             ],
             a: 0,
             exp: 'Índices compostos funcionam da esquerda para a direita (prefixo mais à esquerda): a busca direta começa por `cliente_id`. Desde o 8.0.13, o MySQL até consegue um *skip scan* só pela segunda coluna (se a consulta usar apenas colunas do índice), mas ele só compensa quando a primeira tem poucos valores distintos, o que não é o caso de clientes. Funções ou contas sobre a coluna também impedem o uso direto do índice.'
@@ -1309,7 +1309,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             q: 'Qual destas formas **não** funciona no SQL Server para uma coluna chamada Nome Completo?',
             opts: ['`` `Nome Completo` ``', '`` [Nome Completo] ``', '`` "Nome Completo" ``'],
             a: 0,
-            exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON` (o padrão), aspas duplas. Crases são do MySQL.'
+            exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON`, aspas duplas. Ele vem ligado no SSMS e no sqlcmd novo (Go); no sqlcmd antigo (ODBC), só com a opção `-I`. Crases são do MySQL.'
           },
           {
             t: 'mc',
@@ -1399,7 +1399,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
           {
             t: 'mc',
             q: 'Qual a diferença entre `GETDATE()` e `SYSDATETIME()`?',
-            opts: ['GETDATE() é DATETIME; SYSDATETIME(), DATETIME2', 'GETDATE() devolve só a data, sem hora', 'SYSDATETIME() devolve sempre em UTC', 'Nenhuma: são sinônimos'],
+            opts: ['GETDATE() é DATETIME; SYSDATETIME(), DATETIME2', 'GETDATE() devolve só a data, sem hora', 'SYSDATETIME() devolve sempre o horário em UTC', 'Nenhuma: são sinônimos no SQL Server'],
             a: 0,
             exp: '`DATETIME` tem precisão de cerca de 3 ms; `DATETIME2`, de até 100 nanossegundos. Para código novo, prefira `DATETIME2` e `SYSDATETIME()`. Para UTC existem `GETUTCDATE()` e `SYSUTCDATETIME()`.'
           },
@@ -1458,7 +1458,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             t: 'mc',
             q: 'Seu `MERGE` deu o erro "A MERGE statement must be terminated by a semi-colon". O que fazer?',
             opts: [
-              'Terminar o MERGE com ponto e vírgula, que é obrigatório',
+              'Terminar o MERGE com ponto e vírgula',
               'Colocar GO antes do MERGE',
               'Trocar MERGE por UPSERT',
               'Colocar o MERGE dentro de BEGIN...END'
@@ -1783,7 +1783,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Em `sqlplus ana@//localhost:1521/FREEPDB1`, o que é `FREEPDB1`?',
-            opts: ['O serviço do banco plugável (PDB)', 'A senha do usuário ana', 'O nome da tabela inicial', 'O fuso horário da sessão'],
+            opts: ['O serviço do banco plugável (PDB)', 'A senha do usuário ana, na URL', 'O nome da tabela inicial', 'O fuso horário da sessão'],
             a: 0,
             exp: 'O Oracle moderno é um contêiner (CDB) com bancos plugáveis (PDBs), e você se conecta ao PDB pelo nome de serviço. Na edição Free, o PDB padrão se chama FREEPDB1. A porta padrão do *listener* é 1521.'
           },
@@ -2038,7 +2038,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             t: 'mc',
             q: 'Onde o `RETURNING ... INTO` do Oracle é usado?',
             opts: [
-              'Em PL/SQL ou em aplicações com variáveis de ligação, para receber valores da linha alterada',
+              'Em PL/SQL ou na aplicação, com variáveis de ligação',
               'Só dentro de SELECT',
               'Para devolver várias linhas na tela do SQL*Plus sem variáveis',
               'Para criar tabelas a partir de consultas'
@@ -2063,7 +2063,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Como o Oracle escreve uma CTE recursiva?',
-            opts: ['Só com WITH e com lista de colunas obrigatória', 'Com WITH RECURSIVE, como no padrão', 'Com WITH, sem lista de colunas', 'Não tem: só CONNECT BY'],
+            opts: ['Com WITH e lista de colunas obrigatória', 'Com WITH RECURSIVE, como no padrão', 'Com WITH, sem lista de colunas', 'Não tem: só CONNECT BY'],
             a: 0,
             exp: 'Ex.: `WITH chefes (id, nome, gerente_id) AS (...)`. Sem a lista de colunas o Oracle dá erro (ORA-32039). A palavra RECURSIVE não existe no Oracle.'
           },
@@ -2071,7 +2071,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             t: 'mc',
             q: 'O que faz esta consulta, típica de código Oracle antigo?',
             code: 'SELECT LEVEL, nome FROM funcionarios\nSTART WITH gerente_id IS NULL\nCONNECT BY PRIOR id = gerente_id;',
-            opts: ['Percorre a hierarquia, com o nível de cada um', 'Lista só quem não tem gerente', 'Junta funcionarios com outra tabela', 'Dá erro: CONNECT BY não existe'],
+            opts: ['Percorre a hierarquia, com o nível de cada um', 'Lista só quem não tem gerente (a raiz)', 'Junta funcionarios com outra tabela', 'Dá erro: CONNECT BY não existe'],
             a: 0,
             exp: '`CONNECT BY` é a sintaxe hierárquica própria do Oracle, anterior às CTEs recursivas: começa em quem não tem gerente (`START WITH`) e desce, e `LEVEL` dá o nível de cada funcionário. `PRIOR` indica o lado "pai" da relação.'
           },
@@ -2136,7 +2136,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           {
             t: 'mc',
             q: 'Você fez `INSERT` e depois `CREATE TABLE`. Em seguida, `ROLLBACK`. O que acontece com o INSERT?',
-            opts: ['Fica gravado: o DDL fez commit', 'É desfeito pelo ROLLBACK', 'Dá erro no ROLLBACK', 'Fica pendente até o EXIT'],
+            opts: ['Fica gravado: o DDL fez commit', 'É desfeito: o ROLLBACK volta tudo', 'Dá erro no ROLLBACK', 'Fica pendente: só grava no EXIT'],
             a: 0,
             exp: 'Como no MySQL, qualquer DDL confirma a transação aberta. No PostgreSQL e no SQL Server, DDL pode ser desfeito.'
           },
@@ -2526,7 +2526,7 @@ O cliente de linha de comando é o **sqlite3**, com comandos que começam com po
           {
             t: 'mc',
             q: 'Numa tabela comum `CREATE TABLE t (n INTEGER)`, o que acontece com `INSERT INTO t VALUES (\'abc\');`?',
-            opts: ['Funciona: \'abc\' fica guardado como texto', 'Dá erro de tipo na coluna INTEGER', 'Grava 0 no lugar do texto', 'Grava NULL no lugar do texto'],
+            opts: ['Funciona: \'abc\' fica guardado como texto', 'Dá erro: a coluna só aceita inteiros', 'Grava 0: o texto vira número', 'Grava NULL no lugar do texto'],
             a: 0,
             exp: 'Numa tabela comum, o tipo da coluna é só uma afinidade. Se o texto parecer número (como \'42\'), ele é convertido; senão, fica como texto. Para recusar, crie a tabela com `STRICT`.'
           },

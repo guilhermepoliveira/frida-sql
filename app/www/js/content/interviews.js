@@ -105,7 +105,7 @@ JOIN funcionarios g ON g.id = f.gerente_id
 WHERE g.salario - f.salario < 6000
 ORDER BY diferenca;`,
     ordered: true,
-    hints: ["Para comparar cada pessoa com o próprio gerente, você precisa das duas linhas lado a lado: a mesma tabela entra duas vezes no FROM.", "Self join: `funcionarios f JOIN funcionarios g ON g.id = f.gerente_id` (g é o gerente de f). A CEO, que não tem gerente, sai sozinha.", "Calcule `g.salario - f.salario`, filtre `< 6000` no `WHERE` (repetindo a expressão, porque o apelido ainda não existe ali) e ordene por `diferenca`."],
+    hints: ["Para comparar cada pessoa com o próprio gerente, você precisa das duas linhas lado a lado: a mesma tabela entra duas vezes no FROM.", "Self join: `funcionarios f JOIN funcionarios g ON g.id = f.gerente_id` (g é o gerente de f). A CEO, que não tem gerente, sai sozinha.", "Calcule `g.salario - f.salario`, filtre `< 6000` no `WHERE` (repetindo a expressão: pelo padrão, o apelido ainda não existe ali; o SQLite tolera, mas não conte com isso) e ordene por `diferenca`."],
     exp: "O self join dá a cada linha acesso aos dados do gerente. O erro comum é inverter a condição (`f.id = g.gerente_id`), o que compara o gerente com os subordinados e troca os papéis no resultado. A versão clássica (`f.salario > g.salario`) voltaria vazia nesta empresa: resultado vazio não é prova de consulta errada, confira com um filtro mais largo, como foi feito aqui. Alternativa: subconsulta correlacionada `(SELECT g.salario FROM funcionarios g WHERE g.id = f.gerente_id)`."
   },
   {
@@ -173,7 +173,7 @@ GROUP BY u.id, u.nome
 ORDER BY ocorrencias DESC, u.id;`,
     alt: [`SELECT u.id, u.nome, COUNT(*) FROM visualizacoes v JOIN usuarios u ON u.id = v.usuario_id WHERE v.assistido_em < u.criado_em GROUP BY u.id ORDER BY 3 DESC, 1;`],
     ordered: true,
-    hints: ["Compare a data da visualização com a data de criação do usuário.", "`assistido_em` tem hora; `date(assistido_em)` deixa só a data para comparar com `criado_em`.", "Agrupe por usuário e conte."],
+    hints: ["As duas datas estão em tabelas diferentes: junte `visualizacoes` a `usuarios` pelo `usuario_id` para tê-las na mesma linha.", "`assistido_em` tem hora; `date(assistido_em)` deixa só a data para comparar com `criado_em`.", "Agrupe por usuário e conte."],
     exp: "Datas no SQLite são texto no formato ISO, então a comparação funciona como ordem alfabética. Converter com `date()` deixa a intenção clara e evita surpresa quando um lado tem hora e o outro não (por exemplo, com `<=`: '2026-06-17 10:00' é maior que '2026-06-17')."
   },
   {
@@ -721,7 +721,7 @@ JOIN usuarios us ON us.id = u.usuario_id
 WHERE julianday(ref.hoje) - julianday(u.ultima_vez) > 90
 ORDER BY dias_sem_assistir DESC, u.usuario_id;`,
     ordered: true,
-    hints: ["Calcule a data de referência (`MAX(assistido_em)`) numa CTE de uma linha.", "Calcule a última visualização de cada usuário.", "Diferença em dias: `julianday(hoje) - julianday(ultima_vez)`."],
+    hints: ["Calcule a data de referência numa CTE de uma linha, já sem a hora: `date(MAX(assistido_em))`.", "Faça o mesmo por usuário (`GROUP BY usuario_id`) para ter a `ultima_vez`, também com `date()`.", "Diferença em dias: `julianday(hoje) - julianday(ultima_vez)`; filtre `> 90` e converta para inteiro com `CAST(... AS INTEGER)`."],
     exp: "Usar a data máxima da própria base como 'hoje' deixa a análise reprodutível; `date('now')` mudaria o resultado a cada dia. Quem nunca assistiu nada não aparece aqui; em uma análise real você faria `LEFT JOIN` a partir de `usuarios` para incluí-los."
   },
   {

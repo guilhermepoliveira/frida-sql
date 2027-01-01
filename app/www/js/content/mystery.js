@@ -272,12 +272,9 @@ ORDER BY e.momento;`,
     {
       story: `A defesa da Frida quer mais: e se ela tivesse dado uma escapadinha entre uma leitura e outra? A balança do comedouro pesa a ração a cada 2 minutos (\`leituras_comedouro\`). Se a ração foi diminuindo sem parar, alguém estava comendo sem parar.`,
       q: "Mostre `momento`, `gramas` e `comido` (quantos gramas sumiram desde a leitura anterior: leitura anterior − atual; NULL na primeira leitura do intervalo) para as leituras de '2026-11-15 02:30:00' a '2026-11-15 03:00:00', em ordem de `momento`.",
-      sol: `SELECT momento, gramas, comido
-FROM (
-  SELECT momento, gramas, LAG(gramas) OVER (ORDER BY momento) - gramas AS comido
-  FROM leituras_comedouro
-  WHERE momento BETWEEN '2026-11-15 02:30:00' AND '2026-11-15 03:00:00'
-)
+      sol: `SELECT momento, gramas, LAG(gramas) OVER (ORDER BY momento) - gramas AS comido
+FROM leituras_comedouro
+WHERE momento BETWEEN '2026-11-15 02:30:00' AND '2026-11-15 03:00:00'
 ORDER BY momento;`,
       ordered: true,
       hints: ["`LAG(gramas) OVER (ORDER BY momento)` traz a leitura anterior para a linha atual.", "O `LAG` é calculado depois do `WHERE`: filtrando a janela de tempo na mesma consulta, a leitura das 02:30 fica sem anterior (NULL). Calcule `LAG(gramas) OVER (ORDER BY momento) - gramas`."],

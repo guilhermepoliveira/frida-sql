@@ -585,10 +585,10 @@ Exceções: no MySQL, por padrão, aspas duplas delimitam **texto**; lá os nome
             code: `SELECT nome AS gata FROM gatos;
 SELECT gata FROM gatos;`,
             opts: [
-              'Erro: a coluna gata não existe; o apelido só valeu na primeira consulta',
+              'Erro: o apelido gata valeu só na primeira consulta',
               'Mostra os nomes, porque a coluna foi renomeada para gata',
-              'Mostra o texto gata em cada linha',
-              'Mostra só os gatos chamados gata'
+              'Mostra a palavra gata repetida em cada linha',
+              'Mostra só as linhas em que o nome é gata'
             ],
             a: 0,
             exp: 'O AS muda só o rótulo do resultado daquela consulta; a tabela continua com a coluna nome. Renomear de verdade é com ALTER TABLE (unidade 12).'
@@ -628,10 +628,10 @@ SELECT gata FROM gatos;`,
           },
           {
             t: 'query',
-            q: 'Para um relatório do financeiro, liste `data` e `valor` das consultas veterinárias, com os rótulos `dia` e `"Valor (R$)"`.',
+            q: 'Para um relatório do financeiro, liste `data` e `valor` das consultas veterinárias, com os rótulos `dia` e `"Valor em R$"`.',
             db: 'gatos',
-            sol: 'SELECT data AS dia, valor AS "Valor (R$)" FROM consultas;',
-            exp: 'Um alias por coluna, logo depois dela. Parênteses e cifrão também exigem aspas duplas no apelido. O app confere os valores, não os rótulos, mas quem lê o relatório agradece.'
+            sol: 'SELECT data AS dia, valor AS "Valor em R$" FROM consultas;',
+            exp: 'Um alias por coluna, logo depois dela. Espaço e cifrão também exigem aspas duplas no apelido. O app confere os valores, não os rótulos, mas quem lê o relatório agradece.'
           },
           {
             t: 'predict',
@@ -834,8 +834,8 @@ O **NULL** conta como um valor para o DISTINCT: todos os NULLs viram uma única 
             t: 'mc',
             q: 'O veterinário pediu as cores de gato sem repetição, e um colega escreveu `SELECT DISTINCT nome, cor FROM gatos;`. Voltaram 25 linhas. Por quê?',
             opts: [
-              'Os nomes são todos diferentes, então cada combinação nome + cor é única',
-              'O DISTINCT só funciona com uma coluna',
+              'Com nome junto, cada par nome + cor é único',
+              'O DISTINCT só funciona com uma coluna de cada vez',
               'O DISTINCT vale só para a primeira coluna, nome',
               'Faltou escrever DISTINCT também antes de cor'
             ],
@@ -908,9 +908,9 @@ Por isso um alias criado no SELECT funciona no ORDER BY, mas no padrão SQL **n�
             q: 'Por que um alias do SELECT pode ser usado no ORDER BY?',
             opts: [
               'Porque o ORDER BY é executado depois do SELECT',
-              'Porque o ORDER BY vem antes do FROM',
+              'Porque o ORDER BY é executado antes do FROM',
               'Porque aliases são salvos na tabela',
-              'Não pode'
+              'Não pode: o ORDER BY só aceita nomes de coluna'
             ],
             a: 0,
             exp: 'Quando o banco chega ao ORDER BY, as colunas do SELECT (com seus apelidos) já existem.'
@@ -958,9 +958,9 @@ FROM gatos;`,
 FROM gatos
 WHERE gramas > 5000;`,
             opts: [
-              'O WHERE roda antes do SELECT, quando o apelido gramas ainda não existe',
-              'O PostgreSQL não aceita contas no SELECT',
-              'Faltou ORDER BY gramas',
+              'O WHERE roda antes do SELECT e não conhece gramas',
+              'O PostgreSQL não aceita contas dentro do SELECT',
+              'Faltou um ORDER BY gramas antes do WHERE',
               'Apelidos só podem ter uma palavra em maiúsculas'
             ],
             a: 0,
@@ -1513,10 +1513,10 @@ Atenção à assimetria: o **WHERE** mantém só o que é TRUE, mas uma regra **
             t: 'mc',
             q: 'Uma tabela tem a regra `CHECK (peso_kg > 0)`. Alguém cadastra um gato com `peso_kg` NULL. O que acontece?',
             opts: [
-              'O cadastro é aceito: NULL > 0 dá UNKNOWN, e o CHECK só recusa FALSE',
-              'O cadastro é recusado: NULL não é maior que 0',
-              'O banco grava 0 no lugar do NULL',
-              'O cadastro é aceito, mas a linha some de todos os SELECT'
+              'É aceito: NULL > 0 dá UNKNOWN, e o CHECK só recusa FALSE',
+              'É recusado: NULL não é maior que 0, então a regra falha',
+              'É aceito, mas o banco grava 0 no lugar do NULL',
+              'É aceito, mas a linha some de todos os SELECT'
             ],
             a: 0,
             exp: 'O CHECK funciona ao contrário do WHERE: o WHERE só deixa passar TRUE, o CHECK só barra FALSE. Para proibir o NULL, a coluna precisa de NOT NULL (unidade 12). E a linha aparece normalmente nos SELECT.'
@@ -1830,7 +1830,6 @@ ORDER BY local NULLS LAST;
             q: 'Banco `rh`: liste `nome`, `departamento_id` e `salario` dos funcionários, por departamento (crescente) e, dentro de cada um, do **maior salário** para o menor (empate: `nome` A→Z).',
             db: 'rh',
             sol: 'SELECT nome, departamento_id, salario FROM funcionarios ORDER BY departamento_id, salario DESC, nome;',
-            alt: ['SELECT nome, departamento_id, salario FROM funcionarios ORDER BY departamento_id, salario DESC;'],
             ordered: true,
             exp: 'Um relatório clássico: agrupado por área e ranqueado dentro dela.'
           },
@@ -2977,7 +2976,7 @@ Ela resolve metade das dúvidas de SQL. Dá para filtrar com \`WHERE\` uma colun
           },
           {
             t: 'predict',
-            q: 'Abaixo, quantos pedidos há em cada status. O que acontece com a consulta?',
+            q: 'Abaixo, quantos pedidos há em cada status. O que acontece com a consulta no SQLite?',
             db: 'loja',
             show: ['SELECT status, COUNT(*) AS n FROM pedidos GROUP BY status'],
             code: `SELECT status, COUNT(*) AS n
@@ -3089,9 +3088,9 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
             t: 'mc',
             q: 'Por que `COUNT(CASE WHEN nota = 5 THEN 1 ELSE 0 END)` está errado para contar notas 5?',
             opts: [
-              'Porque COUNT conta o 0 também: o resultado é o total de linhas',
-              'Porque COUNT não aceita um CASE entre os parênteses',
-              'Porque deveria ser THEN 5, o valor da nota',
+              'COUNT conta o 0 também: dá o total de linhas',
+              'COUNT não aceita um CASE dentro dos parênteses',
+              'Deveria ser THEN 5, o valor da nota contada',
               'Não está errado: COUNT soma os 1 e ignora os 0'
             ],
             a: 0,
@@ -3127,7 +3126,7 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
             t: 'query',
             q: 'Banco `loja`: mostre a quantidade de pedidos por ano (`strftime(\'%Y\', data_pedido)`) e `status`, mais uma linha de **subtotal por ano** (com `status` NULL) e uma de **total geral** (ano e status NULL). 3 colunas: ano, status, quantidade.',
             db: 'loja',
-            sol: 'SELECT strftime(\'%Y\', data_pedido) AS ano, status, COUNT(*) FROM pedidos GROUP BY ano, status UNION ALL SELECT strftime(\'%Y\', data_pedido), NULL, COUNT(*) FROM pedidos GROUP BY 1 UNION ALL SELECT NULL, NULL, COUNT(*) FROM pedidos;',
+            sol: 'SELECT strftime(\'%Y\', data_pedido) AS ano, status, COUNT(*) FROM pedidos GROUP BY ano, status UNION ALL SELECT strftime(\'%Y\', data_pedido), NULL, COUNT(*) FROM pedidos GROUP BY strftime(\'%Y\', data_pedido) UNION ALL SELECT NULL, NULL, COUNT(*) FROM pedidos;',
             hint: 'Três SELECT empilhados com UNION ALL: um por ano e status, um só por ano e um sem GROUP BY.',
             exp: 'É o ROLLUP (ano, status) feito à mão: 10 linhas de detalhe, os subtotais de 2025 (51) e 2026 (69) e o total de 120. Prefira UNION ALL: aqui nenhuma linha se repete, então o UNION daria o mesmo resultado, mas gastaria tempo procurando duplicatas (e, em outro relatório, poderia sumir com linhas legítimas).'
           },
@@ -3227,7 +3226,7 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
           {
             t: 'mc',
             q: 'Uma consulta com agregação **sem GROUP BY** numa tabela vazia devolve…',
-            opts: ['uma linha: COUNT dá 0, e SUM, AVG, MIN e MAX dão NULL', 'nenhuma linha, porque não há o que agregar', 'um erro, porque a tabela está vazia', 'uma linha com 0 em todas as agregações'],
+            opts: ['uma linha: COUNT dá 0, e SUM, AVG, MIN e MAX dão NULL', 'nenhuma linha, porque não há nenhum valor para agregar', 'um erro: agregação exige pelo menos uma linha', 'uma linha: COUNT, SUM, AVG, MIN e MAX dão todos 0'],
             a: 0,
             exp: 'Agregação sem GROUP BY devolve uma linha, mesmo sem dados, a menos que um HAVING descarte esse único grupo. Com GROUP BY e nenhuma linha, aí sim o resultado é vazio.'
           }
@@ -3453,10 +3452,10 @@ WHERE p.status = 'cancelado';`,
             t: 'mc',
             q: 'Por que `COUNT(*)` com LEFT JOIN conta 1 para quem não tem pedido?',
             opts: [
-              'Porque a linha do cliente existe, só com NULLs do lado direito',
+              'Porque a linha do cliente existe, com NULLs à direita',
               'Porque o LEFT JOIN cria um pedido vazio com id 0',
               'Porque COUNT(*) conta o NULL de p.id como valor',
-              'Não conta: COUNT(*) dá 0 para ele'
+              'Não conta: COUNT(*) dá 0 para quem não tem pedido'
             ],
             a: 0,
             exp: 'COUNT(*) conta linhas. Para contar pedidos de verdade, use COUNT(p.id), que ignora o NULL.'
@@ -3773,7 +3772,7 @@ LEFT JOIN pedidos p ON p.cliente_id = c.id;`,
             q: 'Monte a consulta que mostra o nome de cada produto e o nome da sua categoria.',
             tokens: ['SELECT pr.nome, c.nome', 'FROM produtos pr', 'JOIN categorias c', 'ON', 'c.id = pr.categoria_id'],
             extra: ['USING', 'GROUP BY'],
-            exp: 'FROM tabela, JOIN outra tabela, ON condição. O USING também liga tabelas, mas só com parênteses e uma coluna de mesmo nome dos dois lados, como USING (id).'
+            exp: 'FROM tabela, JOIN outra tabela, ON condição. O USING também liga tabelas, mas só com parênteses e uma coluna de mesmo nome dos dois lados, como USING (categoria_id) se as duas tabelas tivessem essa coluna.'
           },
           {
             t: 'mc',
@@ -3841,7 +3840,6 @@ São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **n�
             q: 'Liste `nome` e `preco` do(s) produto(s) com o **maior preço** (use uma subconsulta com MAX).',
             db: 'loja',
             sol: 'SELECT nome, preco FROM produtos WHERE preco = (SELECT MAX(preco) FROM produtos);',
-            alt: ['SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 1;'],
             exp: 'Só o Smartwatch Fit (899). Com a subconsulta, se dois produtos empatassem no topo, os dois apareceriam; LIMIT 1 mostraria só um.'
           },
           {
@@ -3871,15 +3869,15 @@ São os clientes com algum pedido de frete grátis. Diferente do JOIN, o IN **n�
           },
           {
             t: 'predict',
-            q: 'O que acontece?',
+            q: 'O que acontece no SQLite?',
             db: 'loja',
             code: `SELECT nome FROM produtos
 WHERE preco = (SELECT preco FROM produtos WHERE categoria_id = 1);`,
             opts: [
-              'No SQLite, compara só com o primeiro valor da subconsulta, sem erro',
+              'Usa só o primeiro preço da subconsulta, sem erro',
               'Erro: a subconsulta devolve mais de um preço',
-              'Mostra os 5 livros, um para cada preço',
-              'Mostra todos os produtos, sem filtrar'
+              'Mostra os produtos com qualquer um dos 5 preços',
+              'Mostra todos os produtos, ignorando o WHERE'
             ],
             a: 0,
             exp: 'A subconsulta devolve 5 preços. O SQLite usa silenciosamente o primeiro; Postgres, MySQL, SQL Server e Oracle dariam erro ("a subconsulta devolveu mais de uma linha"). Use IN quando puder vir mais de um valor.'
@@ -4305,10 +4303,10 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
             t: 'mc',
             q: 'No MySQL, sem FULL JOIN, um colega escreveu `… a LEFT JOIN b … UNION … a RIGHT JOIN b …`. Por que isso pode perder linhas?',
             opts: [
-              'O UNION sem ALL remove também linhas repetidas que eram legítimas no resultado',
+              'O UNION sem ALL apaga também duplicatas legítimas',
               'O RIGHT JOIN não devolve as linhas da direita sem par',
               'O LEFT JOIN descarta as linhas da esquerda sem par',
-              'Não perde: é exatamente um FULL JOIN'
+              'Não perde: é exatamente um FULL JOIN em qualquer caso'
             ],
             a: 0,
             exp: 'O UNION elimina duplicatas, inclusive dois pares iguais que o FULL JOIN manteria (duas pessoas com o mesmo nome no mesmo departamento, por exemplo). O certo é LEFT JOIN, UNION ALL e, na segunda parte, só as linhas da direita sem par (WHERE a chave da esquerda IS NULL).'
@@ -4463,10 +4461,10 @@ WHERE id NOT IN (SELECT cliente_id FROM pedidos)
               'SELECT nome FROM funcionarios f WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id);',
               'SELECT nome FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios);',
               'SELECT nome FROM funcionarios WHERE gerente_id IS NULL;',
-              'SELECT nome FROM funcionarios WHERE id <> gerente_id;'
+              'SELECT nome FROM funcionarios f WHERE NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.id = f.gerente_id);'
             ],
             a: 0,
-            exp: 'O NOT IN quebra por causa do gerente_id NULL da CEO. gerente_id IS NULL acha quem não TEM gerente, que é outra pergunta, e id <> gerente_id só compara cada pessoa com o próprio gerente.'
+            exp: 'O NOT IN quebra por causa do gerente_id NULL da CEO. gerente_id IS NULL acha quem não TEM gerente, que é outra pergunta, e o NOT EXISTS com `s.id = f.gerente_id` olha na direção errada: procura o gerente de cada pessoa, não os subordinados, e só sobra a CEO.'
           }
         ]
       }

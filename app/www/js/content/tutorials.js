@@ -110,7 +110,7 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
         "t": "mc",
         "q": "Por que `gatos` guarda `tutor_id` em vez do nome do tutor?",
         "opts": [
-          "Para que cada dado do tutor fique guardado num lugar só",
+          "Para cada dado do tutor ficar num lugar só",
           "Porque o SQLite não aceita texto em chaves",
           "Para a consulta ficar mais curta",
           "Porque nomes não podem se repetir"
@@ -134,7 +134,7 @@ Existe um padrão ISO do SQL, mas cada banco implementa um pedaço dele e acresc
         "t": "mc",
         "q": "Um script de importação tenta gravar na `loja` um produto com `preco = -10`. A tabela tem `CHECK (preco >= 0)`. O que acontece?",
         "opts": [
-          "O banco recusa a linha com erro de restrição, venha de onde vier o INSERT",
+          "O banco recusa a linha, venha de onde vier o INSERT",
           "A linha entra, porque quem valida preço é a aplicação",
           "O banco grava 0 no lugar de -10",
           "A linha entra, mas some das consultas"
@@ -299,10 +299,10 @@ Ao montar uma consulta difícil, escreva na **ordem lógica**: comece pelo \`FRO
       {
         "t": "predict",
         "db": "gatos",
-        "q": "O SQLite é tolerante com aliases. O que acontece aqui?",
+        "q": "No SQLite, o que acontece aqui?",
         "code": "SELECT nome, peso_kg * 1000 AS gramas\nFROM gatos\nWHERE gramas > 6000;",
         "opts": [
-          "Devolve os gatos com mais de 6 kg: o SQLite aceita o alias no WHERE",
+          "Devolve os gatos com mais de 6 kg",
           "Dá erro: a coluna gramas não existe no WHERE",
           "Devolve todos os 25 gatos",
           "Devolve 0 linhas, porque gramas ainda é NULL no WHERE"
@@ -517,10 +517,10 @@ No Oracle, uma string vazia \`''\` é tratada como NULL. Em PostgreSQL, SQL Serv
         "t": "mc",
         "q": "Por que `WHERE id NOT IN (SELECT gerente_id FROM funcionarios)` volta vazio?",
         "opts": [
-          "A subconsulta contém um NULL, e `id <> NULL` é desconhecido para toda linha",
+          "A subconsulta traz um NULL, e `id <> NULL` é desconhecido",
           "NOT IN não aceita subconsultas que devolvem muitas linhas",
-          "Falta DISTINCT na subconsulta",
-          "Todo funcionário gerencia alguém"
+          "Falta DISTINCT na subconsulta, que repete gerentes",
+          "Todo funcionário gerencia alguém, então não sobra ninguém"
         ],
         "a": 0,
         "exp": "`NOT IN` equivale a uma cadeia de `<>` ligada por `AND`. Com um NULL na lista (o `gerente_id` da CEO), essa cadeia nunca é verdadeira, e o `WHERE` descarta todas as linhas. `NOT EXISTS`, ou filtrar `gerente_id IS NOT NULL`, resolve."
@@ -1249,8 +1249,8 @@ JOIN traz colunas; EXISTS responde perguntas de sim ou não sem duplicar; CTE or
         "q": "O que caracteriza uma subconsulta correlacionada?",
         "opts": [
           "Ela referencia colunas da consulta externa",
-          "Ela fica no FROM",
-          "Ela usa GROUP BY",
+          "Ela fica no FROM, como tabela derivada",
+          "Ela usa GROUP BY dentro dos parênteses",
           "Ela devolve uma única linha"
         ],
         "a": 0,
@@ -1635,10 +1635,10 @@ Todos os bancos atuais têm funções de janela. A exceção que ainda aparece n
         "t": "mc",
         "q": "Por que não se pode escrever `WHERE ROW_NUMBER() OVER (...) = 1`?",
         "opts": [
-          "Funções de janela são calculadas depois do WHERE",
+          "Janelas são calculadas depois do WHERE",
           "ROW_NUMBER não aceita ORDER BY",
-          "Precisa de GROUP BY",
-          "Só funciona no HAVING"
+          "Precisa de GROUP BY antes do WHERE",
+          "Só funciona no HAVING, como os agregados"
         ],
         "a": 0,
         "exp": "Na ordem lógica, janelas vêm depois de WHERE, GROUP BY e HAVING. Calcule numa CTE e filtre fora."
@@ -1837,7 +1837,7 @@ ORDER BY folha DESC;
         "opts": [
           "Uma rodada que não produz nenhuma linha nova",
           "O LIMIT da consulta final, sempre",
-          "O fim da tabela",
+          "O fim da tabela de origem, lida uma vez",
           "Atingir 100 linhas no SQLite"
         ],
         "a": 0,
@@ -2442,7 +2442,7 @@ CASE devolve um valor; o primeiro WHEN verdadeiro vence; sem ELSE, vem NULL. Use
         "alt": [
           "SELECT nome, IIF(peso_kg < 4, 'leve', 'pesado') FROM gatos"
         ],
-        "hint": "CASE WHEN ... THEN ... ELSE ... END",
+        "hint": "São duas saídas: abaixo de 4 kg vira 'leve'; todo o resto, 'pesado'. Uma condição no WHEN e o resto no ELSE.",
         "exp": "Uma condição e um ELSE cobrem todos os gatos (nenhum tem peso NULL)."
       }
     ]
@@ -2597,9 +2597,9 @@ Agregamos os itens **por pedido** primeiro. Se calculássemos \`AVG(i.quantidade
         "t": "mc",
         "q": "Por que o MAU não é a soma dos DAUs do mês?",
         "opts": [
-          "A mesma pessoa seria contada uma vez por dia",
+          "A mesma pessoa contaria uma vez por dia",
           "O DAU ignora os usuários NULL",
-          "O MAU usa AVG em vez de SUM",
+          "O MAU usa AVG dos DAUs em vez de SUM",
           "O DAU conta só usuários novos"
         ],
         "a": 0,
@@ -2610,7 +2610,7 @@ Agregamos os itens **por pedido** primeiro. Se calculássemos \`AVG(i.quantidade
         "q": "Na retenção mês a mês, por que usar LEFT JOIN entre os ativos de um mês e os do seguinte?",
         "opts": [
           "Para manter no denominador quem não voltou",
-          "Para remover duplicatas",
+          "Para remover usuários duplicados no mês",
           "Para ordenar os meses",
           "Porque INNER JOIN não aceita datas"
         ],
@@ -2810,7 +2810,7 @@ A lógica é idêntica; mudam as funções de data. PostgreSQL: \`date_trunc('mo
           "Esses períodos ainda não aconteceram para ela",
           "Todos os clientes abandonaram",
           "A consulta tem erro de JOIN",
-          "Faltou DISTINCT"
+          "Faltou DISTINCT na contagem dos clientes"
         ],
         "a": 0,
         "exp": "Coortes recentes ainda não tiveram tempo de viver os períodos seguintes."
@@ -2969,9 +2969,9 @@ Por fim, funil é ponto de partida, não conclusão. Ao achar o degrau que mais 
         "t": "mc",
         "q": "Qual métrica aponta melhor onde está o maior vazamento?",
         "opts": [
-          "A taxa de passagem em relação à etapa anterior",
-          "O número absoluto do topo",
-          "A soma de todas as etapas",
+          "A taxa de passagem sobre a etapa anterior",
+          "O número absoluto de pessoas no topo",
+          "A soma das pessoas em todas as etapas",
           "A média de pedidos por cliente"
         ],
         "a": 0,
@@ -3331,9 +3331,9 @@ Em todos eles, as colunas do pivô precisam ser **conhecidas na hora de escrever
         "t": "mc",
         "q": "Ao pivotar uma **média** com CASE, por que não usar ELSE 0?",
         "opts": [
-          "Porque os zeros entrariam na média e a distorceriam",
+          "Os zeros entrariam na média e a distorceriam",
           "Porque AVG não aceita zero",
-          "Porque daria erro de tipo",
+          "Porque AVG com CASE daria erro de tipo",
           "Porque o resultado ficaria em texto"
         ],
         "a": 0,
@@ -3907,9 +3907,9 @@ Cada índice precisa ser atualizado em todo \`INSERT\`, \`UPDATE\` (das colunas 
         "q": "Um índice em (cliente_id, data_pedido) ajuda qual filtro?",
         "opts": [
           "WHERE cliente_id = 7 AND data_pedido >= '2026-01-01'",
-          "WHERE data_pedido >= '2026-01-01'",
+          "WHERE data_pedido >= '2026-01-01' AND frete > 10",
           "WHERE status = 'pago'",
-          "WHERE frete > 10"
+          "WHERE frete > 10 AND status = 'pago'"
         ],
         "a": 0,
         "exp": "Pela regra do prefixo à esquerda, a busca direta no índice começa pela primeira coluna (cliente_id), e a data refina dentro de cada cliente. Só pela data, no máximo o banco varreria o índice ou tentaria um skip scan, que não compensa com muitos clientes distintos."
@@ -3933,7 +3933,7 @@ Cada índice precisa ser atualizado em todo \`INSERT\`, \`UPDATE\` (das colunas 
           "O índice guarda email, não lower(email)",
           "lower não existe no SQLite",
           "Índices só servem para números",
-          "Porque email é UNIQUE"
+          "Porque email é UNIQUE e não aceita função"
         ],
         "a": 0,
         "exp": "A função transforma a coluna; o índice só ajuda se for criado sobre a mesma expressão."
@@ -4071,9 +4071,9 @@ Nós comuns: \`Seq Scan\`, \`Index Scan\`, \`Index Only Scan\`, \`Bitmap Heap Sc
         "t": "mc",
         "q": "Num plano do SQLite aparece `USE TEMP B-TREE FOR ORDER BY`. O que isso indica?",
         "opts": [
-          "Uma ordenação feita à parte, sem índice que entregue a ordem",
+          "Ordenação extra: nenhum índice dá a ordem",
           "Que a consulta usa índice de cobertura",
-          "Que houve erro",
+          "Que houve erro ao ordenar",
           "Que a tabela é temporária"
         ],
         "a": 0,
@@ -4957,7 +4957,7 @@ Quando terminar, ofereça melhorias: "em produção eu criaria um índice em \`p
         "t": "mc",
         "q": "Na entrevista, você responde 'total gasto por cliente' com `FROM clientes c JOIN pedidos p ... GROUP BY c.id`. O entrevistador pergunta: 'e quem nunca comprou?'. O que acontece com esses clientes, e qual é o ajuste?",
         "opts": [
-          "Somem do resultado; parta de clientes com LEFT JOIN e use COALESCE(SUM(...), 0)",
+          "Somem; parta de clientes com LEFT JOIN e COALESCE(SUM(...), 0)",
           "Aparecem com total 0, porque SUM de nada é 0",
           "Aparecem com total NULL; basta trocar SUM por COUNT",
           "A consulta dá erro, porque o GROUP BY não encontra pedidos"
@@ -5133,9 +5133,9 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
         "q": "Por que evitar `ORDER BY 3`?",
         "opts": [
           "Se as colunas mudarem, a ordenação muda",
-          "Porque é mais lento que ordenar pelo nome",
-          "Porque não funciona no SQLite",
-          "Porque ordena como texto"
+          "É mais lento que ordenar pelo nome",
+          "Não funciona no SQLite",
+          "Ordena como texto, não como número"
         ],
         "a": 0,
         "exp": "A posição é frágil: se alguém mudar a ordem das colunas do SELECT, a ordenação muda sem aviso. O alias ou a expressão deixam a intenção clara."
@@ -5156,10 +5156,10 @@ Formatadores e *linters* automatizam boa parte do estilo: SQLFluff (com regras c
         "t": "mc",
         "q": "Uma consulta usa DISTINCT para tirar linhas repetidas que surgiram depois de um JOIN. Qual é a melhor reação na revisão?",
         "opts": [
-          "Investigar o grão do JOIN que está multiplicando as linhas",
+          "Investigar por que o JOIN multiplica as linhas",
           "Aprovar, DISTINCT resolve",
           "Trocar por GROUP BY de todas as colunas",
-          "Adicionar LIMIT"
+          "Adicionar LIMIT para cortar as repetidas"
         ],
         "a": 0,
         "exp": "DISTINCT esconde o sintoma; a causa costuma ser juntar tabelas em níveis diferentes, o que também infla somas."
