@@ -275,7 +275,7 @@ No COMMIT, basta forçar o **log** ao disco (\`fsync\`); as páginas de dados po
 A durabilidade depende desse fsync, e trocá-la por velocidade é uma escolha explícita:
 
 - PostgreSQL, \`synchronous_commit = off\`: uma queda pode perder as últimas transações confirmadas, sem corromper o banco.
-- MySQL, \`innodb_flush_log_at_trx_commit\` em 0 ou 2: pode perder cerca de 1 segundo de transações.
+- MySQL, \`innodb_flush_log_at_trx_commit\` em 0 ou 2: pode perder até cerca de 1 segundo de transações.
 - SQLite em WAL com \`synchronous = NORMAL\`: consistente, mas os últimos COMMITs podem sumir numa queda de energia.` },
       { t: 'card', title: 'Checkpoint e recuperação', md: `O log não pode crescer para sempre. O **checkpoint** grava no arquivo de dados as páginas modificadas e marca o ponto do log de onde uma recuperação precisa partir. No SQLite em modo WAL, as mudanças ficam no arquivo \`-wal\` e o checkpoint as copia de volta para o banco (automaticamente, quando o WAL chega a 1000 páginas).
 

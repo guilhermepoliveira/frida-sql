@@ -179,7 +179,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             code: 'SELECT concat(\'Frida\', NULL, \' a gata\');',
             opts: ['\'Frida a gata\'', 'NULL', '\'FridaNULL a gata\'', 'Erro: concat aceita só 2 argumentos'],
             a: 0,
-            exp: '`concat()` trata NULL como texto vazio e aceita quantos argumentos você quiser. (No Oracle, `CONCAT` aceita só dois.)'
+            exp: '`concat()` trata NULL como texto vazio e aceita quantos argumentos você quiser. (No Oracle, até o 21c, `CONCAT` aceita só dois.)'
           },
           {
             t: 'mc',
@@ -293,14 +293,14 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'No PostgreSQL, qual a diferença de desempenho entre `TEXT` e `VARCHAR(n)`?',
             opts: ['Nenhuma relevante: VARCHAR(n) só limita', 'TEXT é mais lento: não aceita índice', 'VARCHAR(n) é obsoleto: use só TEXT', 'TEXT guarda no máximo 255 caracteres'],
             a: 0,
-            exp: 'Os dois são guardados do mesmo jeito, e a documentação do Postgres diz que não há diferença de desempenho entre eles. Use `VARCHAR(n)` quando o limite for uma regra de negócio.'
+            exp: 'A documentação do Postgres diz que não há diferença de desempenho, tirando alguns ciclos de CPU para conferir o limite do `VARCHAR(n)`. Use `VARCHAR(n)` quando o limite for uma regra de negócio.'
           },
           {
             t: 'fill',
             q: 'Mostre "sem e-mail" quando o e-mail for nulo.',
             code: 'SELECT nome, ___(email, \'sem e-mail\') FROM clientes;',
             a: ['COALESCE'],
-            exp: 'O Postgres não tem `IFNULL` (MySQL/SQLite), `ISNULL` (SQL Server) nem `NVL` (Oracle). `COALESCE` é do padrão e funciona em todos.'
+            exp: 'O Postgres não tem as funções `IFNULL` (MySQL/SQLite), `ISNULL` (SQL Server) nem `NVL` (Oracle). `COALESCE` é do padrão e funciona em todos.'
           },
           {
             t: 'mc',
@@ -382,7 +382,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'Insira uma cliente e receba o id gerado na mesma instrução.',
             code: 'INSERT INTO clientes (nome, email) VALUES (\'Rita\', \'rita@exemplo.com\')\n___ id;',
             a: ['RETURNING'],
-            exp: '`RETURNING` devolve colunas das linhas afetadas por INSERT, UPDATE e DELETE (e também MERGE, nas versões recentes). Evita uma segunda consulta, que poderia pegar o id de outra sessão.'
+            exp: '`RETURNING` devolve colunas das linhas afetadas por INSERT, UPDATE e DELETE (e também MERGE, desde o PostgreSQL 17). Evita uma segunda consulta, que poderia pegar o id de outra sessão.'
           },
           {
             t: 'mc',
@@ -441,7 +441,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
               ['LATERAL', 'subconsulta que enxerga colunas da tabela à esquerda'],
               ['generate_series(1, 10)', 'gera uma sequência de linhas']
             ],
-            exp: '`FILTER` é do padrão SQL; `DISTINCT ON` é exclusivo do Postgres.'
+            exp: '`FILTER` é do padrão SQL; `DISTINCT ON` é uma extensão do Postgres, fora do padrão.'
           },
           {
             t: 'mc',
@@ -473,7 +473,7 @@ O cliente de linha de comando é o **psql**. Nele, comandos que começam com bar
             q: 'Veja o plano real e o uso de cache (buffers) desta consulta.',
             code: '___ (ANALYZE, BUFFERS)\nSELECT * FROM pedidos WHERE cliente_id = 7;',
             a: ['EXPLAIN'],
-            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram do cache e quantas foram lidas do disco: muita leitura de disco costuma indicar índice faltando ou tabela inchada. Nas versões mais novas, o ANALYZE já inclui os buffers por padrão.'
+            exp: 'As opções entre parênteses ligam detalhes extras. `BUFFERS` mostra quantas páginas vieram do cache e quantas foram lidas do disco: muita leitura de disco costuma indicar índice faltando ou tabela inchada. Desde o PostgreSQL 18, o ANALYZE já inclui os buffers por padrão.'
           },
           {
             t: 'mc',
@@ -939,7 +939,7 @@ O cliente de linha de comando se chama **mysql**.
             q: 'Como obter o id gerado por um INSERT no MySQL?',
             opts: ['SELECT LAST_INSERT_ID();', 'INSERT ... RETURNING id;', 'INSERT ... OUTPUT inserted.id;', 'SELECT SCOPE_IDENTITY();'],
             a: 0,
-            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim, em INSERT e DELETE), e `OUTPUT` e `SCOPE_IDENTITY()` são do SQL Server. `LAST_INSERT_ID()` é por conexão, então não pega o id de outro usuário; os drivers também expõem o último id gerado.'
+            exp: 'O MySQL não implementa `RETURNING` (o MariaDB, sim: em INSERT e DELETE e, desde a 13.0, em UPDATE de uma tabela), e `OUTPUT` e `SCOPE_IDENTITY()` são do SQL Server. `LAST_INSERT_ID()` é por conexão, então não pega o id de outro usuário; os drivers também expõem o último id gerado.'
           },
           {
             t: 'fill',
@@ -1115,7 +1115,7 @@ O cliente de linha de comando se chama **mysql**.
 ### Edições e licença
 
 - **Express**: gratuita, com limites de tamanho e de memória.
-- **Developer**: gratuita, completa, mas só para desenvolvimento e testes.
+- **Developer**: gratuita, com os recursos das edições pagas, mas só para desenvolvimento e testes (no 2025 ela virou Enterprise Developer e Standard Developer).
 - **Standard** e **Enterprise**: pagas, para produção.
 - Na nuvem: **Azure SQL Database** e **Azure SQL Managed Instance**.
 
@@ -1229,14 +1229,14 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             q: 'No nome `loja.dbo.clientes`, o que é `dbo`?',
             opts: ['O schema padrão', 'O nome do servidor', 'O usuário conectado', 'O tipo da tabela'],
             a: 0,
-            exp: '`dbo` (de *database owner*) é o schema padrão. O nome completo é servidor.banco.schema.objeto; se você não informa o schema, o SQL Server procura no schema padrão do seu usuário, geralmente `dbo`.'
+            exp: '`dbo` (de *database owner*) é o schema padrão. O nome completo é servidor.banco.schema.objeto; se você não informa o schema, o SQL Server procura primeiro no schema padrão do seu usuário (geralmente `dbo`) e depois no `dbo`.'
           },
           {
             t: 'mc',
             q: 'No comando `sqlcmd -S localhost -U sa -d loja`, o que é `-S`?',
             opts: ['O servidor de destino', 'A senha do login', 'O schema padrão', 'O modo silencioso'],
             a: 0,
-            exp: '`-S` é o servidor (e a instância, se houver), `-U` o login, `-d` o banco inicial. A senha é perguntada se você não usar `-P` (e é melhor não deixá-la no histórico).'
+            exp: '`-S` é o servidor (e a instância, se houver), `-U` o login, `-d` o banco inicial. A senha é perguntada se você não usar `-P` (e é melhor não deixá-la no histórico). No sqlcmd ODBC recente a criptografia é obrigatória por padrão: num servidor com certificado autoassinado, acrescente `-C`.'
           },
           {
             t: 'match',
@@ -1309,7 +1309,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
             q: 'Qual destas formas **não** funciona no SQL Server para uma coluna chamada Nome Completo?',
             opts: ['`` `Nome Completo` ``', '`` [Nome Completo] ``', '`` "Nome Completo" ``'],
             a: 0,
-            exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON`, aspas duplas. Ele vem ligado no SSMS e no sqlcmd novo (Go); no sqlcmd antigo (ODBC), só com a opção `-I`. Crases são do MySQL.'
+            exp: 'O SQL Server aceita colchetes e, com `QUOTED_IDENTIFIER ON`, aspas duplas. Ele vem ligado no SSMS e no sqlcmd (Go); no sqlcmd (ODBC), só com a opção `-I`. Crases são do MySQL.'
           },
           {
             t: 'mc',
@@ -1664,7 +1664,7 @@ Em empresas que usam o ecossistema Microsoft: bancos, varejo, indústria, ERPs, 
 
 ### Licença e versões
 
-É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Nas empresas, o mais comum é o **19c**, e sistemas legados ainda rodam versões bem antigas (sem \`FETCH FIRST\` nem colunas *identity*). As versões mais novas trouxeram o tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`: em código para produção, confira a versão (\`SELECT banner FROM v$version;\`) antes de contar com eles.
+É um produto comercial, com licenças caras para produção. Para estudar existe a edição **Free** (gratuita, com limites) e há serviços na nuvem da própria Oracle. Nas empresas, o mais comum é o **19c**, e sistemas legados ainda rodam versões bem antigas (sem \`FETCH FIRST\` nem colunas *identity*). As versões mais novas (23ai, hoje substituída pela 26ai) trouxeram o tipo \`BOOLEAN\`, \`IF [NOT] EXISTS\` e \`SELECT\` sem \`FROM DUAL\`: em código para produção, confira a versão (\`SELECT banner FROM v$version;\`) antes de contar com eles.
 
 ### Peculiaridades
 
@@ -1708,7 +1708,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
 | Plano | \`EXPLAIN PLAN FOR ...\` + \`DBMS_XPLAN.DISPLAY\` |
 | Estatísticas | \`DBMS_STATS.GATHER_TABLE_STATS\` |
 
-- Concatenação: operador de duas barras verticais (NULL conta como vazio); \`CONCAT\` aceita só 2 argumentos.
+- Concatenação: operador de duas barras verticais (NULL conta como vazio); \`CONCAT\` aceita só 2 argumentos até o 21c (vários desde o 23ai).
 - Texto: \`VARCHAR2\`; números: \`NUMBER(p,s)\`.
 - Isolamento padrão: **READ COMMITTED**.`,
     levels: [
@@ -1778,7 +1778,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
               ['/', 'executa o que está no buffer (e blocos PL/SQL)'],
               ['EXIT', 'sai do SQL*Plus']
             ],
-            exp: 'Comandos `SET` do SQL*Plus só mudam a exibição, não o banco.'
+            exp: 'Esses `SET` só mudam a exibição; outros, como `SET AUTOCOMMIT`, mudam quando o SQL*Plus confirma as transações.'
           },
           {
             t: 'mc',
@@ -1852,10 +1852,10 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
           },
           {
             t: 'mc',
-            q: 'O que acontece com `SELECT CONCAT(\'a\', \'b\', \'c\') FROM DUAL;` no Oracle?',
+            q: 'O que acontece com `SELECT CONCAT(\'a\', \'b\', \'c\') FROM DUAL;` num Oracle 19c?',
             opts: ['Erro: CONCAT aceita só 2 argumentos', '\'abc\', como nos outros bancos', '\'ab\': o 3º argumento é ignorado', 'NULL, por excesso de argumentos'],
             a: 0,
-            exp: 'Para juntar mais pedaços, use o operador de duas barras ou aninhe: `CONCAT(CONCAT(\'a\', \'b\'), \'c\')`.'
+            exp: 'Para juntar mais pedaços, use o operador de duas barras ou aninhe: `CONCAT(CONCAT(\'a\', \'b\'), \'c\')`. Desde o 23ai, `CONCAT` aceita vários argumentos.'
           },
           {
             t: 'mc',
@@ -2138,7 +2138,7 @@ Os clientes de linha de comando são o clássico **SQL*Plus** e o moderno SQLcl;
             q: 'Você fez `INSERT` e depois `CREATE TABLE`. Em seguida, `ROLLBACK`. O que acontece com o INSERT?',
             opts: ['Fica gravado: o DDL fez commit', 'É desfeito: o ROLLBACK volta tudo', 'Dá erro no ROLLBACK', 'Fica pendente: só grava no EXIT'],
             a: 0,
-            exp: 'Como no MySQL, qualquer DDL confirma a transação aberta. No PostgreSQL e no SQL Server, DDL pode ser desfeito.'
+            exp: 'Como no MySQL, o DDL confirma a transação aberta. No PostgreSQL e no SQL Server, DDL pode ser desfeito.'
           },
           {
             t: 'mc',

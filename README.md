@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 2.0)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 2.0.1)</b></a>
 </p>
 
 <p align="center">
@@ -57,6 +57,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 26 conquistas, lembret
 
 ## Versões
 
+- **2.0.1** · Última conferência antes do teste no celular: cerca de 1.450 frases que citam PostgreSQL, MySQL, SQL Server ou Oracle foram conferidas com a documentação oficial aberta (cerca de 300 páginas), e 46 ficaram mais exatas. Por exemplo: o UPSERT com `estoque + 10` sem prefixo dá erro no PostgreSQL, o MySQL e o SQL Server dão erro (e não param em silêncio) ao passar do limite de recursão, o CONCAT do Oracle aceita mais de dois argumentos desde o 23ai, e o RCSI vem ligado só no Azure SQL Database. Os 10 cards que passavam do tamanho para o celular foram enxugados sem perder ressalvas.
 - **2.0** · Nova 17ª unidade, "SQL avançado: teoria e motor" (álgebra relacional e equivalências, páginas e B+trees, estatísticas e custo das junções, log, recuperação e grafo de precedência), e o Projeto final: Hotel de Gatos, corrigido por testes de comportamento. Os dois passaram por duas revisões independentes depois de escritos. Também uma super revisão do curso inteiro, afirmação por afirmação (cerca de 2.300 conferidas no motor, na documentação oficial ou na definição de livro): 27 imprecisões corrigidas, quase todas generalizações como "sempre" ou "todos os bancos".
 - **1.12** · Mais duas revisões. A primeira respondeu às cegas, com as alternativas embaralhadas de verdade, tudo o que a 1.11 reescreveu: 1 explicação errada (o cifrão não exige aspas), 2 exercícios que aceitavam resposta sem o desempate ou sem um estado e 22 pistas pela forma. A segunda simulou 90 dias de uso com o relógio adiantado: uma lição começada antes da meia-noite e terminada depois não quebra mais a ofensiva, a Lição do Dia não troca no meio, as revisões vencem no dia certo (não na mesma hora), progresso salvo por versões antigas é migrado, e o lembrete do Android conta os sachês.
 - **1.11** · Mais duas revisões. A primeira respondeu às cegas as cerca de 255 questões reescritas na 1.10: nenhum gabarito errado, e 39 ajustes de pistas e ambiguidades. A segunda conferiu a camada de ajuda: dicas que citavam o que a solução não usa, dicas que entregavam o código no primeiro degrau, o esqueleto automático da solução (agora mostra números, REFERENCES e molduras de janela) e as mensagens de erro e diagnóstico, que passaram a apontar a causa certa (palavra-chave digitada errado, agregação sem GROUP BY, aspa ou parêntese aberto) e a traduzir os erros que ainda saíam em inglês. Mais 105 alternativas certas que eram bem mais longas foram equilibradas.
@@ -115,7 +116,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=15 VNAME=2.0 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=16 VNAME=2.0.1 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

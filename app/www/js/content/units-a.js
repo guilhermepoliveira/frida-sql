@@ -700,7 +700,7 @@ No SQLite, Postgres, MySQL e SQL Server dá para fazer \`SELECT\` sem \`FROM\`: 
             code: 'SELECT 7 / 2 AS divisao;',
             opts: ['3', '3.5', '4', 'Erro'],
             a: 0,
-            exp: 'Inteiro dividido por inteiro dá inteiro (a parte decimal é descartada). Postgres e SQL Server fazem o mesmo; MySQL e Oracle dariam 3.5.'
+            exp: 'Inteiro dividido por inteiro dá inteiro (a parte decimal é descartada). Postgres e SQL Server fazem o mesmo; o MySQL daria 3.5000, e o Oracle, 3.5.'
           },
           {
             t: 'query',
@@ -2491,7 +2491,7 @@ SELECT nome, COALESCE(local, 'a definir') AS local
 FROM departamentos;
 \`\`\`
 
-> No SQLite (e no MySQL), dividir por zero dá NULL; no Postgres, SQL Server e Oracle dá erro. NULLIF protege em todos.`
+> No SQLite (e num SELECT do MySQL), dividir por zero dá NULL; no Postgres, SQL Server e Oracle dá erro. NULLIF protege em todos.`
           },
           {
             t: 'query',
@@ -3113,7 +3113,7 @@ Variações: \`COUNT(CASE WHEN … THEN 1 END)\` (sem ELSE, o NULL não é conta
 - \`GROUP BY CUBE (a, b)\`: todas as combinações, inclusive só (b);
 - \`GROUP BY GROUPING SETS ((a, b), ())\`: você escolhe a lista.
 
-O MySQL tem \`GROUP BY a, b WITH ROLLUP\`. Nas linhas de subtotal, a coluna resumida vem NULL, e \`GROUPING(a)\` diz se aquele NULL é de subtotal ou dos dados.
+O MySQL só tem o ROLLUP: \`GROUP BY a, b WITH ROLLUP\` (e, desde a 8.4.3, também \`GROUP BY ROLLUP (a, b)\`). Nas linhas de subtotal, a coluna resumida vem NULL, e \`GROUPING(a)\` diz se aquele NULL é de subtotal ou dos dados.
 
 O SQLite não tem nada disso. Aqui se simula empilhando agregações com \`UNION ALL\`, que junta resultados com as mesmas colunas (mais na unidade 8):
 

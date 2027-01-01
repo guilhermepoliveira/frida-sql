@@ -82,11 +82,11 @@ O projeto usa quase tudo da trilha. O ideal é fazê-lo depois da **Unidade 16**
   stages: [
     {
       title: 'Modelagem',
-      card: `O banco começa só com o que o hotel já tinha: a \`planilha\` antiga e a \`tabela_precos\` (abra "Ver tabelas"). Nesta etapa você cria as quatro tabelas novas: \`tutores\`, \`gatos\`, \`quartos\` e \`reservas\`.
+      card: `O banco começa só com a \`planilha\` antiga e a \`tabela_precos\` (abra "Ver tabelas"). Nesta etapa, crie as quatro tabelas novas: \`tutores\`, \`gatos\`, \`quartos\` e \`reservas\`.
 
-Os **nomes das tabelas e das colunas são fixos**, porque os testes gravam nelas. Coluna a mais pode, desde que aceite ficar vazia ou tenha um \`DEFAULT\`: os testes só preenchem as colunas pedidas. Os tipos, as chaves e as restrições são decisão sua: traduza cada regra do negócio em \`PRIMARY KEY\`, \`NOT NULL\`, \`UNIQUE\`, \`CHECK\`, \`DEFAULT\` ou \`REFERENCES\`.
+Os **nomes das tabelas e das colunas são fixos**, porque os testes gravam nelas. Coluna a mais pode, desde que aceite ficar vazia ou tenha um \`DEFAULT\`: os testes só preenchem as colunas pedidas. Tipos, chaves e restrições são decisão sua: traduza cada regra do negócio em \`PRIMARY KEY\`, \`NOT NULL\`, \`UNIQUE\`, \`CHECK\`, \`DEFAULT\` ou \`REFERENCES\`.
 
-Depois do seu código, o app liga as chaves estrangeiras e faz uma bateria de testes: se algo não passar, ele mostra quais testes falharam. Use o botão Executar à vontade antes de verificar.
+Depois do seu código, o app liga as chaves estrangeiras e roda uma bateria de testes, mostrando quais falharam. Use o botão Executar à vontade antes de verificar.
 
 > Regra de ouro da modelagem: o que o banco garante não depende da boa vontade de quem programa o sistema.`,
       items: [
@@ -280,12 +280,12 @@ CREATE TABLE reservas (id INTEGER PRIMARY KEY, codigo TEXT NOT NULL UNIQUE, gato
     },
     {
       title: 'Carga idempotente',
-      card: `Agora é levar a \`planilha\` para as tabelas novas. Dois cuidados de quem faz carga de verdade:
+      card: `Leve a \`planilha\` para as tabelas novas, com dois cuidados de carga de verdade:
 
-1. **Idempotência:** ontem alguém começou a carga e parou no meio. Os quartos **Sol** e **Nuvem**, a **Ana** e o **Bruno**, os três gatos deles e a reserva **R-101** já estão no banco. O script tem de poder rodar de novo sem duplicar nada e sem dar erro: use \`ON CONFLICT ... DO NOTHING\`, \`INSERT OR IGNORE\` ou \`WHERE NOT EXISTS\`.
-2. **Limpeza:** a planilha foi digitada à mão. E-mails e status aparecem com maiúsculas e espaços diferentes, e as datas estão em 'DD/MM/AAAA'.
+1. **Idempotência:** ontem alguém começou a carga e parou no meio. Os quartos **Sol** e **Nuvem**, a **Ana** e o **Bruno**, os três gatos deles e a reserva **R-101** já estão no banco. O script tem de rodar de novo sem duplicar nada nem dar erro: use \`ON CONFLICT ... DO NOTHING\`, \`INSERT OR IGNORE\` ou \`WHERE NOT EXISTS\`.
+2. **Limpeza:** a planilha foi digitada à mão. E-mails e status variam em maiúsculas e espaços; as datas estão em 'DD/MM/AAAA'.
 
-Pegadinha do SQLite: num \`INSERT ... SELECT ... ON CONFLICT\`, se o SELECT acaba num \`FROM tabela\` logo antes do ON CONFLICT, o SQLite lê esse ON como o começo de um JOIN e acusa erro de sintaxe. Ponha um WHERE antes, nem que seja \`WHERE true\`:
+Pegadinha do SQLite: em \`INSERT ... SELECT ... FROM tabela ON CONFLICT ...\`, o SQLite lê esse ON como começo de um JOIN e dá erro de sintaxe. Ponha um WHERE antes do ON CONFLICT, nem que seja \`WHERE true\`:
 
 \`\`\`sql
 INSERT INTO destino (col) SELECT col FROM origem WHERE true
@@ -574,14 +574,14 @@ ORDER BY q.nome;`
 3. **Login do tutor:** \`SELECT * FROM tutores WHERE email = ?\`
 4. **Voucher:** \`SELECT * FROM reservas WHERE codigo = ?\`
 
-Índice acelera a leitura, mas ocupa espaço e deixa as escritas (INSERT, UPDATE e DELETE) mais lentas. Antes de criar um, veja se já não existe: \`UNIQUE\` e \`PRIMARY KEY\` criam índice sozinhos (no SQLite, o \`INTEGER PRIMARY KEY\` dispensa índice: ele é o próprio rowid, a ordem da tabela). Para listar os índices de uma tabela e suas colunas:
+Índice acelera a leitura, mas ocupa espaço e atrasa as escritas (INSERT, UPDATE e DELETE). Antes de criar um, veja se já não existe: \`UNIQUE\` e \`PRIMARY KEY\` criam índice sozinhos (no SQLite, o \`INTEGER PRIMARY KEY\` dispensa índice: é o próprio rowid, a ordem da tabela). Índices de uma tabela e suas colunas:
 
 \`\`\`sql
 SELECT l.name, i.seqno, i.name AS coluna
 FROM pragma_index_list('reservas') l, pragma_index_info(l.name) i;
 \`\`\`
 
-Com \`EXPLAIN QUERY PLAN\` antes de uma consulta, você vê se o SQLite vai usar um índice (SEARCH ... USING INDEX) ou ler a tabela inteira (SCAN).`,
+\`EXPLAIN QUERY PLAN\` antes da consulta mostra se o SQLite usa um índice (SEARCH ... USING INDEX) ou lê a tabela inteira (SCAN).`,
       items: [
         {
           t: 'query',

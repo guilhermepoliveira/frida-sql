@@ -354,12 +354,10 @@ GROUP BY c.dia;
       { t: 'card', title: 'Limites de recursão', md: `Se o passo nunca fica vazio, a recursão é infinita:
 
 - **SQLite e PostgreSQL**: sem limite padrão; roda até você cancelar. No SQLite, um \`LIMIT\` dentro da CTE recursiva sempre a interrompe; na consulta final, costuma interromper (se ela não ordenar nem agrupar), sem garantia.
-- **SQL Server**: para em 100 níveis; mude com \`OPTION (MAXRECURSION n)\` (0 = sem limite).
-- **MySQL 8**: para em 1000 (\`cte_max_recursion_depth\`).
+- **SQL Server**: dá erro ao passar de 100 níveis; mude com \`OPTION (MAXRECURSION n)\` (0 = sem limite).
+- **MySQL 8**: dá erro ao passar de 1000 níveis (\`cte_max_recursion_depth\`).
 
-Em grafos com ciclos (A → B → A), \`UNION\` no lugar de \`UNION ALL\` descarta linhas repetidas e ajuda a parar, **desde que** a linha não carregue contador nem caminho: aí ela nunca se repete, e é preciso limitar o nível ou checar o caminho. O PostgreSQL tem ainda a cláusula \`CYCLE\`.
-
-> A Frida também entra em loop: comer, dormir, derrubar vaso. Ela para quando a ração acaba.` },
+Em grafos com ciclos (A → B → A), \`UNION\` no lugar de \`UNION ALL\` descarta linhas repetidas e ajuda a parar, **desde que** a linha não carregue contador nem caminho: aí ela nunca se repete; limite o nível ou cheque o caminho. O PostgreSQL tem ainda a cláusula \`CYCLE\`.` },
       { t: 'query', q: 'Gere os números de 1 a 10 com seus quadrados. Colunas: `x` e `quadrado`, ordenado por x.',
         db: 'loja', ordered: true,
         sol: `WITH RECURSIVE n(x) AS (
@@ -873,15 +871,13 @@ ORDER BY mes;`,
         alt: [`WITH m AS (SELECT strftime('%Y-%m', data_pedido) AS mes, COUNT(*) AS pedidos FROM pedidos WHERE data_pedido LIKE '2026-%' GROUP BY mes)
 SELECT mes, pedidos, SUM(pedidos) OVER (ORDER BY mes) FROM m ORDER BY mes;`],
         exp: '`SUM(COUNT(*)) OVER (...)` parece estranho, mas é válido: o COUNT é do GROUP BY e o SUM é da janela, que roda depois. A versão com CTE faz o mesmo e costuma ser mais legível.' },
-      { t: 'card', title: 'ROWS, GROUPS e RANGE', md: `O frame mede a vizinhança de três jeitos:
+      { t: 'card', title: 'ROWS, GROUPS e RANGE', md: `- \`ROWS\` conta **linhas**: \`ROWS 2 PRECEDING\` é a atual e as duas anteriores.
+- \`GROUPS\` conta **grupos de empates** do ORDER BY: \`GROUPS 1 PRECEDING\` é o grupo atual e o anterior, inteiros.
+- \`RANGE\` mede **distância entre valores**: com \`ORDER BY julianday(data)\`, \`RANGE BETWEEN 7 PRECEDING AND CURRENT ROW\` pega os últimos 7 dias, mesmo com dias faltando. O ORDER BY precisa de uma só expressão, numérica no SQLite (PostgreSQL e MySQL aceitam datas com \`INTERVAL\`).
 
-- \`ROWS\` conta **linhas**: \`ROWS 2 PRECEDING\` é a linha atual e as duas anteriores.
-- \`GROUPS\` conta **grupos de empates** do ORDER BY: \`GROUPS 1 PRECEDING\` é o grupo atual e o anterior, com todas as suas linhas.
-- \`RANGE\` mede a **distância entre valores**: com \`ORDER BY julianday(data)\`, \`RANGE BETWEEN 7 PRECEDING AND CURRENT ROW\` pega os últimos 7 dias, mesmo com dias faltando. O ORDER BY precisa de uma só expressão, numérica no SQLite (PostgreSQL e MySQL aceitam datas com \`INTERVAL\`).
+\`EXCLUDE CURRENT ROW\` tira a própria linha do frame. GROUPS e EXCLUDE existem no SQLite, PostgreSQL e Oracle 21c, não no MySQL; o SQL Server nem aceita deslocamento no RANGE.
 
-\`EXCLUDE CURRENT ROW\` tira a própria linha do frame. GROUPS e EXCLUDE existem no SQLite, no PostgreSQL e no Oracle 21c, mas não no MySQL; o SQL Server nem aceita deslocamento no RANGE.
-
-> Média "dos últimos 7 dias" feita com ROWS só acerta se houver uma linha por dia.` },
+> Média "dos últimos 7 dias" com ROWS só acerta se houver uma linha por dia.` },
       { t: 'predict', q: 'Quais valores aparecem em `g`, na ordem em que as linhas saem?', db: 'banco', code: `WITH t(d, v) AS (VALUES (1, 10), (2, 10), (2, 5), (3, 1))
 SELECT d, v,
        SUM(v) OVER (ORDER BY d GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW) AS g
@@ -1269,7 +1265,7 @@ SELECT id, nome, estoque FROM petiscos WHERE id = 7;
 |---|---|
 | SQLite, PostgreSQL | \`INSERT ... ON CONFLICT (id) DO UPDATE SET ...\` |
 | MySQL | \`INSERT ... AS novo ON DUPLICATE KEY UPDATE estoque = estoque + novo.estoque\` (código antigo usa \`VALUES(estoque)\`) |
-| SQL Server, Oracle (e PostgreSQL recente) | \`MERGE INTO alvo USING origem ON (...) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...\` |
+| SQL Server, Oracle (e PostgreSQL 15+) | \`MERGE INTO alvo USING origem ON (...) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...\` |
 
 Cuidado com \`INSERT OR REPLACE\` (SQLite) e \`REPLACE INTO\` (MySQL): eles **apagam** a linha antiga e inserem outra. Colunas que você não informou voltam ao valor padrão ou a NULL.
 
@@ -1306,7 +1302,7 @@ ON CONFLICT (id) DO NOTHING;`,
         exp: 'O id 1 já existe e é ignorado (o estoque dele continua 120); o 11 entra. `INSERT OR IGNORE` é o atalho do SQLite, mas ignora também outras violações, como NOT NULL e CHECK.' },
       { t: 'fill', q: 'Complete com a palavra que representa a linha que tentou entrar.', code: `INSERT INTO petiscos (id, nome, preco) VALUES (2, 'Sachê Frango', 4.5)
 ON CONFLICT (id) DO UPDATE SET preco = ___.preco;`, a: ['excluded'],
-        exp: '`excluded` guarda os valores propostos pelo INSERT (a documentação do PostgreSQL escreve `EXCLUDED`, mas maiúsculas não fazem diferença). Sem prefixo, `preco` se refere ao valor atual da tabela.' },
+        exp: '`excluded` guarda os valores propostos pelo INSERT (a documentação do PostgreSQL escreve `excluded` no texto e `EXCLUDED` nos exemplos: maiúsculas não fazem diferença). Numa expressão, `preco` sem prefixo é o valor atual no SQLite; no PostgreSQL dá erro de ambiguidade, então escreva `petiscos.preco`.' },
       { t: 'predict', q: 'O que sai depois do REPLACE?', db: 'gatos', show: [`SELECT id, nome, sabor, preco, estoque FROM petiscos WHERE id = 1`], code: `-- em petiscos, nenhuma coluna tem DEFAULT
 INSERT OR REPLACE INTO petiscos (id, nome) VALUES (1, 'Sachê Atum');
 SELECT preco, estoque FROM petiscos WHERE id = 1;`,
@@ -1317,7 +1313,7 @@ SELECT preco, estoque FROM petiscos WHERE id = 1;`,
         sol: `UPDATE petiscos SET preco = preco + 1 WHERE sabor = 'frango' RETURNING id, preco;`,
         check: `SELECT id, preco FROM petiscos ORDER BY id;`,
         exp: 'Os petiscos 2 e 8 são de frango e passam a custar 5 e 10.9. O RETURNING mostra isso na hora; a conferência olha a tabela inteira para garantir que só eles mudaram.' },
-      { t: 'match', q: 'Ligue cada necessidade ao comando que a atende (SQLite e PostgreSQL).', pairs: [
+      { t: 'match', q: 'Ligue cada necessidade ao comando que a atende (SQLite; só o INSERT OR REPLACE não existe no PostgreSQL).', pairs: [
         ['Importar uma lista e pular os ids que já existem', 'ON CONFLICT (id) DO NOTHING'],
         ['Somar ao estoque quando o petisco já existe', 'ON CONFLICT (id) DO UPDATE SET estoque = petiscos.estoque + excluded.estoque'],
         ['Ver na hora os valores que o comando gravou', 'RETURNING'],
@@ -1584,7 +1580,7 @@ SELECT (SELECT MAX(id) FROM a) AS max_a, (SELECT MAX(id) FROM b) AS max_b;`,
         exp: 'É uma peculiaridade documentada do SQLite: fora de INTEGER PRIMARY KEY, tabelas WITHOUT ROWID e STRICT, a chave primária aceita NULLs. O padrão SQL e os outros bancos proíbem.' },
       { t: 'mc', q: 'Uma coluna `email UNIQUE` recebe dois clientes com e-mail NULL. O que acontece no SQLite e no PostgreSQL?',
         opts: ['Os dois entram: um NULL não é igual a outro', 'O segundo é recusado: já existe um NULL', 'Os dois são recusados: UNIQUE exige valor', 'O banco grava texto vazio no lugar do NULL'], a: 0,
-        exp: 'NULL é "desconhecido", então dois NULLs não contam como repetição. O SQL Server é a exceção: uma restrição UNIQUE aceita só um NULL. Versões recentes do PostgreSQL têm `UNIQUE NULLS NOT DISTINCT` para proibir a repetição de NULLs.' },
+        exp: 'NULL é "desconhecido", então dois NULLs não contam como repetição. O SQL Server é a exceção: uma restrição UNIQUE aceita só um NULL. O PostgreSQL 15+ tem `UNIQUE NULLS NOT DISTINCT` para proibir a repetição de NULLs.' },
       { t: 'mc', q: 'Qual destas regras um `CHECK` **não** consegue garantir sozinho?',
         opts: ['Cada tutor tem no máximo 3 gatos', 'O peso do gato é maior que zero', 'A saída da hospedagem não é antes da entrada', 'O status do pedido é pendente, pago ou cancelado'], a: 0,
         exp: 'O CHECK avalia uma linha por vez, só com as colunas dela. Contar os gatos de um tutor exige olhar outras linhas. O padrão SQL prevê `CREATE ASSERTION` para regras assim, mas nenhum dos bancos grandes implementa; na prática, usa-se um trigger (unidade 16) ou a aplicação, com cuidado com acessos simultâneos.' },
@@ -2397,13 +2393,11 @@ FR.units = (FR.units || []).concat([{
   lessons: [
     // ───────────────────────── u14l1 ─────────────────────────
     { id: 'u14l1', title: 'Como um índice funciona', db: 'loja', items: [
-      { t: 'card', title: 'O índice do livro', md: `Num livro de 600 páginas, você acha "transação" pelo **índice remissivo**: em ordem alfabética, ele aponta as páginas. Um índice de banco também guarda os valores de uma coluna **ordenados**, cada um com o endereço da linha (no SQLite, o rowid).
+      { t: 'card', title: 'O índice do livro', md: `Num livro, você acha "transação" pelo **índice remissivo**: em ordem alfabética, ele aponta as páginas. Um índice de banco também guarda os valores de uma coluna **ordenados**, cada um com o endereço da linha (no SQLite, o rowid).
 
 A estrutura é a **B-tree**, uma árvore larga e balanceada: com milhões de linhas, a busca desce poucos níveis (os passos crescem com o **logaritmo** do tamanho). Na maioria dos bancos, é a variante **B+tree**: as entradas ficam nas folhas, ligadas em sequência, o que barateia buscas por intervalo.
 
-O índice brilha com filtros **seletivos**. **Seletividade** é a fração das linhas que passam no filtro: \`id = 5\` pega 1 em 1 milhão (muito seletivo); \`ativo = 1\` pode pegar 90% (pouco seletivo).
-
-> Sem índice, a Frida abriria todos os armários atrás do sachê.` },
+O índice brilha com filtros **seletivos**. **Seletividade** é a fração das linhas que passam no filtro: \`id = 5\` pega 1 em 1 milhão (muito seletivo); \`ativo = 1\` pode pegar 90% (pouco seletivo).` },
       { t: 'card', title: 'CREATE INDEX e o plano', md: `\`\`\`sql:loja
 CREATE INDEX idx_pedidos_status ON pedidos(status);
 EXPLAIN QUERY PLAN
@@ -2480,7 +2474,7 @@ Regra prática: colunas de **igualdade** primeiro, a de **intervalo** (\`>\`, \`
 - **Parcial** (SQLite, PostgreSQL): indexa só parte das linhas. \`CREATE INDEX idx_produtos_ativos ON produtos(preco) WHERE ativo = 1;\` Fica menor e serve às consultas com aquele filtro.
 - **De expressão**: \`CREATE INDEX idx_cidade_lower ON clientes(lower(cidade));\` permite busca rápida por \`WHERE lower(cidade) = ...\`. A consulta precisa usar **a mesma expressão**.
 
-O MySQL não tem índice parcial; o SQL Server chama de *filtered index*. Índice de expressão existe no PostgreSQL, Oracle (*function-based*) e MySQL 8 (*functional key parts*).` },
+O MySQL não tem índice parcial; o SQL Server chama de *filtered index*. Índice de expressão existe no PostgreSQL, Oracle (*function-based*) e MySQL 8.0.13+ (*functional key parts*; lá a expressão vai entre parênteses extras).` },
       { t: 'predict', q: 'Com o índice em `(cliente_id, data_pedido)`, qual o plano para filtrar **só** pela data?', db: 'loja', code: `CREATE INDEX ix ON pedidos(cliente_id, data_pedido);
 EXPLAIN QUERY PLAN
 SELECT * FROM pedidos WHERE data_pedido >= '2026-01-01';`,
@@ -2780,7 +2774,7 @@ Se o app cair entre os dois UPDATEs, nenhum dos dois fica valendo. Sem transaç�
 | SQL Server | \`BEGIN TRAN\` / \`BEGIN TRANSACTION\` |
 | Oracle | começa sozinha no primeiro comando; você só dá COMMIT ou ROLLBACK |
 
-Cuidado com DDL: no MySQL e no Oracle, um \`CREATE\` ou \`ALTER\` faz **COMMIT implícito** de tudo o que estava pendente. No PostgreSQL, no SQLite e no SQL Server, DDL participa da transação e pode ser desfeito.
+Cuidado com DDL: no MySQL e no Oracle, um \`CREATE\` ou \`ALTER\` faz **COMMIT implícito** de tudo o que estava pendente. No PostgreSQL, no SQLite e no SQL Server, DDL participa da transação e pode ser desfeito (no PostgreSQL há poucas exceções, como \`CREATE DATABASE\`).
 
 Nos exercícios desta unidade, a conferência abre uma transação nova logo depois do seu código. Se você esquecer o COMMIT, ela avisa com o erro *cannot start a transaction within a transaction*.
 
@@ -2866,7 +2860,7 @@ SELECT saldo FROM contas WHERE id = 8;
 - \`ROLLBACK TO nome\` desfaz o que veio depois do savepoint; a transação continua aberta.
 - \`RELEASE nome\` descarta o savepoint, mantendo as mudanças.
 
-PostgreSQL, MySQL e Oracle usam a mesma ideia. No SQL Server: \`SAVE TRANSACTION nome\` e \`ROLLBACK TRANSACTION nome\`.` },
+PostgreSQL, MySQL e Oracle usam a mesma ideia (o Oracle não tem \`RELEASE\`). No SQL Server: \`SAVE TRANSACTION nome\` e \`ROLLBACK TRANSACTION nome\`.` },
       { t: 'match', q: 'Ligue cada letra do ACID ao exemplo do banco.', pairs: [
         ['Atomicidade', 'Débito e crédito acontecem juntos ou nenhum acontece'],
         ['Consistência', 'Nenhuma transação consegue gravar um lançamento com valor negativo (o CHECK recusa)'],
@@ -2939,13 +2933,13 @@ SELECT (SELECT saldo FROM contas WHERE id = 2), tipo, valor, data, descricao FRO
 
     // ───────────────────────── u15l3 ─────────────────────────
     { id: 'u15l3', title: 'Isolamento e anomalias', db: 'banco', items: [
-      { t: 'card', title: 'O que dá errado quando duas transações se cruzam', md: `Quando T1 e T2 rodam juntas, o banco intercala os passos delas. Esse **escalonamento** é **serializável** se dá o mesmo resultado de *alguma* ordem em série (T1 e depois T2, ou o contrário). Senão, surgem anomalias:
+      { t: 'card', title: 'O que dá errado quando duas transações se cruzam', md: `Com T1 e T2 rodando juntas, o banco intercala os passos. Esse **escalonamento** é **serializável** se dá o mesmo resultado de *alguma* ordem em série (T1 → T2 ou T2 → T1). Senão, surgem anomalias:
 
-- **Leitura suja**: T2 lê uma alteração de T1 ainda **não confirmada**; T1 desfaz, e T2 usou um valor que nunca existiu.
-- **Leitura não repetível**: T1 lê 1000; T2 altera e confirma; T1 relê, **na mesma transação**, e vê 800.
-- **Leitura fantasma**: T1 conta 5 transações de hoje; T2 insere uma; T1 reconta e vê 6.
-- **Atualização perdida**: T1 e T2 leem 1000 e cada uma grava 900 (1000 − 100). Deveria dar 800.
-- **Desvio de escrita** (*write skew*): T1 e T2 leem o mesmo conjunto e gravam linhas **diferentes**; juntas, quebram uma regra que cada uma conferiu sozinha.` },
+- **Leitura suja**: T2 lê uma alteração **não confirmada** de T1; T1 desfaz; T2 usou um valor que nunca existiu.
+- **Leitura não repetível**: T1 lê 1000; T2 altera e confirma; T1 relê, **na mesma transação**: 800.
+- **Leitura fantasma**: T1 conta 5 transações de hoje; T2 insere uma; T1 reconta: 6.
+- **Atualização perdida**: T1 e T2 leem 1000 e gravam 900 (1000 − 100). Deveria dar 800.
+- **Desvio de escrita** (*write skew*): cada uma confere uma regra lendo o mesmo conjunto e grava uma linha **diferente**; juntas, quebram a regra.` },
       { t: 'match', q: 'Ligue cada anomalia à descrição.', pairs: [
         ['Leitura suja', 'Ler um dado alterado e ainda não confirmado'],
         ['Leitura não repetível', 'O mesmo SELECT de uma linha dá valores diferentes na mesma transação'],
@@ -2967,7 +2961,7 @@ Nomes em cada banco (o padrão de fábrica vem primeiro):
 
 - **PostgreSQL**: READ COMMITTED; REPEATABLE READ é snapshot; SERIALIZABLE é serializável de verdade.
 - **Oracle**: READ COMMITTED; o nível chamado SERIALIZABLE é snapshot.
-- **SQL Server**: READ COMMITTED com travas (no Azure SQL, com versões); SNAPSHOT é snapshot; SERIALIZABLE usa travas.
+- **SQL Server**: READ COMMITTED com travas (no Azure SQL Database, com versões); SNAPSHOT é snapshot; SERIALIZABLE usa travas.
 - **MySQL/InnoDB**: REPEATABLE READ: o SELECT lê uma foto, mas UPDATE e DELETE leem a versão atual.
 - **SQLite**: um escritor por vez; na prática, serializável.
 
@@ -2990,13 +2984,11 @@ SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 FROM transacoes
 WHERE data >= '2026-12-01' AND data < '2027-01-01';`,
         exp: 'São 17 transações, somando 10716.79. No PostgreSQL e no Oracle, que usam READ COMMITTED por padrão, cada comando lê uma foto consistente, então os dois números saem do mesmo instante. Entre dois comandos, outra transação pode confirmar um lançamento, e a contagem deixa de bater com a soma. Para vários SELECTs na mesma foto, use REPEATABLE READ ou SERIALIZABLE. Já no SQL Server, o READ COMMITTED padrão usa travas e não garante foto nem dentro de um único comando: uma varredura longa pode contar duas vezes, ou pular, uma linha que outra transação mudou de lugar.' },
-      { t: 'card', title: 'Evitando a atualização perdida e o desvio de escrita', md: `1. **Atualização relativa**, num comando só: \`UPDATE contas SET saldo = saldo - 80 WHERE id = 5\`. O banco lê e grava atomicamente.
+      { t: 'card', title: 'Evitando a atualização perdida e o desvio de escrita', md: `1. **Atualização relativa**, num comando só: \`UPDATE ... SET saldo = saldo - 80\`. O banco lê e grava atomicamente.
 2. **Bloqueio pessimista**: \`SELECT ... FOR UPDATE\` (PostgreSQL, MySQL, Oracle; \`WITH (UPDLOCK)\` no SQL Server) trava as linhas até o fim da transação. Contra o desvio de escrita, trave **todas** as linhas que a regra lê. No SQLite, \`BEGIN IMMEDIATE\` já reserva a escrita.
-3. **Bloqueio otimista**: uma coluna \`versao\`. Grave com \`WHERE id = 5 AND versao = 7\` e incremente a versão; se 0 linhas mudarem, alguém chegou antes, e o app tenta de novo.
-4. **Materializar o conflito**: faça as duas gravarem a mesma linha (o limite do casal numa linha própria, por exemplo), e o banco enxerga o choque.
-5. **SERIALIZABLE** de verdade, repetindo a transação abortada.
-
-> Duas pessoas servindo ração sem combinar: a Frida adoraria a atualização perdida.` },
+3. **Bloqueio otimista**: uma coluna \`versao\`. Grave com \`WHERE id = 5 AND versao = 7\`, incrementando a versão; se 0 linhas mudarem, alguém chegou antes: tente de novo.
+4. **Materializar o conflito**: faça as duas gravarem a mesma linha (ex.: o limite do casal numa linha própria), e o banco enxerga o choque.
+5. **SERIALIZABLE** de verdade, repetindo a transação abortada.` },
       { t: 'query', q: 'Bloqueio otimista: a coluna `versao` foi acrescentada a `contas` (todas valem 1). Dois atendentes leram a conta 2 com versão 1 e cada um quer debitar 100. Escreva os dois UPDATEs, um de cada atendente: cada um debita 100 **somente se** a versão ainda for 1 e incrementa a versão no mesmo comando.',
         db: 'banco', setup: `ALTER TABLE contas ADD COLUMN versao INTEGER NOT NULL DEFAULT 1;`,
         sol: `UPDATE contas SET saldo = saldo - 100, versao = versao + 1 WHERE id = 2 AND versao = 1;
@@ -3019,7 +3011,7 @@ UPDATE contas SET saldo = saldo - 9000
 WHERE id = 2 AND (SELECT SUM(saldo) FROM contas WHERE id IN (1, 2)) >= 9000;`,
         check: `SELECT id, saldo FROM contas ORDER BY id;`,
         hint: 'A condição sobre a soma vai no WHERE de cada UPDATE, numa subconsulta.',
-        exp: 'O primeiro saque passa, porque a soma é exatamente 9000 (−3000 + 12000) e "pelo menos" inclui o próprio 9000 (com `>`, ele seria recusado). A conta 1 vai a −12000 e a soma a 0; o segundo encontra soma 0 e altera 0 linhas, mesmo com 12000 na conta 2. Conferir e gravar no mesmo comando fecha a brecha no SQLite, que tem um escritor por vez. No PostgreSQL e no Oracle, dois desses UPDATEs simultâneos ainda podem passar em READ COMMITTED, porque cada um grava uma conta diferente: lá, trave as duas contas com FOR UPDATE ou use SERIALIZABLE.' },
+        exp: 'O primeiro saque passa, porque a soma é exatamente 9000 (−3000 + 12000) e "pelo menos" inclui o próprio 9000 (com `>`, ele seria recusado). A conta 1 vai a −12000 e a soma a 0; o segundo encontra soma 0 e altera 0 linhas, mesmo com 12000 na conta 2. Conferir e gravar no mesmo comando fecha a brecha no SQLite, que tem um escritor por vez. No PostgreSQL e no Oracle, dois desses UPDATEs simultâneos ainda podem passar em READ COMMITTED, porque cada um grava uma conta diferente: lá, trave as duas contas com FOR UPDATE (ou, no PostgreSQL, use SERIALIZABLE).' },
       { t: 'fill', q: 'O fechamento contábil precisa de um resultado equivalente a rodar as transações uma depois da outra. Complete (PostgreSQL / SQL Server).', code: `SET TRANSACTION ISOLATION LEVEL ___;`, a: ['SERIALIZABLE'],
         exp: 'No PostgreSQL e no SQL Server, SERIALIZABLE garante resultado equivalente a alguma ordem em série. No PostgreSQL, ele pode abortar uma transação com erro de serialização, e o app deve repetir. Atenção: no Oracle, o nível com esse nome é snapshot e ainda permite o desvio de escrita.' },
     ] },
@@ -3028,12 +3020,12 @@ WHERE id = 2 AND (SELECT SUM(saldo) FROM contas WHERE id IN (1, 2)) >= 9000;`,
     { id: 'u15l4', title: 'Locks, deadlocks e MVCC', db: 'banco', items: [
       { t: 'card', title: 'Locks e o 2PL', md: `Bancos isolam transações com **locks**: **compartilhado** (de leitura; vários ao mesmo tempo) e **exclusivo** (de escrita; um por vez).
 
-O clássico é o **bloqueio em duas fases** (2PL): a transação só pega locks até soltar o primeiro; dali em diante, só solta. No **2PL estrito**, os de escrita ficam até o COMMIT. Se todas seguem o 2PL (travando também intervalos, contra fantasmas), o escalonamento é serializável.
+No **bloqueio em duas fases** (2PL), a transação só pega locks até soltar o primeiro; depois, só solta. No **2PL estrito**, os de escrita ficam até o COMMIT. Se todas seguem o 2PL (travando também intervalos, contra fantasmas), o escalonamento é serializável.
 
-Mas nem todo banco trava para ler. No PostgreSQL, no Oracle, no InnoDB e no SQL Server com RCSI, um SELECT comum (no nível de fábrica) lê uma versão (veja MVCC) e **não trava as linhas** que lê; no padrão do SQL Server e no SERIALIZABLE do InnoDB, trava. Escritas travam linhas em todos (no REPEATABLE READ, o InnoDB trava também o intervalo entre elas: *next-key lock*).
+No PostgreSQL, no Oracle, no InnoDB e no SQL Server com RCSI, o SELECT comum (no nível de fábrica) lê uma versão (veja MVCC) e **não trava** as linhas; no padrão do SQL Server e no SERIALIZABLE do InnoDB, trava. Escritas travam linhas em todos.
 
 O SQLite trava o **banco inteiro** para escrita: muitos leem, **um escreve por vez**.` },
-      { t: 'card', title: 'Deadlock', md: `Um **deadlock** é uma espera circular: T1 trava a conta 1 e quer a 2; T2 trava a 2 e quer a 1. Bancos com locks de linha detectam o ciclo e **abortam uma** delas (a "vítima"; no Oracle, só o comando que esperava), que deve ser repetida.
+      { t: 'card', title: 'Deadlock', md: `Um **deadlock** é uma espera circular: T1 trava a conta 1 e quer a 2; T2, o contrário. Bancos com locks de linha detectam o ciclo e **abortam uma** (a "vítima"), que deve ser repetida. No Oracle, só um comando dela é desfeito, e a transação continua aberta.
 
 Como prevenir:
 
@@ -3041,9 +3033,7 @@ Como prevenir:
 - mantenha transações **curtas**, sem esperar o usuário;
 - tenha **repetição** no app para erros de deadlock e de serialização.
 
-No SQLite, o parecido é duas transações \`BEGIN\` comuns lerem e depois tentarem escrever: uma recebe \`SQLITE_BUSY\`. \`BEGIN IMMEDIATE\` reserva a escrita no início; \`PRAGMA busy_timeout = 5000\` espera até 5 s antes de desistir; no modo WAL, leitores não esperam o escritor.
-
-> A Frida e o cachorro do vizinho, cada um num brinquedo e de olho no do outro: deadlock clássico.` },
+No SQLite, o parecido: duas transações \`BEGIN\` comuns leem e depois tentam escrever, e uma recebe \`SQLITE_BUSY\`. \`BEGIN IMMEDIATE\` reserva a escrita no início; \`PRAGMA busy_timeout = 5000\` espera até 5 s antes de desistir; no modo WAL, leitores não esperam o escritor.` },
       { t: 'card', title: 'MVCC', md: `**MVCC** (*Multi-Version Concurrency Control*) guarda várias versões de cada linha. Cada transação lê uma **foto** (snapshot) consistente, e:
 
 - leitores não bloqueiam escritores, e escritores não bloqueiam leitores;
@@ -3211,7 +3201,7 @@ SELECT * FROM vw_itens_produto WHERE pedido_id = 1;
 
 Para que servem: esconder JOINs repetidos, dar uma interface estável para relatórios e limitar o que cada usuário vê (só algumas colunas).
 
-No SQLite, views são somente leitura (a não ser com triggers INSTEAD OF). **Views materializadas**, que guardam o resultado e são atualizadas com \`REFRESH\`, existem no PostgreSQL e no Oracle (o SQL Server tem as *indexed views*), mas não no SQLite.` },
+No SQLite, views são somente leitura (a não ser com triggers INSTEAD OF). **Views materializadas**, que guardam o resultado e precisam ser atualizadas (\`REFRESH MATERIALIZED VIEW\` no PostgreSQL, \`DBMS_MVIEW.REFRESH\` no Oracle), existem no PostgreSQL e no Oracle (o SQL Server tem as *indexed views*), mas não no SQLite.` },
       { t: 'card', title: 'TRIGGER: reagir a mudanças', md: `Um **trigger** roda automaticamente quando algo acontece numa tabela:
 
 \`\`\`sql

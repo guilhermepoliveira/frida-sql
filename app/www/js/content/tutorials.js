@@ -2368,7 +2368,7 @@ FROM contas
 ORDER BY saldo;
 \`\`\`
 
-\`NULLIF(x, 0)\` é um atalho para \`CASE WHEN x = 0 THEN NULL ELSE x END\`. O SQLite (e o MySQL, por padrão) devolve NULL ao dividir por zero, mas PostgreSQL, SQL Server e Oracle dão **erro**, então o hábito vale ouro.
+\`NULLIF(x, 0)\` é um atalho para \`CASE WHEN x = 0 THEN NULL ELSE x END\`. O SQLite (e o MySQL, num SELECT) devolve NULL ao dividir por zero, mas PostgreSQL, SQL Server e Oracle dão **erro**, então o hábito vale ouro.
 
 ### CASE no WHERE (com moderação)
 
@@ -3279,7 +3279,7 @@ pivo AS (
 SELECT ano, pix, cartao, boleto, total FROM pivo ORDER BY ord, ano;
 \`\`\`
 
-PostgreSQL, SQL Server e Oracle oferecem \`GROUP BY ROLLUP(...)\` (o MySQL usa \`GROUP BY ... WITH ROLLUP\` e, nas versões mais novas, como a 8.4, também aceita \`ROLLUP(...)\`), que gera subtotais automaticamente; o SQLite não tem \`ROLLUP\`, daí o \`UNION ALL\`.
+PostgreSQL, SQL Server e Oracle oferecem \`GROUP BY ROLLUP(...)\` (o MySQL usa \`GROUP BY ... WITH ROLLUP\` e, desde a 8.4.3, também aceita \`ROLLUP(...)\`), que gera subtotais automaticamente; o SQLite não tem \`ROLLUP\`, daí o \`UNION ALL\`.
 
 ### Despivotar com UNION ALL
 
@@ -3806,7 +3806,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM pedidos WHERE id = 42;
 \`\`\`
 
-Em outros bancos o equivalente é o **índice clusterizado**: no SQL Server e no MySQL (InnoDB), a tabela é fisicamente organizada pela chave primária. No PostgreSQL, as tabelas são *heaps* e todos os índices são secundários.
+Em outros bancos o equivalente é o **índice clusterizado**: no MySQL (InnoDB), a tabela é fisicamente organizada pela chave primária; no SQL Server, pelo índice clusterizado, que por padrão é o da chave primária. No PostgreSQL, as tabelas são *heaps* e todos os índices são secundários.
 
 ### Atenção: chaves estrangeiras não ganham índice automático
 
@@ -4039,7 +4039,7 @@ WHERE id IN (SELECT pedido_id FROM pagamentos WHERE metodo = 'pix');
 
 ### Nos outros bancos
 
-**PostgreSQL**: \`EXPLAIN\` mostra o plano estimado; \`EXPLAIN ANALYZE\` executa de verdade e mostra tempos e linhas reais; acrescente \`BUFFERS\` para ver leituras de página.
+**PostgreSQL**: \`EXPLAIN\` mostra o plano estimado; \`EXPLAIN ANALYZE\` executa de verdade e mostra tempos e linhas reais; acrescente \`BUFFERS\` para ver leituras de página (no PostgreSQL 18+, o \`EXPLAIN ANALYZE\` já as mostra sozinho).
 
 \`\`\`sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -4223,7 +4223,7 @@ No **isolamento de snapshot** (SI), cada transação lê uma foto do banco tirad
 ### Cada banco implementa do seu jeito
 
 - **PostgreSQL**: padrão READ COMMITTED. Nunca permite leitura suja (READ UNCOMMITTED se comporta como READ COMMITTED). Seu REPEATABLE READ é *snapshot*: evita fantasmas e aborta a transação quando detecta uma atualização concorrente da mesma linha, mas permite o desvio de escrita. O SERIALIZABLE usa o SSI (*serializable snapshot isolation*): detecta os padrões perigosos e aborta uma das transações, que a aplicação deve repetir. Esse sim é serializável.
-- **MySQL (InnoDB)**: padrão REPEATABLE READ. O SELECT comum lê o *snapshot*, mas UPDATE, DELETE e \`SELECT ... FOR UPDATE\` leem a versão **atual** da linha e usam travas de intervalo (*next-key locks*). Por isso o fluxo "ler no app → calcular → gravar o valor" sofre **atualização perdida** mesmo em REPEATABLE READ, se você não usar \`FOR UPDATE\`. O SERIALIZABLE do InnoDB transforma os SELECTs comuns em leituras com trava compartilhada (quando o autocommit está desligado).
+- **MySQL (InnoDB)**: padrão REPEATABLE READ. O SELECT comum lê o *snapshot*, mas UPDATE, DELETE e \`SELECT ... FOR UPDATE\` leem a versão **atual** da linha e costumam usar travas de intervalo (*next-key locks*; numa busca exata por índice único, travam só a linha). Por isso o fluxo "ler no app → calcular → gravar o valor" sofre **atualização perdida** mesmo em REPEATABLE READ, se você não usar \`FOR UPDATE\`. O SERIALIZABLE do InnoDB transforma os SELECTs comuns em leituras com trava compartilhada (quando o autocommit está desligado).
 - **SQL Server**: padrão READ COMMITTED com travas; com a opção \`READ_COMMITTED_SNAPSHOT\` passa a usar versões de linha (é o padrão no Azure SQL Database). O nível SNAPSHOT é isolamento de snapshot (permite desvio de escrita); o SERIALIZABLE usa travas de intervalo de chave e é serializável.
 - **Oracle**: padrão READ COMMITTED baseado em versões. O nível que ele chama de SERIALIZABLE é, na verdade, isolamento de *snapshot*: evita leitura suja, não repetível e fantasma, mas **permite o desvio de escrita**.
 - **SQLite**: as transações são **serializáveis**, porque só um escritor atua por vez no banco inteiro.
@@ -4418,7 +4418,7 @@ WHEN NOT MATCHED THEN INSERT (id, nome, categoria_id, preco)
                       VALUES (fonte.id, 'Livro: SQL na Prática', 1, fonte.preco);
 \`\`\`
 
-No Oracle, a fonte usa \`FROM dual\` e a palavra \`AS\` não é aceita para apelidos de tabela; o SQL Server exige \`;\` no fim do \`MERGE\`. No MySQL, a forma antiga com \`VALUES(preco)\` dentro do \`UPDATE\` ainda funciona, mas está marcada como obsoleta.
+No Oracle, a fonte usa \`FROM dual\` (opcional desde o 23ai) e a palavra \`AS\` não é aceita para apelidos de tabela; o SQL Server exige \`;\` no fim do \`MERGE\`. No MySQL, a forma antiga com \`VALUES(preco)\` dentro do \`UPDATE\` ainda funciona, mas está marcada como obsoleta.
 
 Com várias sessões ao mesmo tempo, as formas não são equivalentes. O \`ON CONFLICT\` e o \`ON DUPLICATE KEY UPDATE\` são atômicos: o banco resolve o conflito na própria chave. Já o \`MERGE\` decide "existe ou não" antes de gravar: no SQL Server, sem a dica \`WITH (HOLDLOCK)\` no alvo, duas sessões podem decidir juntas que a linha não existe e uma delas bate na chave; no PostgreSQL, o MERGE também pode dar violação de unicidade sob concorrência. E o "SELECT para ver se existe, depois INSERT" feito na aplicação tem a mesma corrida.
 
@@ -4432,7 +4432,7 @@ Para receber as linhas afetadas por um \`INSERT\`/\`UPDATE\`/\`DELETE\`: \`RETUR
 
 - **FULL OUTER JOIN**: ausente no MySQL.
 - **Funções de janela e CTEs recursivas**: todos os cinco nas versões atuais (MySQL a partir da 8.0; no SQLite, CTEs desde a 3.8.3 e janelas desde a 3.25).
-- **JSON**: \`jsonb\` com índices no PostgreSQL; tipo \`JSON\` no MySQL; funções \`JSON_VALUE\`/\`OPENJSON\` no SQL Server; tipo \`JSON\` nativo no Oracle 21c+; funções \`json_*\` e operadores \`->\`/\`->>\` no SQLite.
+- **JSON**: \`jsonb\` com índices no PostgreSQL; tipo \`JSON\` no MySQL; funções \`JSON_VALUE\`/\`OPENJSON\` e tipo \`json\` nativo (2025+) no SQL Server; tipo \`JSON\` nativo no Oracle 21c+; funções \`json_*\` e operadores \`->\`/\`->>\` no SQLite.
 - **Procedimentos**: PL/pgSQL (PostgreSQL), T-SQL (SQL Server), PL/SQL (Oracle), stored procedures no MySQL; o SQLite não tem procedimentos armazenados.
 - **Tipos de dados**: o SQLite é flexível (afinidade); os demais são estritos.
 
