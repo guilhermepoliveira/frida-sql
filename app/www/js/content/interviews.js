@@ -27,7 +27,8 @@ ORDER BY c.id;`,
   },
   {
     id: 'int-03', title: 'Produtos por faixa de preço', level: 1, tags: ['case', 'group by', 'faixas'], db: 'loja',
-    q: "O time comercial quer ver como o catálogo **ativo** (`ativo = 1`) se distribui por faixa de preço: 'até R$ 50' (preço até 50, inclusive), 'R$ 50 a 200' (acima de 50 até 200, inclusive) e 'acima de R$ 200'. Colunas: `faixa`, `produtos` (quantidade) e `preco_medio` (2 casas). Ordene da faixa mais barata para a mais cara.",
+    q: "O time comercial quer ver como o catálogo **ativo** (`ativo = 1`) se distribui por faixa de preço: 'até R$ 50' (preço até 50, inclusive), 'R$ 50 a 200' (acima de 50 até 200, inclusive) e 'acima de R$ 200'. Colunas: `faixa`, `produtos` (quantidade) e `preco_medio` (2 casas). Ordene da faixa mais barata para a mais cara. Atenção: dois produtos novos custam exatamente R$ 50 e R$ 200.",
+    setup: "INSERT INTO produtos (id, nome, categoria_id, preco, estoque, ativo) VALUES (901, 'Kit Arranhador', 4, 50, 12, 1), (902, 'Cadeira de Escritório', 3, 200, 4, 1);",
     sol: `SELECT CASE WHEN preco <= 50  THEN 'até R$ 50'
             WHEN preco <= 200 THEN 'R$ 50 a 200'
             ELSE 'acima de R$ 200'
@@ -41,7 +42,7 @@ ORDER BY MIN(preco);`,
     alt: [`SELECT CASE WHEN preco <= 50 THEN 'até R$ 50' WHEN preco <= 200 THEN 'R$ 50 a 200' ELSE 'acima de R$ 200' END AS faixa, COUNT(*), ROUND(AVG(preco), 2) FROM produtos WHERE ativo = 1 GROUP BY faixa ORDER BY CASE faixa WHEN 'até R$ 50' THEN 1 WHEN 'R$ 50 a 200' THEN 2 ELSE 3 END;`],
     ordered: true,
     hints: ["A faixa não existe como coluna: você precisa criá-la a partir do preço e depois agrupar por ela.", "Um `CASE WHEN preco <= 50 THEN ... WHEN preco <= 200 THEN ... ELSE ... END` dá o rótulo; o primeiro `WHEN` verdadeiro vence, então a segunda condição não precisa repetir `preco > 50`.", "Agrupe pelo rótulo e cuidado com o `ORDER BY faixa`: em ordem alfabética 'R$ 50 a 200' vem antes de 'até R$ 50'. Ordene por `MIN(preco)` do grupo (ou por um `CASE` com 1, 2, 3)."],
-    exp: "Criar faixas com `CASE` e agrupar por elas é o jeito padrão de montar histogramas e segmentações. Duas armadilhas: os limites (decida se 50 e 200 ficam na faixa de baixo ou de cima e escreva `<=` ou `<` de acordo) e a ordem de exibição, porque rótulos de texto ordenam alfabeticamente. `ORDER BY MIN(preco)` ordena pelas próprias faixas; outra saída comum é prefixar o rótulo ('1. até R$ 50'). Esquecer o `WHERE ativo = 1` mistura produtos que nem estão à venda."
+    exp: "Criar faixas com `CASE` e agrupar por elas é o jeito padrão de montar histogramas e segmentações. Duas armadilhas: os limites (decida se 50 e 200 ficam na faixa de baixo ou de cima e escreva `<=` ou `<` de acordo; aqui os produtos de R$ 50 e R$ 200 mudam de faixa se você trocar `<=` por `<`) e a ordem de exibição, porque rótulos de texto ordenam alfabeticamente. `ORDER BY MIN(preco)` ordena pelas próprias faixas; outra saída comum é prefixar o rótulo ('1. até R$ 50'). Esquecer o `WHERE ativo = 1` mistura produtos que nem estão à venda."
   },
   {
     id: 'int-04', title: 'Completude do cadastro', level: 1, tags: ['null', 'count', 'qualidade de dados'], db: 'loja',
@@ -243,18 +244,19 @@ ORDER BY categoria, preco DESC;`,
   },
   {
     id: 'int-18', title: 'O salário mais alto de cada departamento', level: 3, tags: ['janela', 'top-1', 'join'], db: 'rh',
-    q: "Mostre quem tem o maior salário em cada departamento (em caso de empate, mostre todos os empatados). Colunas: `departamento` (nome), `nome` (do funcionário), `salario`. Ordene por `departamento`.",
+    q: "Mostre quem tem o maior salário em cada departamento (em caso de empate, mostre todos os empatados; nesta versão da base, um departamento tem duas pessoas empatadas no topo). Colunas: `departamento` (nome), `nome` (do funcionário), `salario`. Ordene por `departamento` e, no empate, por `nome`.",
+    setup: "UPDATE funcionarios SET salario = 19000 WHERE id = 20;",
     sol: `WITH r AS (
   SELECT d.nome AS departamento, f.nome, f.salario,
          RANK() OVER (PARTITION BY f.departamento_id ORDER BY f.salario DESC) AS pos
   FROM funcionarios f
   JOIN departamentos d ON d.id = f.departamento_id
 )
-SELECT departamento, nome, salario FROM r WHERE pos = 1 ORDER BY departamento;`,
-    alt: [`SELECT d.nome, f.nome, f.salario FROM funcionarios f JOIN departamentos d ON d.id = f.departamento_id WHERE f.salario = (SELECT MAX(salario) FROM funcionarios x WHERE x.departamento_id = f.departamento_id) ORDER BY d.nome;`],
+SELECT departamento, nome, salario FROM r WHERE pos = 1 ORDER BY departamento, nome;`,
+    alt: [`SELECT d.nome, f.nome, f.salario FROM funcionarios f JOIN departamentos d ON d.id = f.departamento_id WHERE f.salario = (SELECT MAX(salario) FROM funcionarios x WHERE x.departamento_id = f.departamento_id) ORDER BY d.nome, f.nome;`],
     ordered: true,
     hints: ["Você precisa do nome de quem tem o máximo, não só do valor máximo.", "Use `RANK()` particionado por departamento e fique com a posição 1.", "Ou compare o salário com o `MAX` do próprio departamento numa subconsulta correlacionada."],
-    exp: "`SELECT departamento_id, nome, MAX(salario) ... GROUP BY departamento_id` é a armadilha: PostgreSQL, SQL Server e Oracle recusam a consulta, e o MySQL antigo devolve o `nome` de uma linha qualquer do grupo. O SQLite tem uma regra própria que pega o nome da linha do máximo, mas isso não é portável e não lida com empates. Janela ou subconsulta correlacionada são as soluções portáveis."
+    exp: "`SELECT departamento_id, nome, MAX(salario) ... GROUP BY departamento_id` é a armadilha: PostgreSQL, SQL Server e Oracle recusam a consulta, e o MySQL antigo devolve o `nome` de uma linha qualquer do grupo. O SQLite tem uma regra própria que pega o nome da linha do máximo, mas isso não é portável e não lida com empates. Janela ou subconsulta correlacionada são as soluções portáveis. Nesta questão a Priscila Fogaça ganha o mesmo que a Tatiane Melo no departamento dela: `RANK` dá 1 às duas, enquanto `ROW_NUMBER` escolheria uma só e deixaria a outra de fora."
   },
   {
     id: 'int-19', title: 'Receita acumulada de 2025', level: 3, tags: ['janela', 'running total', 'datas'], db: 'loja',

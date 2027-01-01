@@ -766,7 +766,7 @@ var Screens = {};
   function about() {
     var counts = { lessons: Content.lessons.length, items: Object.keys(Content.index).length };
     return h('div', { class: 'about' },
-      h('p', { text: 'Frida 1.8 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
+      h('p', { text: 'Frida 1.9 · ' + counts.lessons + ' lições, ' + fmtNum(counts.items) + ' exercícios, ' + (FR.tutorials || []).length + ' tutoriais. Tudo roda offline com SQLite ' + Engine.version() + ' (sql.js) dentro do app.' }),
       h('p', { class: 'muted small', text: 'Conteúdo original, conferido com a documentação oficial do SQLite, PostgreSQL, MySQL, SQL Server e Oracle. Fontes: Bagel Fat One, Nunito e JetBrains Mono (licença SIL OFL). sql.js (licença MIT) e SQLite (domínio público).' }),
       h('p', { class: 'muted small', text: 'A Frida é uma gata de verdade, e a arte dela foi feita para este app.' }),
       h('button', { class: 'btn ghost wide', text: 'Ver a apresentação de novo', onclick: function () { Screens.onboarding(true); } }));

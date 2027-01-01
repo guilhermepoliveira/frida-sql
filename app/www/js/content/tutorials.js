@@ -73,7 +73,7 @@ ORDER BY gatos DESC;
 
 ### Linhas não têm ordem (e podem se repetir)
 
-No modelo relacional de Codd, uma relação é um **conjunto** de linhas: sem ordem e sem duplicatas. O SQL do dia a dia se afasta um pouco disso: tabelas e resultados são **multiconjuntos** (em inglês, *bags*). Linhas idênticas podem aparecer mais de uma vez, numa tabela sem \`PRIMARY KEY\` nem \`UNIQUE\` e em quase todo \`SELECT\`. É por isso que o SQL tem \`DISTINCT\` (remove as repetições) e \`UNION ALL\` (junta sem removê-las):
+No modelo relacional de Codd, uma relação é um **conjunto** de linhas: sem ordem e sem duplicatas. O SQL do dia a dia se afasta um pouco disso: tabelas e resultados são **multiconjuntos** (em inglês, *bags*). Linhas idênticas podem aparecer mais de uma vez, numa tabela sem \`PRIMARY KEY\` nem \`UNIQUE\` e no resultado de qualquer \`SELECT\` sem \`DISTINCT\`. É por isso que o SQL tem \`DISTINCT\` (remove as repetições) e \`UNION ALL\` (junta sem removê-las):
 
 \`\`\`sql:gatos
 SELECT cor FROM gatos;            -- uma linha por gato, cores repetidas
@@ -371,7 +371,7 @@ O padrão SQL também tem \`IS DISTINCT FROM\`, uma comparação que trata dois 
 
 Não confunda \`NOT UNKNOWN\` (a negação de um valor de verdade desconhecido) com a restrição \`NOT NULL\` de uma coluna nem com o teste \`IS NOT NULL\`: são três coisas diferentes.
 
-Esse último item explica por que \`WHERE NOT (estoque > 10)\` também não devolve o petisco sem estoque informado:
+A última linha da tabela (\`NOT UNKNOWN\` é UNKNOWN) explica por que \`WHERE NOT (estoque > 10)\` também não devolve o petisco sem estoque informado:
 
 \`\`\`sql:gatos
 SELECT nome, estoque
@@ -766,7 +766,7 @@ Ela também protege a outra ponta: por padrão, o banco recusa apagar um cliente
 | \`SET NULL\` | coloca NULL na coluna dos filhos |
 | \`SET DEFAULT\` | coloca o valor padrão |
 
-\`NO ACTION\` e \`RESTRICT\` parecem iguais, mas não são sinônimos: o \`RESTRICT\` recusa imediatamente, enquanto o \`NO ACTION\` só confere no fim do comando (e, numa restrição \`DEFERRABLE\`, pode esperar até o \`COMMIT\`). Na maioria dos casos o efeito é o mesmo; a diferença aparece quando o próprio comando, ou a transação, conserta a referência antes da verificação.
+\`NO ACTION\` e \`RESTRICT\` parecem iguais, mas não são sinônimos: o \`RESTRICT\` recusa imediatamente, enquanto o \`NO ACTION\` só confere no fim do comando (e, numa restrição \`DEFERRABLE\`, pode esperar até o \`COMMIT\`). Na maioria dos casos o efeito é o mesmo; a diferença aparece quando o próprio comando, ou a transação, conserta a referência antes da verificação. (No MySQL/InnoDB, os dois são sinônimos e verificam na hora; o SQL Server só tem \`NO ACTION\`.)
 
 \`\`\`sql
 CREATE TABLE itens (
@@ -982,7 +982,7 @@ FULL OUTER JOIN departamentos d ON d.id = f.departamento_id
 WHERE f.id IS NULL OR d.id IS NULL;
 \`\`\`
 
-O SQLite suporta \`RIGHT\` e \`FULL JOIN\` desde a versão 3.39. O **MySQL não tem FULL JOIN**. Lá se simula com o LEFT JOIN inteiro mais **só** as linhas da direita que ficaram sem par, unidos com \`UNION ALL\`:
+O SQLite suporta \`RIGHT\` e \`FULL JOIN\` desde a versão 3.39. O **MySQL não tem FULL JOIN**. Lá se simula com o LEFT JOIN inteiro mais **só** as linhas da direita que ficaram sem par, unidos com \`UNION ALL\` (abaixo, o FULL JOIN completo, sem o filtro de sobras do exemplo anterior):
 
 \`\`\`sql:rh
 SELECT d.nome AS departamento, f.nome AS funcionario
@@ -1342,7 +1342,7 @@ Tudo o que aparece no \`SELECT\` precisa ser **coluna do GROUP BY** ou **estar d
 Essa é a regra prática. A regra formal do padrão SQL é: toda coluna fora de agregação precisa ser **funcionalmente dependente** das colunas do GROUP BY, ou seja, determinada por elas. Se você agrupa por \`c.id\`, a chave primária de clientes, cada grupo tem um único \`c.nome\`, e não há ambiguidade.
 
 - PostgreSQL aceita colunas determinadas pela chave primária agrupada (\`GROUP BY c.id\` com \`c.nome\` no SELECT) e recusa as demais com erro.
-- MySQL, desde a 5.7 (modo \`ONLY_FULL_GROUP_BY\`), também detecta dependências funcionais e recusa o resto, a menos que o modo seja desligado.
+- MySQL, desde a 5.7.5 (modo \`ONLY_FULL_GROUP_BY\`, ligado por padrão), também detecta dependências funcionais e recusa o resto, a menos que o modo seja desligado.
 - SQL Server e Oracle seguem a regra prática: a coluna precisa estar no GROUP BY ou agregada.
 - O SQLite **aceita** qualquer coluna e escolhe o valor de uma linha qualquer do grupo. Há uma exceção útil: com um único \`MIN()\` ou \`MAX()\`, as outras colunas vêm da linha que tem o mínimo ou o máximo.
 
@@ -2629,13 +2629,14 @@ Agregamos os itens **por pedido** primeiro. Se calculássemos \`AVG(i.quantidade
       {
         "t": "query",
         "db": "streaming",
-        "q": "Mostre `plano` e a quantidade de usuários distintos de cada plano que têm pelo menos uma visualização.",
+        "q": "Mostre `plano` e a quantidade de usuários distintos de cada plano que têm pelo menos uma visualização. (Há uma assinante nova que ainda não assistiu nada.)",
+        "setup": "INSERT INTO usuarios (id, nome, pais, plano, criado_em) VALUES (31, 'Vera Lima', 'Brasil', 'premium', '2026-12-30');",
         "sol": "SELECT u.plano, COUNT(DISTINCT u.id) FROM usuarios u JOIN visualizacoes v ON v.usuario_id = u.id GROUP BY u.plano",
         "alt": [
           "SELECT plano, COUNT(*) FROM usuarios u WHERE EXISTS (SELECT 1 FROM visualizacoes v WHERE v.usuario_id = u.id) GROUP BY plano"
         ],
         "hint": "JOIN com visualizações e COUNT(DISTINCT).",
-        "exp": "O JOIN repete o usuário a cada sessão; o DISTINCT garante que cada pessoa conte uma vez."
+        "exp": "O JOIN repete o usuário a cada sessão; o DISTINCT garante que cada pessoa conte uma vez. E é o JOIN (não o `LEFT JOIN`) que deixa de fora a assinante que nunca assistiu nada."
       }
     ]
   },
@@ -3500,8 +3501,13 @@ GROUP BY pedido_id;
 
 ### Além da 3FN
 
-- **BCNF** (Boyce-Codd): para toda dependência X → A (com A fora de X), X precisa ser superchave, sem a brecha do "A é primo". O exemplo clássico: em \`aulas(aluno, disciplina, professor)\`, cada aluno tem um único professor por disciplina (\`aluno, disciplina → professor\`) e cada professor dá uma só disciplina (\`professor → disciplina\`). As chaves candidatas são (aluno, disciplina) e (aluno, professor), então \`disciplina\` é primo e a tabela está na 3FN. Mas viola a BCNF: \`professor\` determina \`disciplina\` sem ser superchave. Separar em \`(professor, disciplina)\` e \`(aluno, professor)\` é **sem perda** (juntando, os dados voltam), mas a regra "um professor por disciplina para cada aluno" deixa de ser garantida por uma chave.
-- **4FN e 5FN**: tratam dependências multivaloradas e de junção; aparecem pouco no dia a dia.
+**BCNF** (Boyce-Codd): para toda dependência X → A (com A fora de X), X precisa ser superchave, sem a brecha do "A é primo".
+
+O exemplo clássico é \`aulas(aluno, disciplina, professor)\`, com duas regras: cada aluno tem um único professor por disciplina (\`aluno, disciplina → professor\`) e cada professor dá uma só disciplina (\`professor → disciplina\`). As chaves candidatas são (aluno, disciplina) e (aluno, professor), então \`disciplina\` é primo e a tabela está na 3FN. Mas viola a BCNF: \`professor\` determina \`disciplina\` sem ser superchave.
+
+Separar em \`(professor, disciplina)\` e \`(aluno, professor)\` é **sem perda** (juntando, os dados voltam), mas a regra "um professor por disciplina para cada aluno" deixa de ser garantida por uma chave.
+
+**4FN e 5FN** tratam dependências multivaloradas e de junção; aparecem pouco no dia a dia.
 
 Na prática, chegar à 3FN resolve a imensa maioria dos sistemas transacionais.
 
@@ -3847,7 +3853,8 @@ SELECT pedido_id FROM itens_pedido WHERE produto_id = 3;
 \`\`\`
 
 O plano diz \`SCAN itens_pedido USING COVERING INDEX\`: ainda é uma varredura (lê tudo), só que de uma estrutura menor.
-***Skip scan.*** Quando a primeira coluna tem **poucos valores distintos**, o otimizador pode fazer uma busca direta para cada valor dela, "pulando" de grupo em grupo. Oracle (desde o 9i), MySQL (8.0.13+), PostgreSQL (18+) e o próprio SQLite (quando o \`ANALYZE\` mostrou poucos valores distintos) sabem fazer isso. Com muitos valores distintos na primeira coluna, não compensa.
+
+**Skip scan.** Quando a primeira coluna tem **poucos valores distintos**, o otimizador pode fazer uma busca direta para cada valor dela, "pulando" de grupo em grupo. Oracle (desde o 9i), MySQL (8.0.13+, se a consulta só usar colunas do índice), PostgreSQL (18+) e o próprio SQLite (quando o \`ANALYZE\` mostrou poucos valores distintos) sabem fazer isso. Com muitos valores distintos na primeira coluna, não compensa.
 
 Regra prática para ordenar colunas num índice composto: **igualdades primeiro, depois intervalos ou ordenação**.
 
@@ -4985,13 +4992,14 @@ Quando terminar, ofereça melhorias: "em produção eu criaria um índice em \`p
       {
         "t": "query",
         "db": "rh",
-        "q": "A continuação típica da Pergunta 1: mostre o **segundo maior salário distinto de cada departamento**. Colunas: `departamento_id` e `segundo_maior`. Departamentos que não têm um segundo valor distinto ficam de fora.",
+        "q": "A continuação típica da Pergunta 1: mostre o **segundo maior salário distinto de cada departamento**. Colunas: `departamento_id` e `segundo_maior`. Departamentos que não têm um segundo valor distinto ficam de fora. Nesta questão há empates de salário de propósito.",
+        "setup": "UPDATE funcionarios SET salario = 19000 WHERE id = 20; UPDATE funcionarios SET salario = 15500 WHERE id = 14;",
         "sol": "SELECT departamento_id, salario FROM (SELECT DISTINCT departamento_id, salario, DENSE_RANK() OVER (PARTITION BY departamento_id ORDER BY salario DESC) AS r FROM funcionarios) WHERE r = 2",
         "alt": [
           "SELECT f.departamento_id, MAX(f.salario) FROM funcionarios f WHERE f.salario < (SELECT MAX(x.salario) FROM funcionarios x WHERE x.departamento_id = f.departamento_id) GROUP BY f.departamento_id"
         ],
         "hint": "DENSE_RANK particionado por departamento, do maior para o menor salário; filtre a posição 2 numa consulta externa.",
-        "exp": "`DENSE_RANK` dá a posição 1 a todos os empatados no topo e 2 ao valor seguinte, então funciona com empates; o `PARTITION BY` reinicia a contagem em cada departamento. A Diretoria, com uma pessoa só, não tem posição 2 e sai do resultado, como pede o enunciado. A versão correlacionada ('o maior entre os menores que o máximo do próprio departamento') dá o mesmo resultado."
+        "exp": "`DENSE_RANK` dá a posição 1 a todos os empatados no topo e 2 ao valor seguinte, então funciona com empates: no departamento 5, duas pessoas dividem o topo com 19.000 e o segundo valor distinto é 7.800; com `RANK`, esse valor ficaria na posição 3 e o departamento sumiria. No departamento 3, duas pessoas ganham 15.500, e é o `DISTINCT` que evita a linha repetida. O `PARTITION BY` reinicia a contagem em cada departamento. A Diretoria, com uma pessoa só, não tem posição 2 e sai do resultado, como pede o enunciado. A versão correlacionada ('o maior entre os menores que o máximo do próprio departamento') dá o mesmo resultado."
       }
     ]
   },

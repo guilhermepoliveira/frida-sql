@@ -81,7 +81,8 @@ ORDER BY nome;`,
   },
   {
     id: 'bug-06', title: 'LIKE sem curinga', level: 1, db: 'loja',
-    q: "Deveria listar `nome` e `preco` dos produtos cujo nome **começa com** 'Livro', em ordem de `preco`. Volta vazio.",
+    q: "Deveria listar `nome` e `preco` dos produtos cujo nome **começa com** 'Livro', em ordem de `preco`. Volta vazio. (Cuidado: o catálogo também tem um 'Marcador de Livro', que não começa com 'Livro'.)",
+    setup: "INSERT INTO produtos (id, nome, categoria_id, preco, estoque, ativo) VALUES (901, 'Marcador de Livro', 8, 9.9, 40, 1);",
     broken: `SELECT nome, preco
 FROM produtos
 WHERE nome LIKE 'Livro'
@@ -92,7 +93,7 @@ WHERE nome LIKE 'Livro%'
 ORDER BY preco;`,
     ordered: true,
     hint: "Sem `%` ou `_`, o LIKE compara o texto inteiro.",
-    exp: "`LIKE 'Livro'` só casa com o texto exatamente 'Livro'. O `%` representa qualquer sequência de caracteres: `'Livro%'` = começa com Livro. No SQLite o LIKE ignora maiúsculas e minúsculas para letras ASCII (sem acento), diferente do `=`."
+    exp: "`LIKE 'Livro'` só casa com o texto exatamente 'Livro'. O `%` representa qualquer sequência de caracteres: `'Livro%'` = começa com Livro; `'%Livro%'` seria 'contém Livro' e traria o marcador junto. No SQLite o LIKE ignora maiúsculas e minúsculas para letras ASCII (sem acento), diferente do `=`."
   },
   {
     id: 'bug-07', title: 'O pódio de cabeça para baixo', level: 1, db: 'loja',

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.8)</b></a>
+  <a href="https://github.com/guilhermepoliveira/frida-sql/raw/main/apk/frida.apk"><b>⬇️ Baixar o APK (versão 1.9)</b></a>
 </p>
 
 <p align="center">
@@ -56,6 +56,7 @@ E mais: ofensiva diária, XP e níveis, petiscos (vidas), 25 conquistas, lembret
 
 ## Versões
 
+- **1.9** · Mais duas revisões com ângulos novos. A primeira conferiu tudo o que a revisão acadêmica acrescentou: 8 afirmações corrigidas (o CAST do MySQL, ALL diante de NULL, molduras de janela, NO ACTION no MySQL, entre outras) e 14 cards enxugados para caber no celular. A segunda gerou 1.692 respostas erradas automaticamente e rodou cada uma no corretor: 13 exercícios que aceitavam um erro plausível (limite com > no lugar de >=, ROW_NUMBER com empate, meia correção num Caça-Bug) agora o recusam.
 - **1.8** · Revisão acadêmica do curso inteiro: 31 correções de exatidão (BCNF, níveis de isolamento além da tabela ANSI, lógica de três valores e CHECK, JOINs como produto cartesiano filtrado, GROUP BY e dependência funcional, FULL JOIN simulado com UNION ALL, entre outras) e lacunas preenchidas: snapshot e desvio de escrita, teoria de chaves e fecho de atributos, otimizador e algoritmos de junção, decomposição sem perda e 4FN, subtotais (ROLLUP), ANY/ALL e divisão relacional, álgebra relacional, janelas com GROUPS e RANGE, chaves adiáveis.
 - **1.7** · Revisão com foco no corretor: cerca de 45 exercícios aceitavam respostas erradas porque os dados coincidiam (filtro esquecido, RANK no lugar de DENSE_RANK, transação sem COMMIT) e agora as recusam; respostas certas que eram recusadas passaram a valer; lacunas que dependem de maiúsculas (\\dt, .tables, %m) são conferidas com exatidão; trilha lida como iniciante e repetições entre modos variadas.
 - **1.6** · Mais uma revisão minuciosa: 44 cards que entregavam a resposta do exercício seguinte ganharam exemplos novos; exercícios que usavam algo ainda não ensinado foram ajustados; as consultas também passaram a mostrar a tabela na tela; colunas cortadas e textos longos ficaram legíveis em telas de 360 px.
@@ -109,7 +110,7 @@ Para gerar o APK (Linux, pacotes do Android SDK do Ubuntu):
 
 ```bash
 sudo apt install android-sdk-platform-23 android-sdk-build-tools apksigner zipalign dalvik-exchange
-FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=10 VNAME=1.8 scripts/build-apk.sh
+FRIDA_KEYSTORE=/caminho/da/sua/chave.jks FRIDA_KS_PASS=sua_senha VCODE=11 VNAME=1.9 scripts/build-apk.sh
 ```
 
 A chave de assinatura não fica no repositório.

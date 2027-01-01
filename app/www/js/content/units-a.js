@@ -174,7 +174,7 @@ Na tabela \`gatos\`, a chave primária é \`id\`. A Frida é o gato \`id = 1\`, 
               'NULL e 0 são a mesma coisa no banco'
             ],
             a: 0,
-            exp: '0 é um número: sabemos que não há nada. NULL é ausência de valor: ninguém informou. Confundir os dois gera relatórios errados, e o SQL trata cada um de um jeito em contas e filtros (unidade 3).'
+            exp: '0 é um número: sabemos que não há nada. NULL é ausência de valor: ninguém informou. Confundir os dois gera relatórios errados, e o SQL trata cada um de um jeito nos filtros (unidade 3) e nas contas (unidades 5 e 6).'
           },
           {
             t: 'mc',
@@ -264,7 +264,7 @@ O SQLite tem a função \`typeof()\`, que diz o tipo de um valor:
 SELECT typeof('Frida'), typeof(25), typeof(4.2), typeof('2021-06-14');
 \`\`\`
 
-O SQLite não tem um tipo \`DATE\`: o costume (e o recomendado) é guardar datas como texto AAAA-MM-DD, mas também dá para usar número (dia juliano ou segundos Unix). Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, e AAAA-MM-DD também é o formato mais seguro neles.`
+O SQLite não tem um tipo próprio para datas: mesmo numa coluna declarada \`DATE\`, o valor fica como texto ou número. O costume é texto AAAA-MM-DD (também dá para usar dia juliano ou segundos Unix). Postgres, MySQL, SQL Server e Oracle têm \`DATE\`, e AAAA-MM-DD também é o formato mais seguro neles.`
           },
           {
             t: 'mc',
@@ -682,7 +682,7 @@ SELECT 'Frida' AS gata, 7 * 6 AS resposta, 10 % 3 AS resto;
 
 No SQLite, Postgres, MySQL e SQL Server dá para fazer \`SELECT\` sem \`FROM\`: vira uma calculadora, ótima para testar uma conta antes de usá-la numa consulta. No Oracle tradicional é preciso usar a tabela fictícia \`dual\`: \`SELECT 7 * 6 FROM dual\`.
 
-> Atenção: no SQLite, \`7 / 2\` dá **3** (divisão de inteiros). Use \`7 / 2.0\` para ter 3.5. Voltaremos a isso.`
+> Atenção: no SQLite, \`7 / 2\` dá **3** (divisão de inteiros). Use \`7 / 2.0\` para ter 3.5. Voltaremos a isso na unidade 5.`
           },
           {
             t: 'predict',
@@ -765,7 +765,7 @@ SELECT DISTINCT cor FROM gatos;
 
 O DISTINCT vem logo depois do SELECT e remove linhas **idênticas** do resultado.
 
-Por que ele existe? Na teoria relacional, uma tabela é um **conjunto**: sem ordem e sem repetição. No SQL, tabelas e resultados são **multiconjuntos**: aceitam linhas repetidas (uma tabela sem chave pode guardar até duas linhas idênticas). O DISTINCT transforma o resultado num conjunto.
+Por que ele existe? Na teoria relacional, uma tabela é um **conjunto**: sem ordem e sem repetição. No SQL, tabelas e resultados são **multiconjuntos**: aceitam linhas repetidas (uma tabela sem chave pode guardar duas linhas idênticas). O DISTINCT transforma o resultado num conjunto.
 
 > 9 cores no banco, e a mais elegante é a preta. Fato científico.`
           },
@@ -1552,8 +1552,9 @@ Atenção à assimetria: o **WHERE** mantém só o que é TRUE, mas uma regra **
             t: 'query',
             q: 'O caixa quer lembrancinhas baratas: liste `id`, `nome` e `preco` dos produtos **ativos** (`ativo = 1`) que custam **menos de 40**.',
             db: 'loja',
+            setup: 'INSERT INTO produtos (id, nome, categoria_id, preco, estoque, ativo) VALUES (41, \'Estojo Duplo\', 8, 40.00, 25, 1);',
             sol: 'SELECT id, nome, preco FROM produtos WHERE ativo = 1 AND preco < 40;',
-            exp: 'Cinco produtos, do Post-its Neon (16.83) ao Caderno Pontilhado (36.97). A Agenda 2027 custa ainda menos, mas está inativa: sem o ativo = 1 ela entraria por engano.'
+            exp: 'Cinco produtos, do Post-its Neon (16.83) ao Caderno Pontilhado (36.97). O Estojo Duplo custa exatamente 40 e fica de fora: "menos de 40" pede <, não <=. A Agenda 2027 custa ainda menos, mas está inativa: sem o ativo = 1 ela entraria por engano.'
           },
           {
             t: 'query',
@@ -2041,7 +2042,7 @@ E para levar **todos** os empatados da linha de corte? \`FETCH FIRST 5 ROWS WITH
             q: 'Há 40 avaliações com nota 5. No PostgreSQL, quantas linhas `SELECT * FROM avaliacoes ORDER BY nota DESC FETCH FIRST 5 ROWS WITH TIES` devolve?',
             opts: ['40', '5', '6', '130'],
             a: 0,
-            exp: 'WITH TIES inclui todas as linhas empatadas com a última que entrou no corte. A quinta linha tem nota 5, e as 40 notas 5 empatam com ela. Sem WITH TIES, seriam só 5, escolhidas ao acaso entre as empatadas.'
+            exp: 'WITH TIES inclui todas as linhas empatadas com a última que entrou no corte. A quinta linha tem nota 5, e as 40 notas 5 empatam com ela. Sem WITH TIES, seriam só 5, sem garantia de quais entre as empatadas.'
           },
           {
             t: 'predict',
@@ -2292,7 +2293,7 @@ SELECT 7 / 2 AS inteira,
        CAST(7 AS REAL) / 2 AS real2;
 \`\`\`
 
-\`CAST(valor AS tipo)\` converte: \`CAST('42' AS INTEGER)\` vira o número 42. No SQLite (e no SQL Server), \`CAST(4.9 AS INTEGER)\` **corta** para 4; no PostgreSQL, no MySQL e no Oracle, a conversão **arredonda** para 5. Para cortar de propósito em qualquer banco, use uma função como FLOOR.
+\`CAST(valor AS tipo)\` converte: \`CAST('42' AS INTEGER)\` vira o número 42. No SQLite e no SQL Server, \`CAST(4.9 AS INTEGER)\` **corta** para 4; no PostgreSQL e no Oracle, **arredonda** para 5 (e também no MySQL, onde se escreve \`CAST(4.9 AS SIGNED)\`). Para cortar de propósito em número positivo, use FLOOR.
 
 Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com dois inteiros e receber 0.`
           },
@@ -2347,7 +2348,7 @@ Esse é um dos bugs mais comuns em relatórios: calcular uma porcentagem com doi
             code: 'SELECT CAST(9.99 AS INTEGER) AS x;',
             opts: ['9', '10', '9.99', '10.0'],
             a: 0,
-            exp: 'No SQLite, CAST para inteiro descarta a parte decimal (trunca em direção ao zero). No PostgreSQL, no MySQL e no Oracle, o mesmo CAST arredondaria para 10.'
+            exp: 'No SQLite, CAST para inteiro descarta a parte decimal (trunca em direção ao zero). No PostgreSQL e no Oracle, o mesmo CAST arredondaria para 10 (o CAST AS SIGNED do MySQL também).'
           },
           {
             t: 'mc',
@@ -2496,11 +2497,12 @@ FROM departamentos;
             t: 'query',
             q: 'Liste `titulo`, `duracao_min` e uma terceira coluna que diga `curto` (menos de 60 min), `médio` (60 a 109) ou `longo` (110 ou mais).',
             db: 'streaming',
+            setup: 'INSERT INTO titulos (id, titulo, tipo, genero, ano, duracao_min) VALUES (19, \'Uma Hora Cravada\', \'filme\', \'comédia\', 2026, 60), (20, \'Quase Longo\', \'filme\', \'drama\', 2025, 109);',
             sol: 'SELECT titulo, duracao_min, CASE WHEN duracao_min < 60 THEN \'curto\' WHEN duracao_min < 110 THEN \'médio\' ELSE \'longo\' END FROM titulos;',
             alt: [
               'SELECT titulo, duracao_min, CASE WHEN duracao_min >= 110 THEN \'longo\' WHEN duracao_min >= 60 THEN \'médio\' ELSE \'curto\' END FROM titulos;'
             ],
-            exp: 'Como a primeira condição verdadeira vence, o segundo WHEN não precisa repetir ">= 60".'
+            exp: 'Como a primeira condição verdadeira vence, o segundo WHEN não precisa repetir ">= 60". Confira os limites: Uma Hora Cravada (60 min) e Quase Longo (109 min) são médios.'
           },
           {
             t: 'query',
@@ -3127,11 +3129,11 @@ SELECT NULL, COUNT(*) FROM titulos;   -- total geral
             db: 'loja',
             sol: 'SELECT strftime(\'%Y\', data_pedido) AS ano, status, COUNT(*) FROM pedidos GROUP BY ano, status UNION ALL SELECT strftime(\'%Y\', data_pedido), NULL, COUNT(*) FROM pedidos GROUP BY 1 UNION ALL SELECT NULL, NULL, COUNT(*) FROM pedidos;',
             hint: 'Três SELECT empilhados com UNION ALL: um por ano e status, um só por ano e um sem GROUP BY.',
-            exp: 'É o ROLLUP (ano, status) feito à mão: 10 linhas de detalhe, os subtotais de 2025 (51) e 2026 (69) e o total de 120. Use UNION ALL: o UNION sem ALL também removeria linhas repetidas, e aqui nenhuma linha deve sumir.'
+            exp: 'É o ROLLUP (ano, status) feito à mão: 10 linhas de detalhe, os subtotais de 2025 (51) e 2026 (69) e o total de 120. Prefira UNION ALL: aqui nenhuma linha se repete, então o UNION daria o mesmo resultado, mas gastaria tempo procurando duplicatas (e, em outro relatório, poderia sumir com linhas legítimas).'
           },
           {
             t: 'mc',
-            q: 'No PostgreSQL, uma tabela de vendas tem 2 anos com os 12 meses cada. Quantas linhas `GROUP BY ROLLUP (ano, mes)` devolve?',
+            q: 'No PostgreSQL, uma tabela registra vendas em todos os 12 meses de 2 anos. Quantas linhas `GROUP BY ROLLUP (ano, mes)` devolve?',
             opts: ['27', '24', '26', '39'],
             a: 0,
             exp: 'São 24 grupos (ano, mês), mais 2 subtotais por ano e 1 total geral: 27. 39 seria o CUBE, que soma ainda os 12 subtotais por mês, juntando os dois anos.'
@@ -3578,18 +3580,6 @@ RIGHT JOIN departamentos d ON d.id = f.departamento_id;`,
             opts: ['um CROSS JOIN: 25 × 12 = 300 linhas', 'um INNER JOIN automático pelo tutor_id', 'erro de sintaxe', '25 linhas'],
             a: 0,
             exp: 'A vírgula no FROM é a sintaxe antiga de junção. Sem condição, vira produto cartesiano. Prefira JOIN … ON, que deixa a condição explícita.'
-          },
-          {
-            t: 'mc',
-            q: 'No MySQL, sem FULL JOIN, um colega escreveu `… a LEFT JOIN b … UNION … a RIGHT JOIN b …`. Por que isso pode perder linhas?',
-            opts: [
-              'O UNION sem ALL remove também linhas repetidas que eram legítimas no resultado',
-              'O RIGHT JOIN não devolve as linhas da direita sem par',
-              'O LEFT JOIN descarta as linhas da esquerda sem par',
-              'Não perde: é exatamente um FULL JOIN'
-            ],
-            a: 0,
-            exp: 'O UNION elimina duplicatas, inclusive dois pares iguais que o FULL JOIN manteria (duas pessoas com o mesmo nome no mesmo departamento, por exemplo). O certo é LEFT JOIN, UNION ALL e, na segunda parte, só as linhas da direita sem par (WHERE a chave da esquerda IS NULL).'
           }
         ]
       },
@@ -4017,11 +4007,17 @@ SELECT nome, peso_kg FROM gatos
 WHERE peso_kg > (SELECT MAX(peso_kg) FROM gatos WHERE raca = 'Persa');
 \`\`\`
 
-Atenção: ALL e MAX só dão resultados diferentes quando a subconsulta não devolve nenhuma linha.`
+Atenção: ALL e MAX nem sempre concordam. Quando a subconsulta vem vazia ou traz um NULL, os resultados podem mudar.`
           },
           {
             t: 'mc',
-            q: 'Nenhum gato é da raça Sagrado da Birmânia. No PostgreSQL, compare `peso_kg > ALL (SELECT peso_kg FROM gatos WHERE raca = \'Sagrado da Birmânia\')` com `peso_kg > (SELECT MAX(peso_kg) FROM gatos WHERE raca = \'Sagrado da Birmânia\')`. Quantos gatos passam em cada filtro?',
+            q: 'Nenhum gato é da raça Sagrado da Birmânia, então as duas subconsultas vêm vazias. No PostgreSQL, quantos dos 25 gatos passam em cada filtro?',
+            code: `-- Filtro com ALL
+WHERE peso_kg > ALL (SELECT peso_kg FROM gatos
+                     WHERE raca = 'Sagrado da Birmânia')
+-- Filtro com MAX
+WHERE peso_kg > (SELECT MAX(peso_kg) FROM gatos
+                 WHERE raca = 'Sagrado da Birmânia')`,
             opts: [
               'Com ALL, todos os gatos passam; com MAX, nenhum',
               'Nenhum passa nos dois',
@@ -4306,8 +4302,20 @@ SELECT usuario_id FROM avaliacoes WHERE titulo_id = 10;`,
             exp: 'Primeiro conjunto, EXCEPT, segundo conjunto. A ordem dos lados importa no EXCEPT!'
           },
           {
+            t: 'mc',
+            q: 'No MySQL, sem FULL JOIN, um colega escreveu `… a LEFT JOIN b … UNION … a RIGHT JOIN b …`. Por que isso pode perder linhas?',
+            opts: [
+              'O UNION sem ALL remove também linhas repetidas que eram legítimas no resultado',
+              'O RIGHT JOIN não devolve as linhas da direita sem par',
+              'O LEFT JOIN descarta as linhas da esquerda sem par',
+              'Não perde: é exatamente um FULL JOIN'
+            ],
+            a: 0,
+            exp: 'O UNION elimina duplicatas, inclusive dois pares iguais que o FULL JOIN manteria (duas pessoas com o mesmo nome no mesmo departamento, por exemplo). O certo é LEFT JOIN, UNION ALL e, na segunda parte, só as linhas da direita sem par (WHERE a chave da esquerda IS NULL).'
+          },
+          {
             t: 'predict',
-            q: 'No padrão SQL (e no PostgreSQL, no SQL Server e no MySQL), o INTERSECT é calculado **antes** do UNION e do EXCEPT, como a multiplicação antes da soma. O SQLite (e o Oracle) dá a todos o mesmo peso e vai da **esquerda para a direita**. O que esta consulta devolve no SQLite?',
+            q: 'No padrão SQL (e no PostgreSQL, no SQL Server e no MySQL), o INTERSECT vem **antes** do UNION e do EXCEPT, como a multiplicação antes da soma. O SQLite e o Oracle vão sempre da **esquerda para a direita**. O que esta consulta devolve no SQLite?',
             db: 'streaming',
             code: 'SELECT 1 AS x UNION SELECT 2 INTERSECT SELECT 2;',
             opts: ['Só o 2', 'O 1 e o 2', 'Só o 1', 'Nenhuma linha'],

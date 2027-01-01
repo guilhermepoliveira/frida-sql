@@ -1081,7 +1081,7 @@ O cliente de linha de comando se chama **mysql**.
             t: 'mc',
             q: 'Você precisa de um `FULL OUTER JOIN` no MySQL. O que fazer?',
             opts: [
-              'Fazer o LEFT JOIN e juntar, com UNION ALL, só as linhas do RIGHT JOIN que ficaram sem par (`WHERE a.id IS NULL`)',
+              'Fazer o LEFT JOIN e juntar, com UNION ALL, só as linhas do RIGHT JOIN que ficaram sem par (chave da tabela da esquerda `IS NULL`)',
               'Juntar um LEFT JOIN e um RIGHT JOIN com UNION (sem ALL), que tira as linhas repetidas',
               'Escrever FULL OUTER JOIN normalmente',
               'Usar CROSS JOIN'
@@ -1203,7 +1203,7 @@ O cliente de linha de comando se chama **mysql**.
               'WHERE cliente_id + 0 = 7'
             ],
             a: 0,
-            exp: 'Índices compostos funcionam da esquerda para a direita (prefixo mais à esquerda): a busca direta começa por `cliente_id`. Desde o 8.0.13, o MySQL até consegue um *skip scan* só pela segunda coluna, mas ele só compensa quando a primeira tem poucos valores distintos, o que não é o caso de clientes. Funções ou contas sobre a coluna também impedem o uso direto do índice.'
+            exp: 'Índices compostos funcionam da esquerda para a direita (prefixo mais à esquerda): a busca direta começa por `cliente_id`. Desde o 8.0.13, o MySQL até consegue um *skip scan* só pela segunda coluna (se a consulta usar apenas colunas do índice), mas ele só compensa quando a primeira tem poucos valores distintos, o que não é o caso de clientes. Funções ou contas sobre a coluna também impedem o uso direto do índice.'
           }
         ]
       }
